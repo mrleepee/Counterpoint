@@ -1,4 +1,5 @@
 #include "PhraseClock.hpp"
+#include "Breakdown.hpp"
 #include <memory>
 using namespace std;
 void stretchLayers(Intro&,CPClip,double,Components,vector<Stereo>*,int);
@@ -37,7 +38,7 @@ Stereo loop(Components parts,double t,double beat,double hook) {
 }
 }
 
-void* compose(CPClip a,CPClip b,CPParts x,CPParts y,CPRecipe recipe,CPGrade*,int *selected,float *overview,int bins){
+void* compose(CPClip a,CPClip b,CPParts x,CPParts y,CPRecipe recipe,const CPBreak *effects,int count,int *selected,int *hasHook,float *overview,int bins){
     auto out=make_unique<Intro>();
     const int bars=clamp(recipe.edgeBars,2,16);
     const double beat=60/a.bpm,duration=bars*4*beat;
@@ -49,11 +50,13 @@ void* compose(CPClip a,CPClip b,CPParts x,CPParts y,CPRecipe recipe,CPGrade*,int
     vector<Stereo> rhythm(n);
     stretchLayers(*out,b,a.bpm/b.bpm,to,&rhythm,recipe.layers);
     const double hook=hookStart(from,recipe.start,beat,a.gain);
+    *hasHook=hook>=0;
     int style=recipe.mode<0 ? (hook>=0?0:1):recipe.mode;
     if(style==0 && hook<0)style=1;
     if(!x.data || !y.data)style=3;
     *selected=style;
     HighPass hats,voice,bassCut;
+    Breakdown rack(a,from,recipe.start,hook,bars,effects,count);
     for(int i=0;i<n;i++){
         double t=i/double(clockHz),at=recipe.start+t;
         float u=float(i)/(n-1),beats=t/beat;
@@ -82,6 +85,10 @@ void* compose(CPClip a,CPClip b,CPParts x,CPParts y,CPRecipe recipe,CPGrade*,int
                 }
             }else if(style==2 && (recipe.layers&1))v=from.read(at,2);
             mix+=voice.process(v,.017f)*(a.gain*.94f*(1-ramp(u,.55f,.77f)));
+            if(rack.active){
+                Stereo bed=base+(in-base)*reveal;
+                mix=rack.process(t,bed,mix-bed);
+            }
         }
         float enter=ramp(i,0,240),leave=ramp(n-1-i,0,480);
         auto v=dry*(1-enter)+(mix*leave+in*(1-leave))*enter;

@@ -1,6 +1,23 @@
-# Counterpoint 0.10.0 for Mac
+# Counterpoint 0.11.0 for Mac
 
 Two scrolling decks, stem effects, automatic mashups and interactive phrase maps. Requires Apple Silicon and macOS 14 or later. The app is ad hoc signed for development and has no Apple notarisation.
+
+## Stack breakdown effects
+
+Search by folder name in **Solco** to include newly catalogued recordings even before their playlist updates. **Import visible** reuses the existing crate group when the folder maps to a single group. Counterpoint never changes the Solco database.
+
+Use two steady records with compatible tempos and **Separate stems**. Open **Breakdown FX** beside **Auto stems** or inside **Edit mix**. Each preset replaces the selection. Add or remove individual effects with the checkboxes, then choose duration in beats, intensity and routing. Each effect can appear once. Press **Apply FX** before the mix starts. Applying from Auto or Blend switches to Stems. Returning to Auto or Blend clears the rack.
+
+| Preset | Stack |
+| --- | --- |
+| Vocal rush | Stutter over 16 beats, Riser over the final 8 and a half-beat Fake Drop |
+| Spin out | Snare Build over 8 beats, then Spinback over the last 3 |
+| Big room | Echo Freeze, Reverb Bloom and Riser over the last 8 beats |
+| Power down | Tape Stop over the final 2 beats and a half-beat Fake Drop |
+
+All layers end at FULL. Long effects are limited to the available overlap. Vocal uses a beat close to OUT or within the preceding two bars. Drums and Record sample the outgoing deck. Riser, Snare Build and Fake Drop let you select which audio to duck. Fake Drop on Mix at 100% cuts both decks and all effect tails. The final 10 ms ease back to the incoming recording. A missing vocal skips the affected vocal lanes.
+
+Use **Preview** while paused, then **Pairs → Save current pair** to recall the settings. **Export → Export 20 s comparison** includes the stack. For a regression test with the House Party recordings and prepared stems, run `./build.sh breakdown build "At Night" "Big Fun" 4 verify`. Replace `verify` with `0,1,2,3` to print four comparisons for the presets in the table.
 
 ## Set up a live transition
 
@@ -10,7 +27,7 @@ Two scrolling decks, stem effects, automatic mashups and interactive phrase maps
 4. Keep **Voice** for natural singing, **Loop** for a repeated fragment and **Hats** for high percussion. Choose incoming **Drums**, **Bass** or both. The full incoming track returns by FULL. Change the settings before the overlap begins.
 5. **Preview** while paused, then arm with **Schedule**. **Scheduled ✓** means playback will trigger the transition at OUT. Click it again to cancel. If OUT has passed, choose a later bar.
 
-With the original House Party crate and prepared stems, run `bash Tests/walkthrough.sh` after building to exercise scheduling and capture five offscreen screenshots. Run `swift Tools/GuidePDF.swift` to annotate them in build/Counterpoint-010-Mixing-Guide.pdf. Run `./build.sh examples /path/to/empty-directory` to render the comparison set.
+With the original House Party crate and prepared stems, run `bash Tests/walkthrough.sh` after building to exercise scheduling and capture the walkthrough and FX panel offscreen. Run `swift Tools/GuidePDF.swift` to annotate them in build/Counterpoint-010-Mixing-Guide.pdf. Run `./build.sh examples /path/to/empty-directory` to render the comparison set.
 
 ## Read the arrangement
 

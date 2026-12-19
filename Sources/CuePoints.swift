@@ -9,7 +9,8 @@ struct PairCues:Codable,Equatable {
     var intensity:Double?
     var source:EffectSource?
     var layers:StemLayers?
-    var changed:Bool {layers != nil || source != nil || effect != nil || intensity != nil || out != nil || entry != nil || bridgeBars != nil || blendBars != nil}
+    var breakdown:[BreakSlot]?
+    var changed:Bool {breakdown != nil || layers != nil || source != nil || effect != nil || intensity != nil || out != nil || entry != nil || bridgeBars != nil || blendBars != nil}
 }
 
 struct SavedPair:Codable,Identifiable {

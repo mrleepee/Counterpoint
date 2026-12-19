@@ -52,6 +52,23 @@ import SwiftUI
         dj.setLayers(nil);wait{dj.ready}
         dj.toggleSchedule();precondition(!dj.held)
         try capture("scheduled")
+        dj.changeOverlap(4);wait{dj.ready}
+        precondition(dj.plan?.bars==4)
+        let preset=BreakPreset.rush.slots
+        dj.applyBreakdown(preset);wait{dj.ready}
+        dj.savePair()
+        precondition(dj.savedHere && dj.saved.first?.points.breakdown==preset)
+        let panel=NSHostingView(rootView:BreakdownPanel(dj:dj,from:a.id,to:b.id,slots:preset))
+        let size=panel.fittingSize
+        panel.frame=NSRect(origin:.zero,size:size)
+        window.contentView=panel
+        let now=Date().addingTimeInterval(0.35)
+        wait{Date()>=now}
+        panel.layoutSubtreeIfNeeded()
+        let bitmap=panel.bitmapImageRepForCachingDisplay(in:panel.bounds)!
+        panel.cacheDisplay(in:panel.bounds,to:bitmap)
+        try bitmap.representation(using:.png,properties:[:])!.write(to:URL(fileURLWithPath:"build/breakdown-panel.png"))
+        window.contentView=host
         let start=dj.plan!.out
         dj.toggleSchedule();precondition(dj.held)
         func advance(_ frames:Int){
@@ -66,6 +83,6 @@ import SwiftUI
         advance(Int(printFrames(dj.output.waiting!.ptr))-1)
         precondition(dj.current?.id==b.id && !dj.liveA)
         dj.output.reset()
-        print("PASS bar selection, six bars, alignment, layers, cancellation, sample-accurate schedule and handoff")
+        print("PASS bar selection, six bars, alignment, layers, saved four-bar FX stack, cancellation, sample-accurate schedule and handoff")
     }
 }

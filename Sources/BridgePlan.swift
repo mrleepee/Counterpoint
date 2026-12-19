@@ -41,6 +41,7 @@ extension Track {
 struct BridgeReport {
     let start,entry,seconds:Double
     let bars:Int
+    let hasHook:Bool
     let chosen:Int
     let overview:[Float]
     let separated:Int

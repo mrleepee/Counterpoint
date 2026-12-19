@@ -15,7 +15,7 @@ struct Browser:View {
                     TextField("Search tracks",text:$query).textFieldStyle(.roundedBorder).frame(width:145)
                     if solco {
                         Button("Refresh"){dj.refreshSolco()}
-                        Button("Import visible"){dj.add(visible.map{$0.url},group:"Solco imports")}
+                        Button("Import visible (\(visible.count))"){dj.add(visible.map{$0.url},group:importGroup)}
                             .disabled(visible.isEmpty || !dj.progress.isEmpty)
                     } else {
                         Picker("Direction",selection:$dj.direction){
@@ -137,8 +137,14 @@ struct Browser:View {
     func names(_ title:String,_ artist:String)->some View {
         VStack(alignment:.leading,spacing:2){Text(title).fontWeight(.medium);Text(artist).font(.caption).foregroundStyle(Color.dim)}.lineLimit(1).frame(maxWidth:.infinity,alignment:.leading)
     }
+    var importGroup:String {
+        let folders=Set(visible.map{$0.url.deletingLastPathComponent()})
+        guard folders.count==1,let folder=folders.first else{return "Solco imports"}
+        let groups=Set(dj.crate.tracks.filter{$0.url.deletingLastPathComponent()==folder}.compactMap{$0.crateName})
+        return groups.count==1 ? groups.first! : folder.lastPathComponent
+    }
     var visible:[SolcoTrack] {
-        var list=dj.catalogue.filter{query.isEmpty || ($0.title+" "+$0.artist+" "+$0.style).localizedCaseInsensitiveContains(query)}
+        var list=dj.catalogue.filter{query.isEmpty || ($0.title+" "+$0.artist+" "+$0.style+" "+$0.url.deletingLastPathComponent().lastPathComponent).localizedCaseInsensitiveContains(query)}
         switch sort {
         case "BPM":list.sort{$0.bpm>$1.bpm}
         case "Key":list.sort{$0.camelot<$1.camelot}

@@ -20,6 +20,7 @@ struct TransitionEditor:View {
         VStack(alignment:.leading,spacing:10){
             HStack {
                 Text("Edit transition").font(.title2.bold())
+                if TransitionMode.bridge.canCompose(a,b),a.stems != nil,b.stems != nil,(dj.bridge?.separated ?? 2)==2 {BreakdownButton(dj:dj)}
                 Spacer()
                 Picker("Method",selection:Binding(get:{dj.mode},set:changeMode)){
                     ForEach(TransitionMode.allCases,id:\.self){v in
@@ -53,7 +54,7 @@ struct TransitionEditor:View {
             Divider()
             HStack {
                 Button("Cancel"){finish(false)}.keyboardShortcut(.cancelAction)
-                Button("Auto cues"){apply(PairCues(effect:dj.points.effect,intensity:dj.points.intensity,source:dj.points.source))}.disabled(dj.previewing)
+                Button("Auto cues"){apply(PairCues(effect:dj.points.effect,intensity:dj.points.intensity,source:dj.points.source,layers:dj.points.layers,breakdown:dj.points.breakdown))}.disabled(dj.previewing)
                 Spacer()
                 if !dj.ready {ProgressView().controlSize(.small);Text("Preparing…")}
                 else if let result=dj.bridge {Text(result.name+" · "+String(result.bars)+" bars").foregroundStyle(Color.dim)}

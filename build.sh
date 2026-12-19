@@ -9,48 +9,54 @@ done
 compile() {
  swiftc -swift-version 5 -module-cache-path "$PWD/build/modules" ${SWIFT_OPT:--O} -import-objc-header Sources/Bridge.h "$@" build/*.o -lc++ -framework Accelerate
 }
+if [[ ${1:-} == breakdown ]]; then
+ compile Sources/{Decode,Track,Rank,Solco,Phrase,Arrangement,Plan,StemCache,StemScan,BridgePlan,Breakdown,CuePoints,Effects,Crate,Prepared,MixFormat,Bounce}.swift Tests/BreakdownRender.swift -o build/breakdown
+ shift
+ build/breakdown "$@"
+ exit
+fi
 if [[ ${1:-} == examples ]]; then
- compile Sources/{Decode,Track,Rank,Solco,Phrase,Arrangement,Plan,StemCache,StemScan,BridgePlan,CuePoints,Effects,Crate,Prepared,MixFormat,Bounce}.swift Tests/Examples.swift -o build/examples
+ compile Sources/{Decode,Track,Rank,Solco,Phrase,Arrangement,Plan,StemCache,StemScan,BridgePlan,Breakdown,CuePoints,Effects,Crate,Prepared,MixFormat,Bounce}.swift Tests/Examples.swift -o build/examples
  build/examples "$2"
  exit
 fi
 if [[ ${1:-} == structure ]]; then
- compile Sources/{Decode,Track,Rank,Solco,Phrase,Arrangement,Plan,StemCache,StemScan,BridgePlan,CuePoints,Effects,Crate}.swift Tests/Structure.swift -o build/structure
+ compile Sources/{Decode,Track,Rank,Solco,Phrase,Arrangement,Plan,StemCache,StemScan,BridgePlan,Breakdown,CuePoints,Effects,Crate}.swift Tests/Structure.swift -o build/structure
  build/structure
  exit
 fi
 if [[ ${1:-} == review ]]; then
- compile Sources/{Decode,Track,Rank,Solco,Phrase,Arrangement,Plan,StemCache,StemScan,BridgePlan,CuePoints,Effects,Prepared,MixFormat,Bounce}.swift Tests/Review.swift -o build/review
+ compile Sources/{Decode,Track,Rank,Solco,Phrase,Arrangement,Plan,StemCache,StemScan,BridgePlan,Breakdown,CuePoints,Effects,Prepared,MixFormat,Bounce}.swift Tests/Review.swift -o build/review
  shift
  build/review "$@"
  exit
 fi
 if [[ ${1:-} == mashup ]]; then
- compile Sources/{Decode,Track,Rank,Solco,Phrase,Arrangement,Plan,StemCache,StemScan,BridgePlan,CuePoints,Effects,Prepared,MixFormat,Bounce,MashAnalysis,MashPlan,MashSong}.swift Tests/Mashup.swift -o build/mashup
+ compile Sources/{Decode,Track,Rank,Solco,Phrase,Arrangement,Plan,StemCache,StemScan,BridgePlan,Breakdown,CuePoints,Effects,Prepared,MixFormat,Bounce,MashAnalysis,MashPlan,MashSong}.swift Tests/Mashup.swift -o build/mashup
  shift
  build/mashup "$@"
  exit
 fi
 if [[ ${1:-} == session06 ]]; then
- compile Sources/{Decode,Track,Rank,Solco,Phrase,Arrangement,Plan,StemCache,StemScan,BridgePlan,CuePoints,Effects,Prepared,MixFormat,Bounce,BridgePool,SetBuilder}.swift Tests/Session06.swift -o build/session06
+ compile Sources/{Decode,Track,Rank,Solco,Phrase,Arrangement,Plan,StemCache,StemScan,BridgePlan,Breakdown,CuePoints,Effects,Prepared,MixFormat,Bounce,BridgePool,SetBuilder}.swift Tests/Session06.swift -o build/session06
  shift
  build/session06 "$@"
  exit
 fi
 if [[ ${1:-} == formats ]]; then
- compile Sources/{Decode,Track,Rank,Solco,Phrase,Arrangement,Plan,StemCache,StemScan,BridgePlan,CuePoints,Effects,Prepared,MixFormat,Bounce}.swift Tests/Formats.swift -o build/formats
+ compile Sources/{Decode,Track,Rank,Solco,Phrase,Arrangement,Plan,StemCache,StemScan,BridgePlan,Breakdown,CuePoints,Effects,Prepared,MixFormat,Bounce}.swift Tests/Formats.swift -o build/formats
  shift
  build/formats "$@"
  exit
 fi
 if [[ ${1:-} == transport ]]; then
- compile Sources/{Decode,Track,Rank,Solco,Phrase,Arrangement,Plan,StemCache,StemScan,BridgePlan,CuePoints,Effects,Prepared}.swift Tests/Transport.swift -o build/transport
+ compile Sources/{Decode,Track,Rank,Solco,Phrase,Arrangement,Plan,StemCache,StemScan,BridgePlan,Breakdown,CuePoints,Effects,Prepared}.swift Tests/Transport.swift -o build/transport
  shift
  build/transport "$@"
  exit
 fi
 if [[ ${1:-} == bridges ]]; then
- compile Sources/{Decode,Track,Rank,Solco,Phrase,Arrangement,Plan,StemCache,StemScan,BridgePlan,CuePoints,Effects,Prepared,MixFormat,Bounce,SetBuilder}.swift Tests/Bridges.swift -o build/bridges
+ compile Sources/{Decode,Track,Rank,Solco,Phrase,Arrangement,Plan,StemCache,StemScan,BridgePlan,Breakdown,CuePoints,Effects,Prepared,MixFormat,Bounce,SetBuilder}.swift Tests/Bridges.swift -o build/bridges
  shift
  build/bridges "$@"
  exit

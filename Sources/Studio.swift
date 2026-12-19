@@ -206,6 +206,7 @@ import UniformTypeIdentifiers
         guard let a=current, let source=output.live,!blocked,m.id != a.id else{return}
         let style=mode
         var requested=edits ?? (next?.id==m.id ? points:PairCues())
+        if !style.canCompose(a,m.track) {requested.breakdown=nil}
         if hold != true && playing && m.sync && requested.out==nil && m.plan.start<state.time+2,
            let upcoming=QuickMix.plan(a,m.track,after:state.time+2) {
             requested.out=upcoming.start
@@ -258,6 +259,9 @@ import UniformTypeIdentifiers
         output.queue(match,item,hold:held)
         crate.returnHeld=held
         bridge=item.bridge
+        if let report=bridge,!report.hasHook,marks.breakdown?.contains(where:{$0.target == .voice && $0.amount>0})==true {
+            issue="No vocal found near OUT. Vocal FX skipped. Move OUT or choose Record in Breakdown FX."
+        }
         ready=true
         if editing {warmComparisons();tick();return}
         crate.lastCues=marks

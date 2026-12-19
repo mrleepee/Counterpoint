@@ -21,15 +21,20 @@ extension Studio {
         return Blend(start:actualStart ?? p.out,entry:p.entry,count:p.bars,quality:b.quality,
                      risk:points.changed ? nil:b.risk,options:b.options)
     }
+    private func savedSettings(_ item:Prepared)->PairCues {
+        var result=points
+        result.out=item.start;result.entry=item.entry
+        return result
+    }
     var savedHere:Bool {
         guard let a=current,let b=next,let item=output.waiting else{return false}
         return saved.contains{$0.from==a.id && $0.to==b.id && $0.method==mode.rawValue &&
-            $0.points.out==item.start && $0.points.entry==item.entry && $0.points.bridgeBars==points.bridgeBars && $0.points.blendBars==points.blendBars && $0.points.layers==points.layers && $0.points.source==points.source && $0.points.effect==points.effect && $0.points.intensity==points.intensity}
+            $0.points==savedSettings(item)}
     }
     func savePair(){
         guard ready,let a=current,let b=next,let item=output.waiting else{return}
         let pair=SavedPair(from:a.id,to:b.id,method:mode.rawValue,
-                           points:PairCues(out:item.start,entry:item.entry,bridgeBars:points.bridgeBars,blendBars:points.blendBars,effect:points.effect,intensity:points.intensity,source:points.source,layers:points.layers))
+                           points:savedSettings(item))
         var list=saved.filter{$0.id != pair.id}
         list.insert(pair,at:0)
         crate.pairs=list

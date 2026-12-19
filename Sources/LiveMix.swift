@@ -72,6 +72,7 @@ struct LiveMix:View {
             Spacer(minLength:0)
             if let a=dj.current,let b=dj.next?.track,TransitionMode.bridge.canCompose(a,b) {
                 if a.stems != nil && b.stems != nil && dj.bridge?.separated != 1 && dj.bridge?.separated != 0 {
+                    BreakdownButton(dj:dj)
                     Button("Auto stems"){dj.setLayers(nil)}
                         .foregroundStyle(dj.mode == .bridge && dj.points.layers==nil ? Color.lime:.white)
                         .help("Choose layers from vocal activity at the cues. The full incoming record returns by FULL.")
