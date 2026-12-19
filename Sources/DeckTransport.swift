@@ -1,0 +1,93 @@
+import Foundation
+
+struct DeckSetting {
+    var volume=1.0
+    var pitch=0.0
+}
+
+// One in-memory undo slot. No second decode or re-analysis when returning
+// to the same transition, even if Auto queue has already loaded a third song.
+struct LastPass {
+    let a:Track
+    let m:Match
+    let source:Audio
+    let item:Prepared
+    let liveA:Bool
+    let mode:TransitionMode
+    let marks:PairCues
+    var direction:String {liveA ? "A → B":"B → A"}
+}
+
+extension Studio {
+    func adjust(_ left:Bool,_ setting:DeckSetting) {
+        if left {leftDeck=setting} else {rightDeck=setting}
+        setDeckControls(left ? 0:1,Float(setting.volume),1+setting.pitch/100)
+    }
+    func bpm(_ t:Track,_ left:Bool)->Double {
+        t.bpm*(1+(left ? leftDeck:rightDeck).pitch/100)
+    }
+    var synced:Bool {ready && (bridge != nil || next?.sync==true)}
+    func rememberPass(actual:Double?=nil) {
+        guard let a=current,let m=next,let source=output.live,let item=output.waiting else{return}
+        var marks=points
+        marks.out=actual ?? item.start;marks.entry=item.entry
+        lastPass=LastPass(a:a,m:m,source:source,item:item,liveA:liveA,mode:mode,marks:marks)
+    }
+    func retryPass() {
+        tick()
+        guard !blocked,let p=lastPass else{return}
+        // Pause before rechecking the native transport so a concurrent
+        // downbeat cannot invalidate the active and queued owners.
+        setPlaying(0);tick()
+        guard !mixing else {setPlaying(1);return}
+        cancelPreparation()
+        pool.reset()
+        output.current(p.a,p.source)
+        liveA=p.liveA;selectLiveSide(liveA ? 0:1)
+        current=p.a;next=p.m;mode=p.mode;points=p.marks
+        held=false;ready=false;issue=""
+        crate.last=p.a.id;crate.liveOnB = !liveA
+        history.remove(p.a.id);history.remove(p.m.id)
+        rank()
+        let out=p.marks.out ?? p.item.start
+        seekTo(max(0,out-4))
+        if abs(out-p.item.start)<0.0001 {
+            install(p.item,p.m,p.mode,p.marks)
+        }else{
+            cue(p.m,using:p.marks,hold:false,reuse:p.item.audio)
+        }
+        lastPass=nil
+    }
+    func playDeck(_ left:Bool) {
+        tick()
+        guard !previewing,!working else{return}
+        if left==liveA {toggle();return}
+        guard ready,!mixing else{return}
+        do {try output.start()} catch {issue=error.localizedDescription;return}
+        switchToQueued()
+    }
+    func switchToQueued() {
+        guard ready,!blocked,let a=current,let m=next,let source=output.live,
+              takeQueuedDeck() != 0 else{tick();return}
+        let park=state.time
+        rememberPass()
+        pool.reset();output.advance()
+        liveA.toggle();crate.liveOnB = !liveA
+        current=m.track;crate.last=m.id;bridge=nil;ready=false;mode = .auto
+        held=true;points=PairCues()
+        let back=Match(m.track,a,direction,crate.votes)
+        next=back
+        rank()
+        let position=back.sync ? CuePlan.barStart(park,a):park
+        cue(back,using:PairCues(entry:position),hold:true,reuse:source)
+    }
+    func rehearse() {
+        tick()
+        if previewing {stopPreview();tick();return}
+        guard ready,!mixing,!working else{return}
+        do {try output.start()} catch {issue=error.localizedDescription;return}
+        if playing {setPlaying(0)}
+        if startRehearsal()==0 {issue="Wait for the handoff to finish, then use Retry."}
+        tick()
+    }
+}

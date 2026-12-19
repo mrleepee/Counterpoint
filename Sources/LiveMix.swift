@@ -69,6 +69,10 @@ struct LiveMix:View {
                 Text(dj.held ? "On hold":"OUT "+clock(p.out)+"  ·  "+clock(dj.state.wait)+" left")
                     .font(.caption.monospacedDigit()).foregroundStyle(Color.dim)
             }
+            if let pass=dj.lastPass {
+                Button("Retry "+pass.direction){dj.retryPass()}.foregroundStyle(Color.ice)
+                    .help("Pause and restore the previous mix four seconds before OUT, including both cues and effects")
+            }
             Spacer(minLength:0)
             if let a=dj.current,let b=dj.next?.track,TransitionMode.bridge.canCompose(a,b) {
                 if a.stems != nil && b.stems != nil && dj.bridge?.separated != 1 && dj.bridge?.separated != 0 {

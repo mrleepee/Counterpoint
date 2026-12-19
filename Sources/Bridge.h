@@ -11,6 +11,10 @@ void inspectClip(CPClip audio, double *stats, float *wave, int count, unsigned c
 void cpPitch(CPClip audio,double *values);
 typedef struct {double time,other,progress,wait; int playing,swapped,queued,preview; double scheduled; int onHold;} CPState;
 int startPreview(void);
+int startRehearsal(void);
+void selectLiveSide(int side);
+void setDeckControls(int side,float level,double rate);
+int takeQueuedDeck(void);
 void stopPreview(void);
 double cueEnd(void *p);
 void loadA(CPClip a);

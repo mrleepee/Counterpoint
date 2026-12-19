@@ -1,4 +1,5 @@
 #include "PhraseClock.hpp"
+#include "DeckFaders.hpp"
 #include <algorithm>
 #include <cmath>
 #include <mutex>
@@ -8,11 +9,16 @@ mutex gate;
 CPClip a={},b={};
 Intro *intro=nullptr;
 double pos=0,start=0,planned=-1;
-int cursor=0;
+double cursor=0;
+DeckFader faders[2];
+int side=0;
+constexpr int switchFrames=288;
+int switchLeft=0;
+Stereo switchTail[switchFrames]{};
 bool held=false,playing=false,swapped=false;
 Stereo bassA={},bassB={};
 struct Audition {
- int frame=-1,lead=0,tail=0;
+ double frame=-1;int lead=0,tail=0;
  bool comparing=false;
  Stereo lowA={},lowB={};
 } preview;
@@ -46,64 +52,97 @@ Stereo cross(Stereo x,Stereo y,float gain,const Intro& data,int cursor,Stereo& l
      f*split(x.r,leftLow.r,cut*trade)+g*split(y.r,rightLow.r,cut*(1-trade))};
   return x;
 }
+Stereo overlap(Stereo x,double phase,bool aligned,Stereo& lowA,Stereo& lowB){
+ const float live=faders[side].gain,idle=faders[1-side].gain;
+ if(intro->printed || (aligned && !intro->styled.empty())){
+    float wet=aligned?1.f:ramp(phase/clockHz,0.f,240./a.bpm);
+    return x*(1-wet)+fadePrint(*intro,phase,live,idle)*wet;
+ }
+ return cross(x,interpolated(intro->pcm,phase),b.gain*idle,*intro,int(phase),lowA,lowB);
+}
+
 Stereo frame(){
- Stereo x=sample(a,pos);
- x.l*=a.gain;x.r*=a.gain;
- pos+=1./clockHz;
- if(intro && !held && pos-1./clockHz>=start-.5/clockHz){
-  auto y=intro->pcm[cursor];
-  if(intro->printed){
-   // Live override can begin on a different phrase. Blend from the live deck
-   // over the first bar, then continue with the chosen print.
-   float wet=abs(start-intro->start)<.001 ? 1.f:ramp(float(cursor/48000.),0.f,float(240./a.bpm));
-   x=x*(1-wet)+y*wet;
-  } else {
-   if(!intro->styled.empty() && abs(start-intro->start)<.0001)x=intro->styled[cursor];
-   else x=cross(x,y,b.gain,*intro,cursor,bassA,bassB);
-  }
-  if(++cursor==intro->pcm.size()){
-   pos=intro->end;a=b;b={};intro=nullptr;cursor=0;swapped=true;
+ const double speed=faders[side].rate;
+ Stereo x=sample(a,pos)*(a.gain*faders[side].gain);
+ if(switchLeft>0){
+    int i=switchFrames-switchLeft--;
+    float w=ramp(i,0,switchFrames-1);
+    x=switchTail[i]*(1-w)+x*w;
+ }
+ const bool mix=intro && !held && pos>=start-.5*speed/clockHz;
+ pos+=speed/clockHz;
+ if(mix){
+  x=overlap(x,cursor,abs(start-intro->start)<.0001,bassA,bassB);
+  cursor+=speed;
+  if(cursor>=intro->pcm.size()){
+   pos=intro->end+(cursor-intro->pcm.size())/clockHz;
+   a=b;b={};intro=nullptr;cursor=0;swapped=true;side=1-side;
   }
  }
  if(pos>=duration() && (!intro || held))playing=false;
  return {limit(x.l),limit(x.r)};
 }
-// A separate transport reads the same clip buffers. Never advance a live
-// cursor, transfer deck ownership or send a swap notification during preview.
+
 Stereo previewFrame(){
  if(preview.comparing){
-    auto v=intro->review[preview.frame++];
+    auto v=intro->review[int(preview.frame++)];
     if(preview.frame>=intro->review.size())preview.frame=-1;
     return {limit(v.l),limit(v.r)};
  }
- const int i=preview.frame-preview.lead;
- const int n=int(intro->pcm.size());
- const double t=planned+i/double(clockHz);
- Stereo x={};
- if(i<0)x=sample(a,t)*a.gain;
- else if(i>=n)x=sample(b,intro->end+(i-n)/double(clockHz))*b.gain;
- else if(intro->printed)x=intro->pcm[i];
- else if(!intro->styled.empty())x=intro->styled[i];
- else x=cross(sample(a,t)*a.gain,intro->pcm[i],b.gain,*intro,i,preview.lowA,preview.lowB);
- float fade=clamp(min(preview.frame/960.f,(n+preview.tail-i)/4800.f),0.f,1.f);
- if(++preview.frame>=preview.lead+n+preview.tail)preview.frame=-1;
+ const double i=preview.frame-preview.lead,n=intro->pcm.size();
+ const double t=planned+i/clockHz;
+ Stereo x{};
+ if(i<0)x=sample(a,t)*(a.gain*faders[side].gain);
+ else if(i>=n)x=sample(b,intro->end+(i-n)/clockHz)*(b.gain*faders[1-side].gain);
+ else x=overlap(sample(a,t)*(a.gain*faders[side].gain),i,true,preview.lowA,preview.lowB);
+ float fade=clamp(min(preview.frame/960.,(n+preview.tail-i)/4800.),0.,1.);
+ preview.frame+=faders[i<n?side:1-side].rate;
+ if(preview.frame>=preview.lead+n+preview.tail)preview.frame=-1;
  return {limit(x.l*fade),limit(x.r*fade)};
 }
-}
-int startPreview(){
+int audition(bool context){
  lock_guard<mutex> l(gate);
  if(!intro || playing || cursor || swapped || planned<0 || !b.hz)return 0;
  preview={};
  preview.frame=0;
- preview.lead=intro->printed ? 0:int(min(4.,planned)*clockHz);
- preview.tail=intro->printed ? 0:int(clamp(b.frames/b.hz-intro->end,0.,6.)*clockHz);
+ if(context || !intro->printed){
+    preview.lead=int(min(4.,planned)*clockHz);
+    preview.tail=int(clamp(b.frames/b.hz-intro->end,0.,6.)*clockHz);
+ }
+ return 1;
+}
+}
+int startPreview(){return audition(false);}
+int startRehearsal(){return audition(true);}
+void selectLiveSide(int value){
+ lock_guard<mutex> l(gate);
+ side=value?1:0;
+}
+void setDeckControls(int which,float level,double rate){
+ lock_guard<mutex> l(gate);
+ auto& f=faders[which?1:0];
+ f.target=clamp(level,0.f,1.f);
+ f.speed=clamp(rate,.92,1.08);
+ if(!playing && preview.frame<0)f.settle();
+}
+// An explicit deck Play is a direct take from IN, never a scheduled mix.
+// Copy a short tail before the old Swift audio owner can be released.
+int takeQueuedDeck(){
+ lock_guard<mutex> l(gate);
+ if(!intro || cursor || swapped || preview.frame>=0 || !b.hz)return 0;
+ switchLeft=playing?switchFrames:0;
+ for(int i=0;i<switchLeft;i++)switchTail[i]=sample(a,pos+i*faders[side].rate/clockHz)*(a.gain*faders[side].gain);
+ pos=intro->cue;a=b;b={};intro=nullptr;side=1-side;
+ planned=-1;held=false;playing=true;start=0;
  return 1;
 }
 void stopPreview(){lock_guard<mutex> l(gate);preview.frame=-1;}
 void loadA(CPClip c){
  lock_guard<mutex> l(gate);
  preview.frame=-1;
- a=c;b={};pos=0;playing=swapped=false;intro=nullptr;cursor=0;
+ a=c;b={};pos=start=0;planned=-1;held=false;switchLeft=0;
+ for(auto& f:faders)f.settle();
+ playing=swapped=false;intro=nullptr;cursor=0;
 }
 void queueDeck(CPClip c,void* p,double at,int hold){
  lock_guard<mutex> l(gate);preview.frame=-1;b=c;intro=(Intro*)p;planned=at;held=hold;schedule(false);
@@ -129,7 +168,7 @@ void mixSoon(){lock_guard<mutex> l(gate);if(!cursor){held=false;schedule(true);}
 CPState readState(){
  lock_guard<mutex> l(gate);
  bool listen=preview.frame>=0 && intro;
- int index=listen ? preview.frame-preview.lead:cursor;
+ double index=listen ? preview.frame-preview.lead:cursor;
  double elapsed=max(0.,index/double(clockHz));
  double display=listen?planned+index/double(clockHz):pos;
  double when=listen?planned:start;
@@ -150,6 +189,7 @@ void render(float* left,float* right,int frames){
  unique_lock<mutex> l(gate,try_to_lock);
  if(!l || (!playing && preview.frame<0)){fill_n(left,frames,0);fill_n(right,frames,0);return;}
  for(int i=0;i<frames;i++){
+  faders[0].step();faders[1].step();
   Stereo v=preview.frame>=0?previewFrame():(playing?frame():Stereo{});
   left[i]=v.l;right[i]=v.r;
  }

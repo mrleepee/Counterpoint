@@ -1,6 +1,14 @@
-# Counterpoint 0.11.0 for Mac
+# Counterpoint 0.12.0 for Mac
 
 Two scrolling decks, stem effects, automatic mashups and interactive phrase maps. Requires Apple Silicon and macOS 14 or later. The app is ad hoc signed for development and has no Apple notarisation.
+
+## Practise without losing your mix
+
+- **Rehearse** pauses playback and plays up to four seconds before OUT, the entire transition and up to six seconds after FULL. It leaves the original position, direction and cues in place. Change a bar and press Rehearse again.
+- **Schedule → Go to mix → Play** performs the handoff. **Mix now** overrides OUT. After a handoff, **Retry A → B** (or **Retry B → A**) pauses and restores the last pair four seconds before its actual exit, including the method, stems and breakdown settings. Retry keeps one mix in memory. Use **Pairs** for longer-term storage.
+- **Play A / Play B** takes the idle deck directly at IN and parks the previous record on hold. The live deck’s button pauses or resumes it. Both deck assignments lock during the overlap. Leave Auto queue off to keep the same records.
+- **Auto Sync** displays the direction and target BPM during a planned overlap. It stretches the incoming recording to the outgoing beat grid. **Free Fade** means the grid or tempo does not support a locked mix. At FULL the incoming deck takes its own speed.
+- **VOL** and **PITCH** are live monitoring controls on each physical deck. Click the percentage to reset. Pitch is turntable speed (±8%), so it changes the key too. Manual faders apply to playback, Rehearse and ordinary preview. Offline exports, level-matched Compare and saved pair data use the original levels and speed.
 
 ## Stack breakdown effects
 
@@ -17,7 +25,7 @@ Use two steady records with compatible tempos and **Separate stems**. Open **Bre
 
 All layers end at FULL. Long effects are limited to the available overlap. Vocal uses a beat close to OUT or within the preceding two bars. Drums and Record sample the outgoing deck. Riser, Snare Build and Fake Drop let you select which audio to duck. Fake Drop on Mix at 100% cuts both decks and all effect tails. The final 10 ms ease back to the incoming recording. A missing vocal skips the affected vocal lanes.
 
-Use **Preview** while paused, then **Pairs → Save current pair** to recall the settings. **Export → Export 20 s comparison** includes the stack. For a regression test with the House Party recordings and prepared stems, run `./build.sh breakdown build "At Night" "Big Fun" 4 verify`. Replace `verify` with `0,1,2,3` to print four comparisons for the presets in the table.
+Use **Rehearse**, then **Pairs → Save current pair** to recall the settings. **Export → Export 20 s comparison** includes the stack. For a regression test with the House Party recordings and prepared stems, run `./build.sh breakdown build "At Night" "Big Fun" 4 verify`. Replace `verify` with `0,1,2,3` to print four comparisons for the presets in the table.
 
 ## Set up a live transition
 
@@ -25,9 +33,9 @@ Use **Preview** while paused, then **Pairs → Save current pair** to recall the
 2. **Align phrases** moves both cues to compatible phrase starts near your selection. Listen for a bass break on the outgoing track and a strong rhythm on the incoming one.
 3. For manual adjustments, use **Set bars** on the large waveforms. Click anywhere inside a bar to place OUT on the live deck or IN on the waiting deck at its first beat. Drag to select a span, rounded up to 2, 4, 6 or 8 bars. Use **Seek** to move playback.
 4. Keep **Voice** for natural singing, **Loop** for a repeated fragment and **Hats** for high percussion. Choose incoming **Drums**, **Bass** or both. The full incoming track returns by FULL. Change the settings before the overlap begins.
-5. **Preview** while paused, then arm with **Schedule**. **Scheduled ✓** means playback will trigger the transition at OUT. Click it again to cancel. If OUT has passed, choose a later bar.
+5. Press **Rehearse**, then arm with **Schedule**. **Scheduled ✓** means playback will trigger the transition at OUT. Click it again to cancel. If OUT has passed, choose a later bar.
 
-With the original House Party crate and prepared stems, run `bash Tests/walkthrough.sh` after building to exercise scheduling and capture the walkthrough and FX panel offscreen. With stems for both demo pairs, run `bash Tests/walkthrough.sh GuideScenes` and then `swift Tools/GuidePDF.swift` to regenerate build/Counterpoint-011-Mixing-Guide.pdf. Run `./build.sh examples /path/to/empty-directory` to render the comparison set.
+With the original House Party crate and prepared stems, run `bash Tests/walkthrough.sh` after building to exercise scheduling and capture the walkthrough and FX panel offscreen. Run `swift Tools/GuidePDF.swift --practice` for the illustrated 0.12 rehearsal guide under build.
 
 ## Read the arrangement
 
@@ -89,7 +97,7 @@ Open **Help → Counterpoint Quick Guide** or press **Quick guide** in the windo
 
 1. Drag one library title or a local audio file to **A**, then a different one to **B**. **Load A** and **Cue** work too. Drop a folder or playlist on the library area to import it. The Solco view is read-only.
 2. Select **Bridge** for an automatic stem selection. Choose **Hook**, **Hats** or **Phrase** to control what remains of the outgoing record. Use **Separate stems** if the app reports a filtered fade.
-3. With playback paused, **Preview** plays exactly the selected number of bars for a bridge. Blend and Auto retain the longer preview for context. **Go to mix** moves the transport to a four-second lead-in.
+3. Inside **Edit mix**, **Preview** plays exactly the selected number of bars for a bridge. Blend and Auto retain the longer preview for context. **Go to mix** moves the transport to a four-second lead-in.
 4. The white line marks your position. The dark section has passed. Use **Seek** to move playback. In **Set bars**, click A to set **OUT** and click B to set **IN**. The orange spans run to **OFF** when A fades out and **FULL** when B takes over. The two spans now run together. The arrows nudge by a bar, or a second for a free fade.
 5. Choose **Pairs → Save current pair** to keep the tracks, cue times and method. Recall them while paused. Saving again updates that ordered pair. The app reconstructs the audio using the local recordings. **Reset cue points** restores automatic timing. **Export → Export transition excerpt** writes a bridge or blend with up to 32 seconds before and 46 seconds after.
 6. Press **Play** to follow the plan. During playback right-click a candidate and choose **Bridge to this track** to prepare a transition on an upcoming bar at least five seconds ahead. **Mix now** overrides the planned OUT. Weak grids and very short tracks can use a short fade instead.
@@ -97,7 +105,7 @@ Open **Help → Counterpoint Quick Guide** or press **Quick guide** in the windo
 
 ## Five prepared bridges
 
-The row beneath the transport renders up to five eligible unplayed tracks in rank order. It starts as soon as A loads, including when paused. Preparation happens one recording at a time on a separate queue. Each ready tile holds a decoded track and a two-bar stem mix. Clicking the tile assigns B without interrupting A. Press Preview while paused to rehearse it. Mix now recomposes at an upcoming bar if you want to leave early.
+The row beneath the transport renders up to five eligible unplayed tracks in rank order. It starts as soon as A loads, including when paused. Preparation happens one recording at a time on a separate queue. Each ready tile holds a decoded track and a two-bar stem mix. Clicking the tile assigns B without interrupting A. Press Rehearse to hear it with context. Mix now recomposes at an upcoming bar if you want to leave early.
 
 Changing A invalidates previous results. Adjusting the active crate or energy direction refreshes the shortlist. The row can show fewer than five matches when tracks are short, already played or have inconsistent timing. The cache uses RAM, especially for 96 kHz recordings. Turn **Library → Prepare five bridges** off to release the unselected tracks.
 

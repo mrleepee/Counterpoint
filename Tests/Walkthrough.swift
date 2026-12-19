@@ -82,6 +82,34 @@ import SwiftUI
         advance(1);precondition(dj.mixing)
         advance(Int(printFrames(dj.output.waiting!.ptr))-1)
         precondition(dj.current?.id==b.id && !dj.liveA)
+        wait{dj.ready}
+        try capture("after-pass")
+        dj.retryPass()
+        precondition(dj.liveA && !dj.playing && dj.current?.id==a.id && dj.next?.id==b.id)
+        precondition(dj.savedHere && dj.points.breakdown==preset && abs(dj.state.time-start+4)<0.001)
+        try capture("retry-pass")
+        let position=dj.state.time
+        precondition(startRehearsal()==1)
+        advance(48000)
+        precondition(dj.previewing && abs(dj.state.time-position-1)<0.001)
+        advance(Int(printFrames(dj.output.waiting!.ptr))+10*48000)
+        precondition(!dj.previewing && dj.liveA && abs(dj.state.time-position)<0.001)
+        dj.adjust(true,DeckSetting(volume:0,pitch:8))
+        setPlaying(1);advance(48000)
+        precondition(abs(dj.state.time-position-1.08)<0.0001)
+        var silent=[Float](repeating:0,count:1024),other=silent
+        render(&silent,&other,1024)
+        precondition(silent.allSatisfy{$0==0})
+        let entry=dj.plan!.entry
+        dj.switchToQueued();wait{dj.ready}
+        precondition(!dj.liveA && dj.playing && dj.held && dj.current?.id==b.id && dj.next?.id==a.id)
+        precondition(abs(dj.state.time-entry)<0.0001)
+        render(&silent,&other,1024)
+        precondition(silent.contains{abs($0)>0.001})
+        dj.switchToQueued();wait{dj.ready}
+        precondition(dj.liveA && dj.playing && dj.current?.id==a.id && dj.next?.id==b.id)
+        dj.adjust(true,DeckSetting())
+        print("PASS retry restores cues and FX, rehearsal returns, +8% speed, mute, manual A/B take")
         dj.output.reset()
         print("PASS bar selection, six bars, alignment, layers, saved four-bar FX stack, cancellation, sample-accurate schedule and handoff")
     }

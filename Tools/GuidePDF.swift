@@ -2,7 +2,26 @@ import AppKit
 import CoreGraphics
 typealias Note=(CGFloat,CGFloat,CGFloat,CGFloat,String,String)
 typealias Page=(String,String,String,[Note])
-let pages:[Page]=[
+let practice=CommandLine.arguments.contains("--practice")
+let practicePages:[Page]=[
+("retry-pass","Try the mix without switching decks","Anthem   →   Big Love     /     4 bars     /     Start here if you want to hear the transition again.",[
+(124,726,101,44,"Press Rehearse","Hear four seconds of A, the complete transition and six seconds of B, where available. Playback then returns to your starting position, paused. The records stay put."),
+(904,359,110,93,"Adjust OUT on A","In Set bars, click a bar on the green waveform to move the start of the mix. Here it starts at bar 80. Click one bar earlier if the last word is getting cut off."),
+(678,453,108,90,"Adjust IN on B","Click the blue waveform to change where B enters. Leave OUT alone. Press Rehearse again to hear the difference. Use Pairs to save a mix you like.")]),
+("after-pass","You mixed into B. Now what?","Retry restores your mix. Play A switches immediately. Choose the one you mean.",[
+(251,675,90,31,"Rework the handoff","Click Retry A → B. B pauses and A returns four seconds before the exit. The cues, mix length, stem choices and FX come back. Retry remembers the last handoff."),
+(27,238,85,34,"Or play A directly","Play A starts the record at its IN marker. B becomes the waiting deck. This is a direct switch. To blend back instead, set the cues and schedule B → A."),
+(1215,716,128,37,"Keep both records","Leave Auto queue off while practising. With it on, Counterpoint can replace the outgoing record after a transition. Both decks lock during the overlap.")]),
+("pair","Check the beat match and levels","The deck readouts show individual speeds. The header shows the tempo of the overlap.",[
+(202,11,205,36,"Read Auto Sync","Here Big Love is 127 BPM. During the mix it follows Anthem at 125.13 BPM, then returns to its own speed. Free Fade means there is no beat lock."),
+(110,237,259,34,"Set each volume","Use VOL on the deck you want to change. Turn A down and rehearse to hear B more clearly. Click the percentage to reset the level to 100%."),
+(376,237,283,34,"Adjust pitch","PITCH works like a turntable. Moving it up speeds the record up and raises the key. Click the value to reset. Manual pitch and volume affect listening only.")]),
+("retry-pass","Play the real transition","Keep the selected OUT by letting the scheduled transition run.",[
+(124,689,100,33,"Arm the mix","Scheduled ✓ means the mix will run at OUT. If the button says Schedule, click it once. Check your volume and pitch settings before you play."),
+(315,728,102,39,"Go to mix","Jump to four seconds before OUT. The orange region marks the handoff. Mix now overrides that timing, so leave it alone for this pass."),
+(15,727,111,42,"Press Play","Listen through the transition. When B takes over, you can practise again with Retry or prepare B → A. There is no need to reload either record.")])
+]
+let fxPages:[Page]=[
 ("pair","Load the decks and hold the mix","House Party   /   Vocal Rush on page 4   /   Big Room on page 7",[
 (1218,837,119,42,"Load A and cue B","In the Solco browser, search House Party and click Import visible. In the library, use Load A and Cue B or drag onto the decks. You can replace an idle deck while playing."),
 (123,675,132,31,"Hold the transition","Click Scheduled ✓ to put the mix on hold. The button now says Schedule, as shown here. You can keep listening to A as you edit."),
@@ -36,9 +55,10 @@ let pages:[Page]=[
 (908,327,107,105,"Protect the phrase","Shift OUT until the last lyric finishes before the effect takes over. Spin out rewinds the last three beats. Power down slows the last two, then cuts half a beat."),
 (651,13,109,34,"Check a short clip","Use Go to mix and Play to hear both sides. Export → Export 20 s comparison gives you a short AAC clip. Save the pair once the entry feels right.")])
 ]
+let pages=practice ? practicePages:fxPages
 let W:CGFloat=1560,H:CGFloat=950
 var box=CGRect(x:0,y:0,width:W,height:H)
-let pdf=CGContext(URL(fileURLWithPath:CommandLine.arguments.dropFirst().first ?? "build/Counterpoint-011-Mixing-Guide.pdf") as CFURL,mediaBox:&box,nil)!
+let pdf=CGContext(URL(fileURLWithPath:CommandLine.arguments.dropFirst().first(where:{$0 != "--practice"}) ?? (practice ? "build/Counterpoint-012-Practice.pdf":"build/Counterpoint-011-Mixing-Guide.pdf")) as CFURL,mediaBox:&box,nil)!
 let dark=NSColor(calibratedRed:0.065,green:0.07,blue:0.09,alpha:1)
 let lime=NSColor(calibratedRed:0.8,green:0.97,blue:0.44,alpha:1)
 let grey=NSColor(white:0.79,alpha:1)
@@ -60,10 +80,10 @@ for (index,p) in pages.enumerated(){
  pdf.beginPDFPage(nil)
  NSGraphicsContext.current=NSGraphicsContext(cgContext:pdf,flipped:false)
  dark.setFill();NSBezierPath(rect:box).fill()
- text("COUNTERPOINT    /    0.11                                     HOUSE PARTY",36,26,1000,27,17,.bold,lime)
+ text("COUNTERPOINT    /    "+(practice ? "0.12":"0.11")+"                                     HOUSE PARTY",36,26,1000,27,17,.bold,lime)
  text(p.1,34,58,1390,64,46,.bold,.white)
  text(p.2,36,125,1480,39,22,.medium,grey)
- text("0\(index+1)   /   08",1413,28,125,32,20,.bold,grey)
+ text("0\(index+1)   /   0\(pages.count)",1413,28,125,32,20,.bold,grey)
  let image=NSImage(contentsOfFile:"build/"+p.0+".png")!
  let scale=min(1067/image.size.width,738/image.size.height)
  let left=35+(1067-image.size.width*scale)/2

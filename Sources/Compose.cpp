@@ -46,6 +46,7 @@ void* compose(CPClip a,CPClip b,CPParts x,CPParts y,CPRecipe recipe,const CPBrea
     out->printed=true;out->sync=true;out->start=recipe.start;
     out->cue=recipe.entry;out->dry=duration;out->pickup=0;
     out->pcm.resize(n);
+    out->incoming.resize(n);
     Components from{x},to{y};
     vector<Stereo> rhythm(n);
     stretchLayers(*out,b,a.bpm/b.bpm,to,&rhythm,recipe.layers);
@@ -61,9 +62,10 @@ void* compose(CPClip a,CPClip b,CPParts x,CPParts y,CPRecipe recipe,const CPBrea
         double t=i/double(clockHz),at=recipe.start+t;
         float u=float(i)/(n-1),beats=t/beat;
         Stereo dry=sample(a,at)*a.gain,in=out->pcm[i]*b.gain;
-        Stereo mix;
+        Stereo mix,bed;
         if(style==3){
-            mix=bassCut.process(dry,.021f)*cosf(u*1.5707963f)+in*sinf(u*1.5707963f);
+            bed=in*sinf(u*1.5707963f);
+            mix=bassCut.process(dry,.021f)*cosf(u*1.5707963f)+bed;
         }else{
             // Same time-stretch alignment for B's full signal and foundation.
             // The complementary fade restores the untouched record at FULL.
@@ -72,7 +74,8 @@ void* compose(CPClip a,CPClip b,CPParts x,CPParts y,CPRecipe recipe,const CPBrea
             float reveal=ramp(u,style==1?.23f:.66f,.99f);
             Stereo top=hats.process(from.read(at,0),.41f)*a.gain;
             float release=1-ramp(u,.42f,.94f);
-            mix=base+(in-base)*reveal+top*((recipe.layers&2 ? (style==1?.87f:.58f):0.f)*release);
+            bed=base+(in-base)*reveal;
+            mix=bed+top*((recipe.layers&2 ? (style==1?.87f:.58f):0.f)*release);
             Stereo v{};
             if(style==0 && (recipe.layers&1)){
                 // Let the first note breathe. Shorter replies leave room for the kicks.
@@ -86,13 +89,13 @@ void* compose(CPClip a,CPClip b,CPParts x,CPParts y,CPRecipe recipe,const CPBrea
             }else if(style==2 && (recipe.layers&1))v=from.read(at,2);
             mix+=voice.process(v,.017f)*(a.gain*.94f*(1-ramp(u,.55f,.77f)));
             if(rack.active){
-                Stereo bed=base+(in-base)*reveal;
-                mix=rack.process(t,bed,mix-bed);
+                mix=rack.process(t,bed,mix-bed,bed);
             }
         }
         float enter=ramp(i,0,240),leave=ramp(n-1-i,0,480);
         auto v=dry*(1-enter)+(mix*leave+in*(1-leave))*enter;
         out->pcm[i]=v;
+        out->incoming[i]=(bed*leave+in*(1-leave))*enter;
         auto& peak=overview[(long long)i*bins/n];
         peak=max(peak,max(abs(v.l),abs(v.r)));
     }

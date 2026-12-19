@@ -94,7 +94,7 @@ public:
             for(int i=0;i<4;i++)hall[i].data.resize(delays[i]);
         }
     }
-    Stereo process(double t,Stereo incoming,Stereo outgoing){
+    Stereo process(double t,Stereo incoming,Stereo outgoing,Stereo& bed){
         double left=total-t/beat;
         Stereo sends{};
         float cutIn=0,cutOut=0;
@@ -122,9 +122,13 @@ public:
                 sends+=sampled(k,l,pos,u)*(wet*end);
             }
         }
-        Stereo mix=incoming*(1-cutIn)+outgoing*(1-cutOut)+sends;
+        bed=incoming*(1-cutIn);
+        Stereo mix=bed+outgoing*(1-cutOut)+sends;
         float peak=std::max(std::abs(mix.l),std::abs(mix.r));
-        if(peak>.83f)mix=mix*((.83f+.14f*std::tanh((peak-.83f)/.14f))/peak);
+        if(peak>.83f){
+            float gain=(.83f+.14f*std::tanh((peak-.83f)/.14f))/peak;
+            bed=bed*gain;mix=mix*gain;
+        }
         return mix;
     }
 };

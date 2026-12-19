@@ -13,6 +13,9 @@ import UniformTypeIdentifiers
     @Published var direction: Direction = .hold
     @Published var automatic = false
     @Published var liveA=true
+    @Published var leftDeck=DeckSetting()
+    @Published var rightDeck=DeckSetting()
+    @Published var lastPass:LastPass?
     @Published var held=false
     var liveName:String {liveA ? "A":"B"}
     var idleName:String {liveA ? "B":"A"}
@@ -46,6 +49,7 @@ import UniformTypeIdentifiers
     @Published var scope="All tracks" {didSet {refreshPool()}}
     var stemGeneration=UUID()
     private var token = UUID()
+    func cancelPreparation(){token=UUID()}
     private var scan = UUID()
     let output = Playback()
     private let loader = DispatchQueue(label:"Counterpoint.playback",qos:.userInitiated)
@@ -188,6 +192,7 @@ import UniformTypeIdentifiers
                 DispatchQueue.main.async {
                     guard self.token == request else {return}
                     self.output.current(t,sound)
+                    selectLiveSide(self.liveA ? 0:1)
                     self.working=false;self.crate.last=t.id;self.crate.queued=nil;self.persist()
                     self.refreshPool()
                     if play {self.toggle()}
@@ -254,7 +259,7 @@ import UniformTypeIdentifiers
             }}
         }
     }
-    private func install(_ item:Prepared,_ match:Match,_ style:TransitionMode,_ marks:PairCues) {
+    func install(_ item:Prepared,_ match:Match,_ style:TransitionMode,_ marks:PairCues) {
         if playing && !held && state.time>item.start {held=true;issue="OUT has passed. Choose another bar and schedule it."}
         output.queue(match,item,hold:held)
         crate.returnHeld=held
@@ -306,9 +311,10 @@ import UniformTypeIdentifiers
         let s = readState()
         if s.queued != 0 && s.onHold != 0 && !held {held=true;crate.returnHeld=true;issue="OUT has passed. Set a new OUT and schedule the mix."}
         if s.swapped != 0,let m=next {
+            rememberPass(actual:s.scheduled)
             let previous=current, sound=output.live
             let span=output.waiting?.bars
-            let stopped=(state.scheduled)+(plan.map{$0.clear-$0.out} ?? 0)
+            let stopped=(s.scheduled)+(plan.map{$0.clear-$0.out} ?? 0)
             state=s;pool.reset();output.advance();bridge=nil
             liveA.toggle();crate.liveOnB = !liveA;held=false;crate.returnHeld=false
             if let a=current {history.insert(a.id)}
@@ -333,11 +339,12 @@ import UniformTypeIdentifiers
     func remove(_ t: Track){
         guard !blocked, t.id != current?.id else{return}
         if next?.id==t.id {guard output.clearNext() else {tick();return};token=UUID();bridge=nil;next=nil;ready=false}
+        if lastPass?.a.id==t.id || lastPass?.m.id==t.id {lastPass=nil}
         crate.tracks.removeAll{$0.id==t.id};rank();persist()
     }
     func clear(){
         stopScan();token=UUID();stemGeneration=UUID();scanning="";scope="All tracks";pool.reset();output.reset()
-        held=false;liveA=true;bridge=nil;current=nil;next=nil;working=false;ready=false;history=[];choices=[]
+        lastPass=nil;held=false;liveA=true;bridge=nil;current=nil;next=nil;working=false;ready=false;history=[];choices=[]
         crate=Crate();issue="";state=CPState();persist()
     }
 }

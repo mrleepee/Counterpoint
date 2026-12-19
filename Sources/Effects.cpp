@@ -77,6 +77,7 @@ void styleBlend(void *raw,CPClip a,CPClip b,CPParts parts,double start,int style
     if(n<beat*2 || !out.sync || !style)return;
     out.start=start;
     out.styled.resize(n);
+    out.incoming.resize(n);
     Components stems{parts};
     vector<Stereo> send(n);
     Filter rumble,air;
@@ -99,47 +100,54 @@ void styleBlend(void *raw,CPClip a,CPClip b,CPParts parts,double start,int style
         float enter=ramp(i,0,340);
         float release=ramp(remain,0,.62f);
         Stereo top=removeBass.high(x,175);
-        Stereo v{};
+        Stereo v{},bed{};
         switch(style) {
             case 1: { // Throw the phrase into half-beat repeats.
                 float cut=ramp(i,edge-beat*.27f,edge+beat*.09f);
-                v=top*((1-cut)*(1-.24f*amount))+y*(.72f+.28f*cut)
+                bed=y*(.72f+.28f*cut);
+                v=top*((1-cut)*(1-.24f*amount))+bed
                   +echo(send,i,edge,beat/2,amount);
                 break;
             }
             case 2: { // Reverb return is independent of the dry channel fader.
                 float rise=ramp(u,0,.38f);
                 Stereo wash=room.process(send[i]*(.45f+.55f*rise));
+                bed=y*(.55f+.45f*ramp(u,0,.65f));
                 v=top*(1-ramp(u,.04f,.59f))+wash*(.4f+1.12f*amount)
-                  +y*(.55f+.45f*ramp(u,0,.65f));
+                  +bed;
                 break;
             }
             case 3: {
                 float move=ramp(u,0,.92f);
                 Stereo sweep=thinA.high(x,45*powf(12+145*amount,move));
                 Stereo incoming=openB.low(y,17000*powf(.04f-.037f*amount,1-move));
-                v=sweep*cosf(u*1.5707963f)+incoming*sinf(u*1.5707963f);
+                bed=incoming*sinf(u*1.5707963f);
+                v=sweep*cosf(u*1.5707963f)+bed;
                 break;
             }
             case 4: { // Put B's rhythm under A's singing on beat one.
                 float isolate=ramp(beats,0,.42f);
                 float carry=(.54f+.44f*amount)*ramp(remain,0,1.3f);
-                v=top*(1-isolate)+send[i]*(isolate*carry)+y*(.84f+.16f*ramp(u,.15f,.88f));
+                bed=y*(.84f+.16f*ramp(u,.15f,.88f));
+                v=top*(1-isolate)+send[i]*(isolate*carry)+bed;
                 break;
             }
             case 5: {
                 float landing=ramp(remain,4.035f,4.002f);
                 float gap=ramp(remain,5,4.03f);
-                v=(x*(1-gap)+top*(gap*(1-amount)))*(1-landing)+y*landing;
+                bed=y*landing;
+                v=(x*(1-gap)+top*(gap*(1-amount)))*(1-landing)+bed;
                 break;
             }
             default: {
                 float stutter=ramp(remain,2.1f,1.95f);
+                bed=y*(.55f+.45f*ramp(u,0,.78f));
                 v=top*(1-stutter)+roll(send,i,n,beat)*((.5f+.68f*amount)*stutter)
-                  +y*(.55f+.45f*ramp(u,0,.78f));
+                  +bed;
             }
         }
         // Both joins are sample-continuous. Leave B completely dry at handoff.
         out.styled[i]=x*(1-enter)+(v*release+y*(1-release))*enter;
+        out.incoming[i]=(bed*release+y*(1-release))*enter;
     }
 }

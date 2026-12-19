@@ -5,7 +5,7 @@ constexpr int clockHz=48000;
 struct Stereo { float l,r; };
 struct Intro {
  std::vector<Stereo> pcm;
- std::vector<Stereo> styled,review;
+ std::vector<Stereo> styled,review,incoming;
  int reviewLead=0;
  double cue,end;
  bool sync;

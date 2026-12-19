@@ -36,7 +36,7 @@ struct Deck:View {
                 Text(track?.title ?? (a ? "Drop a track here":"Choose the next track")).font(.system(size:19,weight:.semibold))
                 Spacer(minLength:4)
                 if let t=track {
-                    Text(String(format:"%.2f",t.bpm)).font(.system(size:18,weight:.semibold,design:.rounded)).foregroundStyle(color)
+                    Text(String(format:"%.2f BPM",dj.bpm(t,sideA))).font(.system(size:18,weight:.semibold,design:.rounded)).foregroundStyle(color)
                     Text(t.key).fontWeight(.bold)
                 }
             }
@@ -55,6 +55,7 @@ struct Deck:View {
                 }
                 waveform(t)
                 footer(t)
+                DeckControls(dj:dj,left:sideA)
                 PadRow(dj:dj,track:t,isA:a,position:pos)
             } else {
                 RoundedRectangle(cornerRadius:7).strokeBorder(color.opacity(0.35),style:StrokeStyle(lineWidth:1,dash:[5,4]))

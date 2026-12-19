@@ -16,7 +16,7 @@ struct WindowContent: View {
                 Deck(dj:dj,sideA:false,bars:detail ? zoom:0)
             }
             if detail,dj.current != nil {
-                let budget=geo.size.height-(dj.prefetch ? 669:611)-(dj.issue.isEmpty ? 0:32)
+                let budget=geo.size.height-(dj.prefetch ? 701:643)-(dj.issue.isEmpty ? 0:32)
                 let laneHeight=min(220,max(65,budget/2))
                 WaveScope(dj:dj,bars:$zoom,height:dj.bridge==nil ? laneHeight:max(57,laneHeight-60))
                 if let report=dj.bridge,let a=dj.current,let m=dj.next {
@@ -70,6 +70,11 @@ struct WindowContent: View {
         HStack(spacing:12) {
             Image(systemName:"waveform").font(.system(size:23,weight:.bold)).foregroundStyle(Color.lime)
             Text("Counterpoint").font(.system(size:23,weight:.bold)).tracking(-0.6)
+            if dj.ready,let track=dj.current {
+                Text(dj.synced ? String(format:"AUTO SYNC  %@ → %@  ·  %.2f BPM",dj.liveName,dj.idleName,dj.bpm(track,dj.liveA)):"FREE FADE")
+                    .font(.caption.bold().monospacedDigit()).foregroundStyle(dj.synced ? Color.ice:Color.orange)
+                    .help("Sync follows the outgoing deck through the overlap. At FULL the incoming deck takes its own speed. Free fades have no beat lock.")
+            }
             Spacer()
             if !dj.exporting.isEmpty {
                 ProgressView().controlSize(.small)
@@ -119,17 +124,17 @@ struct WindowContent: View {
     var transport:some View {
         VStack(spacing:12) {
             HStack(spacing:10) {
-                Button {dj.toggle()}label:{Label(dj.playing ? "Pause":"Play",systemImage:dj.playing ? "pause.fill":"play.fill").frame(width:58)}
+                Button {dj.toggle()}label:{Label(dj.playing ? "Pause":"Play",systemImage:dj.playing ? "pause.fill":"play.fill").lineLimit(1).frame(width:71)}
                     .buttonStyle(Pill(fill:.lime,ink:.stage)).keyboardShortcut(.space,modifiers:[]).disabled(dj.current==nil || dj.working || dj.previewing)
-                Button(dj.previewing ? "Stop preview":"Preview"){dj.preview()}
+                Button(dj.previewing ? "Stop":"Rehearse"){dj.rehearse()}
                     .buttonStyle(Pill(fill:dj.previewing ? .orange:.ice,ink:.stage))
-                    .disabled(!dj.previewing && (!dj.ready || dj.playing || dj.mixing))
-                    .help("While paused, listen to the transition without changing decks or losing your place")
+                    .disabled(!dj.previewing && (!dj.ready || dj.working || dj.mixing))
+                    .help("Pause playback, hear the approach, mix and landing, then return to the same position")
                 Button("Mix now"){dj.mix()}.buttonStyle(Pill())
                     .disabled(!dj.ready || dj.blocked || !dj.playing)
                     .help("During playback, mix on the next bar or prepare a new bridge a few seconds ahead")
                 Button("Go to mix"){dj.jump()}.buttonStyle(Pill()).disabled(!dj.ready || dj.blocked)
-                    .help("Move A to four seconds before the transition")
+                    .help("Move the live deck to four seconds before the transition")
                 Picker("Method",selection:Binding(get:{dj.mode},set:dj.selectMode)){
                     ForEach(TransitionMode.allCases,id:\.self){v in Text(v.label).tag(v).help(v.hint)}
                 }.labelsHidden().frame(width:95).disabled(dj.blocked).help(dj.mode.hint)
@@ -163,7 +168,7 @@ struct WindowContent: View {
 @main struct CounterpointApp: App {
     @StateObject private var dj=Studio()
     var body:some Scene {
-        Window("Counterpoint",id:"studio"){WindowContent(dj:dj)}.defaultSize(width:1230,height:870)
+        Window("Counterpoint",id:"studio"){WindowContent(dj:dj)}.defaultSize(width:1340,height:935)
             .commands {
                 CommandGroup(replacing:.help) {
                     Button("Counterpoint Quick Guide"){dj.guide=true}.keyboardShortcut("?",modifiers:.command)

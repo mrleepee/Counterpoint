@@ -64,9 +64,10 @@ struct TransitionEditor:View {
                     .disabled(!dj.ready || dj.previewing)
             }
             if !dj.issue.isEmpty {Text(dj.issue).font(.caption).foregroundStyle(.orange)}
-        }.padding(20).frame(width:832).background(Color.stage).preferredColorScheme(.dark)
+        }.padding(20).frame(width:min(1230,max(832,(NSScreen.main?.visibleFrame.width ?? 1180)-110))).background(Color.stage).preferredColorScheme(.dark)
         .interactiveDismissDisabled()
     }
+    var laneHeight:CGFloat {min(124,max(68,((NSScreen.main?.visibleFrame.height ?? 880)-675)/2))}
     var summary:String {
         let duration=layout.clear-layout.out
         return String(format:"%.1f → %.1f BPM   ·   %.2f s",a.bpm,b.bpm,duration)
@@ -89,7 +90,7 @@ struct TransitionEditor:View {
                 let width=max(2,(end-start)*g.size.width/t.duration)
                 ZStack(alignment:.leading){
                     Color.black.opacity(0.65)
-                    Strip(track:t,start:0,span:t.duration,color:color).frame(height:54)
+                    Strip(track:t,start:0,span:t.duration,color:color).frame(height:laneHeight-14)
                     CueFlags(markers:dj.crate.pads?[t.id.path] ?? [:],duration:t.duration)
                     Rectangle().fill(Color.black.opacity(0.5)).frame(width:x)
                     Rectangle().fill(Color.orange.opacity(0.45)).overlay(Rectangle().stroke(.orange,lineWidth:2))
@@ -100,7 +101,7 @@ struct TransitionEditor:View {
                     }
                     LanePointer{fraction,done in move(first,fraction*t.duration,done)}
                 }.clipped()
-            }.frame(height:68)
+            }.frame(height:laneHeight)
         }.disabled(dj.previewing)
     }
     func step(_ first:Bool,_ sign:Double) {
