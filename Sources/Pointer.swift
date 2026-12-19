@@ -66,15 +66,31 @@ struct LibraryDrag:NSViewRepresentable {
 }
 struct WaveformInput:NSViewRepresentable {
     let isA:Bool
+    var scrub:((Double,Bool)->Void)?=nil
     let action:(Double,Bool)->Void
     final class Input:NSView {
         var choose:((Double,Bool)->Void)?
-        var option=false
+        var option=false,dragging=false
+        var scrub:((Double,Bool)->Void)?
+        var origin=0.0,scale=1.0
         override func acceptsFirstMouse(for event:NSEvent?)->Bool {true}
         override func resetCursorRects(){addCursorRect(bounds,cursor:.crosshair)}
-        override func mouseDown(with event:NSEvent){option=event.modifierFlags.contains(.option)}
-        override func mouseDragged(with event:NSEvent){}
+        override func mouseDown(with event:NSEvent){
+            option=event.modifierFlags.contains(.option)
+            origin=convert(event.locationInWindow,from:nil).x
+            scale=event.modifierFlags.contains(.shift) ? 0.1:1
+            dragging=false
+        }
+        func drag(_ event:NSEvent,_ done:Bool){
+            guard let scrub,!option,bounds.width>0 else{return}
+            let delta=convert(event.locationInWindow,from:nil).x-origin
+            guard dragging || abs(delta)>3 else{return}
+            dragging=true
+            scrub(min(1,max(0,(origin+delta*scale)/bounds.width)),done)
+        }
+        override func mouseDragged(with event:NSEvent){drag(event,false)}
         override func mouseUp(with event:NSEvent){
+            if dragging {drag(event,true);dragging=false;return}
             let p=convert(event.locationInWindow,from:nil)
             guard bounds.contains(p),bounds.width>0 else{return}
             choose?(min(1,max(0,p.x/bounds.width)),option)
@@ -82,7 +98,7 @@ struct WaveformInput:NSViewRepresentable {
     }
     func makeNSView(context:Context)->Input {Input()}
     func updateNSView(_ v:Input,context:Context) {
-        v.choose=action
-        v.toolTip=isA ? "Click to seek. Option-click to set OUT.":"Click to set IN."
+        v.choose=action;v.scrub=scrub
+        v.toolTip=scrub != nil ? "Drag to scrub. Hold Shift for fine movement. With Cue on, only the headphones move." : isA ? "Click to seek. Option-click to set OUT.":"Click to set IN."
     }
 }

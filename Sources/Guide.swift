@@ -23,8 +23,12 @@ struct QuickGuide:View {
                 Spacer()
                 Button("Done"){dismiss()}.keyboardShortcut(.cancelAction)
             }
+            ScrollView { VStack(alignment:.leading,spacing:14) {
             step("1","Pick the live deck","Load both decks. Play A or Play B switches directly to that deck at IN. Use Rehearse to test a mix, or Retry to return after a real handoff. Leave Auto queue off to keep both records.")
-            step("•","Volume and pitch","VOL sets the deck level. PITCH changes tempo and key together. Click a value to reset. Auto Sync matches the incoming deck during the overlap. At FULL it takes its own speed. Free Fade has no beat lock.")
+            step("•","Volume and pitch","VOL sets the deck level. PITCH changes tempo and key together. Click a value to reset. Auto Sync matches the incoming deck during the overlap. Keep sync holds the live BPM after FULL and keeps the previous deck running silently. Free Fade has no beat lock.")
+            step("A","Manual mix","Start the live deck, click Manual mix, then start the other deck. Slide from A to B or back. Finish on A or B selects the nearer deck and leaves the schedule on hold.")
+            step("♪","Listen privately","Set speakers as the Mac output. Open Outputs and choose separate headphones. Cue starts a private player before the faders. The pink line shows your position. Press Cue again to stop.")
+            step("↔","Find the break","Drag a track overview. Hold Shift for finer moves. Cue on moves only the headphones. Apply with Set IN, Set OUT or Seek deck. Cue off scrubs playback or sets the waiting IN on release. Scrubbing the live deck holds the schedule.")
             step("2","Mark the handoff","Zoom the scrolling waveforms with − and +. Reset shows six bars each side. Click the small overview to seek on the active deck or set IN on the idle deck. Auto stems opens the layer switches. Keep the outgoing voice or hats and bring in drums or bass.")
             step("FX","Build a breakdown","Separate both tracks. Open Breakdown FX and combine effects. Length counts back from FULL in beats. Apply, Preview, then save the pair. Auto and Blend clear the rack.")
             step("3","Rehearse","Rehearse pauses playback, plays the approach, transition and landing, then returns to your position. Adjust OUT or IN and repeat. Edit mix offers a closer view. Save the settings under Pairs.")
@@ -40,6 +44,7 @@ struct QuickGuide:View {
                     }
                 }
             }
+            }}.frame(height:510)
             Text("Export a transition or set as M4A (AAC or Apple Lossless) or WAV. Recordings need steady timing for bridges.").font(.caption).foregroundStyle(Color.dim)
         }.padding(20).frame(width:665).background(Color.stage).preferredColorScheme(.dark)
     }

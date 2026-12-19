@@ -9,6 +9,15 @@ import UniformTypeIdentifiers
     @Published var current: Track? {didSet { liveMap=current.map(Arrangement.init) }}
     @Published var next: Match? {didSet { idleMap=next.map{Arrangement($0.track)} }}
     @Published var state = CPState()
+    @Published var desk=CPDesk()
+    @Published var crossfade=0.0
+    @Published var dragTime:Double?
+    @Published var auditionSide:Bool?
+    @Published var phonePosition=0.0
+    @Published var headphoneLevel=0.35 {didSet {monitorVolume(Float(headphoneLevel))}}
+    @Published var cueDevice:UInt32=0 {willSet {if cueDevice != newValue {stopCue()}}}
+    let headphones=Headphones()
+    var nextRouteCheck=0.0
     @Published var choices: [Match] = []
     @Published var direction: Direction = .hold
     @Published var automatic = false
@@ -157,10 +166,10 @@ import UniformTypeIdentifiers
         }
     }
     func stopScan() { scan = UUID(); progress = "";persist();refreshPool() }
-    func rank() {
+    func rank(allowAuto:Bool=true) {
         guard let a = current else {choices=[];return}
         choices = ranked(a,crate.tracks,direction:direction,votes:crate.votes)
-        if automatic && next == nil && !working {chooseBest()}
+        if allowAuto && automatic && next == nil && !working {chooseBest()}
         refreshPool()
     }
     func chooseBest() {
@@ -178,7 +187,8 @@ import UniformTypeIdentifiers
         else {next=choices.first{$0.id==b.id}}
     }
     func load(_ t: Track, play: Bool=false, hold:Bool=false,restore:URL?=nil,using edits:PairCues?=nil) {
-        guard !previewing,!mixing,!playing else{return}
+        guard !manual,!previewing,!mixing,!playing else{return}
+        stopCue();dragTime=nil
         held=false;crate.liveOnB = !liveA;crate.returnHeld=false
         let request = UUID()
         token=request;working=true;issue=""
@@ -209,6 +219,7 @@ import UniformTypeIdentifiers
     func cue(_ m: Match,using edits:PairCues?=nil,live:Bool=false,compare:Bool=false,hold:Bool?=nil,reuse:Audio?=nil) {
         tick()
         guard let a=current, let source=output.live,!blocked,m.id != a.id else{return}
+        if auditionSide == !liveA {stopCue()}
         let style=mode
         var requested=edits ?? (next?.id==m.id ? points:PairCues())
         if !style.canCompose(a,m.track) {requested.breakdown=nil}
@@ -282,7 +293,7 @@ import UniformTypeIdentifiers
     func toggle() {
         tick()
         if previewing {stopPreview();tick();return}
-        guard current != nil && !working else {return}
+        guard !manual,current != nil && !working else {return}
         if !playing {
             do {try output.start()} catch {issue="Audio output unavailable. "+error.localizedDescription;return}
         }
@@ -309,17 +320,23 @@ import UniformTypeIdentifiers
     }
     func tick(){
         let s = readState()
+        let d=deskState()
+        if d.other != desk.other || d.tempo != desk.tempo || d.manual != desk.manual || d.secondPlaying != desk.secondPlaying || d.following != desk.following || s.swapped != 0 {desk=d}
+        checkCue()
         if s.queued != 0 && s.onHold != 0 && !held {held=true;crate.returnHeld=true;issue="OUT has passed. Set a new OUT and schedule the mix."}
         if s.swapped != 0,let m=next {
-            rememberPass(actual:s.scheduled)
+            stopCue();dragTime=nil
+            rememberPass(actual:d.manualSwap != 0 ? nil:s.scheduled)
             let previous=current, sound=output.live
             let span=output.waiting?.bars
-            let stopped=(s.scheduled)+(plan.map{$0.clear-$0.out} ?? 0)
+            let stopped=d.manualSwap != 0 ? d.parked:(s.scheduled)+(plan.map{$0.clear-$0.out} ?? 0)
             state=s;pool.reset();output.advance();bridge=nil
             liveA.toggle();crate.liveOnB = !liveA;held=false;crate.returnHeld=false
             if let a=current {history.insert(a.id)}
             points=PairCues();current=m.track;crate.last=m.id;crate.queued=nil;next=nil;ready=false
-            persist();rank()
+            persist()
+            // A latched pair takes priority over an automatic third track.
+            rank(allowAuto:!lockedTempo && d.manualSwap==0)
             if next==nil,let previous,let back=choices.first(where:{$0.id==previous.id}) {
                 mode = .auto
                 var marks=PairCues()
@@ -338,12 +355,12 @@ import UniformTypeIdentifiers
     }
     func remove(_ t: Track){
         guard !blocked, t.id != current?.id else{return}
-        if next?.id==t.id {guard output.clearNext() else {tick();return};token=UUID();bridge=nil;next=nil;ready=false}
+        if next?.id==t.id {stopCue();guard output.clearNext() else {tick();return};token=UUID();bridge=nil;next=nil;ready=false}
         if lastPass?.a.id==t.id || lastPass?.m.id==t.id {lastPass=nil}
         crate.tracks.removeAll{$0.id==t.id};rank();persist()
     }
     func clear(){
-        stopScan();token=UUID();stemGeneration=UUID();scanning="";scope="All tracks";pool.reset();output.reset()
+        stopCue();dragTime=nil;stopScan();token=UUID();stemGeneration=UUID();scanning="";scope="All tracks";pool.reset();output.reset()
         lastPass=nil;held=false;liveA=true;bridge=nil;current=nil;next=nil;working=false;ready=false;history=[];choices=[]
         crate=Crate();issue="";state=CPState();persist()
     }

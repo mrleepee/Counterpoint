@@ -12,8 +12,7 @@ struct Deck:View {
     var track:Track? {a ? dj.current:dj.next?.track}
     var color:Color {sideA ? .lime:.ice}
     var pos:Double {
-        if a {return dj.state.time}
-        return dj.mixing || dj.previewing ? dj.state.other:dj.plan?.entry ?? 0
+        dj.deckTime(sideA)
     }
     var arrangement:Arrangement? {a ? dj.liveMap:dj.idleMap}
     var marker:Double? {a ? dj.actualStart:dj.plan?.entry}
@@ -23,6 +22,8 @@ struct Deck:View {
         return dj.output.waiting.map{cueEnd($0.ptr)} ?? p.full
     }
     var label:String {
+        if dj.manual {return dj.running(sideA) ? "Playing":"Paused"}
+        if !a && dj.desk.following != 0 {return "Linked"}
         if dj.previewing {return "Preview"}
         if a {return dj.working ? "Opening":dj.playing ? "Playing":"Loaded"}
         if !dj.ready {return "Preparing"}
@@ -49,6 +50,7 @@ struct Deck:View {
             if let t=track {
                 if let map=arrangement,!map.sections.isEmpty {
                     SectionStrip(map:map,track:t,position:pos,live:a){time,edit in
+                        if dj.manual || dj.auditionSide==sideA {dj.scrub(sideA,time,true);return}
                         guard !dj.blocked else{return}
                         if a && !edit {seekTo(time);dj.tick()} else {dj.setPoint(a,time:time)}
                     }
@@ -102,7 +104,7 @@ struct Deck:View {
                 ForEach(arrangement?.sections ?? []){s in
                     Rectangle().fill(.black.opacity(0.48)).frame(width:1,height:46).offset(x:w*s.start/t.duration)
                 }
-                if let marker,let finish {
+                if !dj.manual,let marker,let finish {
                     let from=w*marker/t.duration
                     let to=min(w,w*finish/t.duration)
                     Rectangle().fill(.orange.opacity(0.35)).frame(width:max(1,to-from),height:50).offset(x:from)
@@ -114,6 +116,9 @@ struct Deck:View {
                 Rectangle().fill(.black.opacity(0.9)).frame(width:6).offset(x:x-3)
                 Rectangle().fill(.white).frame(width:2).offset(x:x-1)
                 Image(systemName:"arrowtriangle.down.fill").foregroundStyle(.white).shadow(color:.black,radius:1).offset(x:x-6,y:-25)
+                if dj.auditionSide==sideA {
+                    Rectangle().fill(.pink).frame(width:3).offset(x:w*dj.phonePosition/t.duration-1)
+                }
                 if let hover {
                     Rectangle().fill(.white.opacity(0.55)).frame(width:1).offset(x:hover)
                     Text(clock(hover/w*t.duration)).font(.caption.bold().monospacedDigit()).padding(4).background(.black,in:Capsule()).offset(x:min(max(hover-22,0),w-46))
@@ -123,7 +128,10 @@ struct Deck:View {
                 if case let .active(p)=phase {hover=p.x} else {hover=nil}
             }
             .overlay {
-                WaveformInput(isA:a){fraction,edit in
+                WaveformInput(isA:a,scrub:{fraction,done in
+                    dj.scrub(sideA,fraction*t.duration,done)
+                }){fraction,edit in
+                    if dj.manual || dj.auditionSide==sideA {dj.scrub(sideA,fraction*t.duration,true);return}
                     guard !dj.blocked else{return}
                     if a && !edit {seekTo(fraction*t.duration);dj.tick()}
                     else {dj.setPoint(a,time:fraction*t.duration)}
@@ -136,9 +144,11 @@ struct Deck:View {
         HStack(spacing:7){
             Text(clock(pos)).font(.system(size:15,weight:.bold)).foregroundStyle(.white)
             Text("−"+clock(t.duration-pos)).foregroundStyle(Color.dim)
-            if let map=arrangement {cueMenu(t,map)}
+            if dj.manual {
+                Text(dj.lockedTempo ? "Bar sync":"Free tempo").foregroundStyle(Color.dim)
+            } else if let map=arrangement {cueMenu(t,map)}
             Spacer(minLength:2)
-            if let marker,let finish {
+            if !dj.manual,let marker,let finish {
                 nudge(-1,t,marker)
                 Text((a ? "OUT ":"IN ")+clock(marker)+" → "+(a ? "OFF ":"FULL ")+clock(finish)).foregroundStyle(.orange).fontWeight(.semibold)
                 nudge(1,t,marker)

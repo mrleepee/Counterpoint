@@ -1,13 +1,23 @@
-# Counterpoint 0.12.0 for Mac
+# Counterpoint 0.13.0 for Mac
 
 Two scrolling decks, stem effects, automatic mashups and interactive phrase maps. Requires Apple Silicon and macOS 14 or later. The app is ad hoc signed for development and has no Apple notarisation.
+
+## Mix by hand
+
+1. Set the Mac’s sound output to the built-in speakers or external speakers. In **Outputs**, select separate stereo headphones. Use **Refresh** after connecting a device. Counterpoint excludes the default and active master devices. A missing device or a detected route conflict stops the cue. Avoid aggregate or mirrored devices that share physical speakers.
+2. Load two tracks. Start **Play A**, then press **Cue** on B. The pink playhead and the zoomed waveform follow your headphones. The cue has its own level, independent of deck volume and crossfader. Only one private player runs at a time.
+3. Drag the overview to scan the track. Hold **Shift** before dragging for one-tenth speed. With Cue on, the headphones move independently. **Set IN** or **Set OUT** applies that position to the scheduled mix. Press **Cue** again to discard the audition. Without Cue, dragging seeks a playing deck and holds its schedule, or updates a waiting deck’s IN on release.
+4. Turn on **Keep sync** for a compatible pair. Click **Manual mix**, start **Play B**, then slide the equal-power crossfader towards B. Both Play buttons now work independently. Click **Finish on B** at the B end to go back to scheduled controls. Finishing partway selects the nearer side. In Manual mix, **Seek deck** applies a private cue to that player immediately. Watch its fader first.
+5. Keep sync holds the live BPM through a manual or scheduled handoff, even with Auto queue on. Reopen Manual mix to fade back while both tracks are running. The silent track follows until it ends, you replace it or you release sync. Playback speed changes pitch. The beat lock uses the analysed grid, so drifting recordings may need adjustment. Turn it off to restore independent pitch settings.
+
+Manual moves and headphone routing are local playback controls. They do not change exports. The in-app **Quick guide** also covers this workflow.
 
 ## Practise without losing your mix
 
 - **Rehearse** pauses playback and plays up to four seconds before OUT, the entire transition and up to six seconds after FULL. It leaves the original position, direction and cues in place. Change a bar and press Rehearse again.
 - **Schedule → Go to mix → Play** performs the handoff. **Mix now** overrides OUT. After a handoff, **Retry A → B** (or **Retry B → A**) pauses and restores the last pair four seconds before its actual exit, including the method, stems and breakdown settings. Retry keeps one mix in memory. Use **Pairs** for longer-term storage.
 - **Play A / Play B** takes the idle deck directly at IN and parks the previous record on hold. The live deck’s button pauses or resumes it. Both deck assignments lock during the overlap. Leave Auto queue off to keep the same records.
-- **Auto Sync** displays the direction and target BPM during a planned overlap. It stretches the incoming recording to the outgoing beat grid. **Free Fade** means the grid or tempo does not support a locked mix. At FULL the incoming deck takes its own speed.
+- **Auto Sync** displays the direction and target BPM during a planned overlap. It stretches the incoming recording to the outgoing beat grid. **Free Fade** means the grid or tempo does not support a locked mix. With Keep sync off, the incoming deck takes its own speed at FULL.
 - **VOL** and **PITCH** are live monitoring controls on each physical deck. Click the percentage to reset. Pitch is turntable speed (±8%), so it changes the key too. Manual faders apply to playback, Rehearse and ordinary preview. Offline exports, level-matched Compare and saved pair data use the original levels and speed.
 
 ## Stack breakdown effects

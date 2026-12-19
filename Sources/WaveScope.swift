@@ -9,18 +9,23 @@ struct WaveScope:View {
     var body:some View {
         VStack(spacing:3) {
             HStack(spacing:10){
+                if dj.manual {
+                    Label("Manual mix",systemImage:"slider.horizontal.3").foregroundStyle(Color.lime)
+                    Text("Click a waveform to seek  ·  Scheduled mix on hold").foregroundStyle(Color.dim)
+                } else {
                 BarSwitch(dj:dj)
                 Picker("Wave action",selection:$paint){
                     Text("Set bars").tag(true)
                     Text("Seek").tag(false)
                 }.labelsHidden().pickerStyle(.segmented).frame(width:145)
                 .help("Set bars selects OUT or IN. Seek jumps on the active deck.")
+                }
                 Divider().frame(height:17)
                 HStack(spacing:5){
                     Text("Voice").foregroundStyle(.pink)
                     Text("Bass").foregroundStyle(.mint)
                 }.font(.caption.bold()).help("The two lines below each overview show voice above bass. Without stems only estimated low frequencies appear.")
-                if let fx=dj.output.waiting?.effect {
+                if !dj.manual,let fx=dj.output.waiting?.effect {
                     Text(fx.choice.rawValue).fontWeight(.semibold).foregroundStyle(Color.lime)
                     Text(fx.target).foregroundStyle(Color.dim)
                     Text("·  "+(fx.choice == fx.suggestion ? fx.reason:fx.choice.hint)).lineLimit(1).foregroundStyle(Color.dim)
@@ -35,10 +40,10 @@ struct WaveScope:View {
             }.font(.callout).padding(.bottom,3)
             if let a=dj.current {
                 ForEach([true,false],id:\.self){side in
-                    if dj.liveA==side {lane(a,true,dj.output.live,dj.state.time,dj.actualStart)}
+                    let pos=dj.auditionSide==side ? dj.phonePosition:dj.deckTime(side)
+                    if dj.liveA==side {lane(a,true,dj.output.live,pos,dj.manual ? nil:dj.actualStart)}
                     else if let b=dj.next?.track {
-                        let pos=dj.previewing || dj.mixing ? dj.state.other:dj.plan?.entry ?? 0
-                        lane(b,false,dj.output.waiting?.audio,pos,dj.plan?.entry)
+                        lane(b,false,dj.output.waiting?.audio,pos,dj.manual ? nil:dj.plan?.entry)
                     }
                 }
             }
@@ -53,21 +58,23 @@ struct WaveScope:View {
         let span=t.bar*Double(bars)
         let from=pos-span/2
         let color:Color=first==dj.liveA ? .lime:.ice
+        let cued=dj.auditionSide==(first==dj.liveA)
         let finish=first ? mark.map{$0+((dj.plan?.clear ?? 0)-(dj.plan?.out ?? 0))}:dj.plan?.full
         return ZStack(alignment:.topLeading){
             if let audio {
                 ScopePlot(data:audio.detail,track:t,tint:color,from:from,span:span,
                           first:first,mark:mark,finish:finish,pads:dj.crate.pads?[t.id.path] ?? [:],arrangement:first ? dj.liveMap:dj.idleMap)
             }
-            Text(first ? dj.liveName:dj.idleName).font(.caption.bold()).padding(.horizontal,6).padding(.vertical,2)
-                .foregroundStyle(Color.stage).background(color,in:RoundedRectangle(cornerRadius:4)).padding(4)
-            if (paint || !first) && (dj.plan?.bars ?? 0)>0 {
+            Text((first ? dj.liveName:dj.idleName)+(cued ? "   CUE":"")).font(.caption.bold()).padding(.horizontal,6).padding(.vertical,2)
+                .foregroundStyle(Color.stage).background(cued ? Color.pink:color,in:RoundedRectangle(cornerRadius:4)).padding(4)
+            if !cued && !dj.manual && (paint || !first) && (dj.plan?.bars ?? 0)>0 {
                 BarBrush(dj:dj,track:t,first:first,from:from,span:span)
                     .id(t.id).allowsHitTesting(dj.ready && !dj.blocked)
             } else {
             WaveformInput(isA:first){fraction,edit in
-                guard !dj.blocked else{return}
                 let at=from+fraction*span
+                if cued || dj.manual {dj.scrub(first==dj.liveA,max(0,min(at,t.duration)),true);return}
+                guard !dj.blocked else{return}
                 guard at>=0,at<t.duration else{return}
                 if first && !edit {seekTo(at);dj.tick()} else {dj.setPoint(first,time:at)}
             }

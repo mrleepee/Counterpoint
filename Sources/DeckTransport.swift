@@ -24,7 +24,7 @@ extension Studio {
         setDeckControls(left ? 0:1,Float(setting.volume),1+setting.pitch/100)
     }
     func bpm(_ t:Track,_ left:Bool)->Double {
-        t.bpm*(1+(left ? leftDeck:rightDeck).pitch/100)
+        lockedTempo ? desk.tempo:t.bpm*(1+(left ? leftDeck:rightDeck).pitch/100)
     }
     var synced:Bool {ready && (bridge != nil || next?.sync==true)}
     func rememberPass(actual:Double?=nil) {
@@ -40,7 +40,7 @@ extension Studio {
         // downbeat cannot invalidate the active and queued owners.
         setPlaying(0);tick()
         guard !mixing else {setPlaying(1);return}
-        cancelPreparation()
+        stopCue();cancelPreparation()
         pool.reset()
         output.current(p.a,p.source)
         liveA=p.liveA;selectLiveSide(liveA ? 0:1)
@@ -61,6 +61,12 @@ extension Studio {
     func playDeck(_ left:Bool) {
         tick()
         guard !previewing,!working else{return}
+        if manual {
+            let play = !running(left)
+            if play {do {try output.start()} catch {issue=error.localizedDescription;return}}
+            playManual(left==liveA ? 1:0,play ? 1:0)
+            tick();return
+        }
         if left==liveA {toggle();return}
         guard ready,!mixing else{return}
         do {try output.start()} catch {issue=error.localizedDescription;return}
@@ -69,6 +75,7 @@ extension Studio {
     func switchToQueued() {
         guard ready,!blocked,let a=current,let m=next,let source=output.live,
               takeQueuedDeck() != 0 else{tick();return}
+        stopCue()
         let park=state.time
         rememberPass()
         pool.reset();output.advance()
@@ -84,7 +91,7 @@ extension Studio {
     func rehearse() {
         tick()
         if previewing {stopPreview();tick();return}
-        guard ready,!mixing,!working else{return}
+        guard !manual,ready,!mixing,!working else{return}
         do {try output.start()} catch {issue=error.localizedDescription;return}
         if playing {setPlaying(0)}
         if startRehearsal()==0 {issue="Wait for the handoff to finish, then use Retry."}

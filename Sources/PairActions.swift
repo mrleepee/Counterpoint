@@ -1,7 +1,7 @@
 import Foundation
 extension Studio {
     var previewing:Bool {state.preview != 0}
-    var blocked:Bool {mixing || previewing || working}
+    var blocked:Bool {manual || mixing || previewing || working}
     var saved:[SavedPair] {
         let ids=Set(crate.tracks.map{$0.id})
         return (crate.pairs ?? []).filter{ids.contains($0.from) && ids.contains($0.to)}

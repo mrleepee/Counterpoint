@@ -10,7 +10,7 @@ extension Studio {
         return time
     }
     func storeHot(_ t:Track,_ index:Int,_ position:Double?) {
-        guard !blocked,(0..<8).contains(index) else{return}
+        guard (!blocked || manual),(0..<8).contains(index) else{return}
         var pads=crate.pads ?? [:]
         pads[t.id.path,default:[:]][index]=position.map{min(t.duration-0.01,max(0,$0))}
         crate.pads=pads
@@ -18,11 +18,13 @@ extension Studio {
     }
     func triggerHot(_ t:Track,_ index:Int,isA:Bool) {
         tick()
-        guard !blocked,(isA ? current?.id:next?.id)==t.id else{return}
+        guard (!blocked || manual),(isA ? current?.id:next?.id)==t.id else{return}
+        let left=isA==liveA
         guard let time=hot(t,index) else {
-            storeHot(t,index,isA ? state.time:plan?.entry)
+            storeHot(t,index,auditionSide==left ? phonePosition:deckTime(left))
             return
         }
+        if manual || auditionSide==left {scrub(left,time,true);return}
         if isA {seekTo(time);tick()}
         else if let m=next {
             var marks=points
@@ -45,6 +47,7 @@ struct PadRow:View {
     }
     private func pad(_ i:Int)->some View {
         let saved=dj.hot(track,i)
+        let position=dj.auditionSide==(isA==dj.liveA) ? dj.phonePosition:self.position
         let tint=HotCues.color(i)
         let name=saved.map{clock($0)} ?? "Empty"
         return Button {
@@ -62,7 +65,7 @@ struct PadRow:View {
         }.buttonStyle(.plain)
         .accessibilityLabel("Deck "+(isA ? dj.liveName:dj.idleName)+" hot cue \(i+1), "+name)
         .help(saved==nil ? "Store "+clock(position):"Recall "+name+" · Right-click to replace or clear")
-        .disabled(dj.blocked || (!isA && !dj.ready))
+        .disabled((dj.blocked && !dj.manual) || (!isA && !dj.ready))
         .contextMenu{
             Button("Store "+clock(position)){dj.storeHot(track,i,position)}
             if saved != nil {Button("Clear cue"){dj.storeHot(track,i,nil)}}

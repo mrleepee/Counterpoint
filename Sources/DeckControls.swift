@@ -17,23 +17,28 @@ struct DeckControls:View {
     var body:some View {
         HStack(spacing:7){
             Button{dj.playDeck(left)}label:{
-                Label((live && dj.playing ? "Pause ":"Play ")+name,
-                      systemImage:live && dj.playing ? "pause.fill":"play.fill")
+                Label((dj.running(left) ? "Pause ":"Play ")+name,
+                      systemImage:dj.running(left) ? "pause.fill":"play.fill")
                     .font(.caption.bold()).frame(width:76,height:26)
                     .background(live ? color:Color.stage,in:RoundedRectangle(cornerRadius:6))
                     .foregroundStyle(live ? Color.stage:color)
             }.buttonStyle(.plain)
              .disabled(dj.previewing || dj.working || (!live && (!dj.ready || dj.mixing)))
-             .help(live ? "Play or pause this deck":"Switch directly to "+name+" at IN. The other deck stays loaded on hold.")
+             .help(dj.manual ? "Start or pause this deck independently":live ? "Play or pause this deck":"Switch directly to "+name+" at IN. The other deck stays loaded on hold.")
+            Button {dj.listen(left)} label:{
+                Label("Cue",systemImage:"headphones").frame(width:53,height:26)
+                    .foregroundStyle(dj.auditionSide==left ? Color.stage:.pink)
+                    .background(dj.auditionSide==left ? Color.pink:Color.stage,in:RoundedRectangle(cornerRadius:6))
+            }.disabled(dj.working || (!live && !dj.ready)).help("Listen privately before the volume and crossfader. Choose headphones in Outputs.")
             Text("VOL").foregroundStyle(Color.dim)
             Slider(value:knob(\.volume),in:0...1).accessibilityLabel("Deck "+name+" volume")
             Button(String(format:"%.0f%%",setting.volume*100)){knob(\.volume).wrappedValue=1}
                 .frame(width:40).help("Reset volume to 100%")
             Text("PITCH").foregroundStyle(Color.dim)
-            Slider(value:knob(\.pitch),in:-8...8,step:0.1).accessibilityLabel("Deck "+name+" pitch")
+            Slider(value:knob(\.pitch),in:-8...8,step:0.1).disabled(dj.lockedTempo).accessibilityLabel("Deck "+name+" pitch")
                 .help("Turntable speed changes both tempo and pitch. The outgoing deck sets the speed during a mix.")
-            Button(String(format:"%+.1f%%",setting.pitch)){knob(\.pitch).wrappedValue=0}
-                .frame(width:50).help("Reset to original tempo")
+            Button(dj.lockedTempo ? "SYNC":String(format:"%+.1f%%",setting.pitch)){knob(\.pitch).wrappedValue=0}
+                .disabled(dj.lockedTempo).frame(width:50).help("Reset to original tempo")
         }.controlSize(.small).buttonStyle(.plain).tint(color).font(.caption.monospacedDigit())
     }
 }

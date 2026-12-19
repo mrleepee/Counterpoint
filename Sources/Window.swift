@@ -15,20 +15,23 @@ struct WindowContent: View {
                 Deck(dj:dj,sideA:true,bars:detail ? zoom:0)
                 Deck(dj:dj,sideA:false,bars:detail ? zoom:0)
             }
+            MixerBar(dj:dj)
             if detail,dj.current != nil {
-                let budget=geo.size.height-(dj.prefetch ? 701:643)-(dj.issue.isEmpty ? 0:32)
+                let budget=geo.size.height-(dj.prefetch ? 748:690)-(dj.issue.isEmpty ? 0:32)
                 let laneHeight=min(220,max(65,budget/2))
-                WaveScope(dj:dj,bars:$zoom,height:dj.bridge==nil ? laneHeight:max(57,laneHeight-60))
-                if let report=dj.bridge,let a=dj.current,let m=dj.next {
+                WaveScope(dj:dj,bars:$zoom,height:dj.manual || dj.bridge==nil ? laneHeight:max(57,laneHeight-60))
+                if !dj.manual,let report=dj.bridge,let a=dj.current,let m=dj.next {
                     BridgeView(liveA:dj.liveA,report:report,a:a,b:m.track,progress:dj.state.progress,choose:dj.selectMode)
                 } else if !dj.ready,dj.plan?.composed==true {
                     HStack {ProgressView().controlSize(.small);Text("Preparing bridge…").foregroundStyle(Color.dim)}.frame(height:28)
                 }
             }
-            if dj.next != nil {LiveMix(dj:dj)}
-            transport
-            if !detail {BarSwitch(dj:dj)}
-            if dj.prefetch,dj.current != nil,(dj.bridge==nil || geo.size.height>=835 || !detail) {BridgeShelf(dj:dj,pool:dj.pool)}
+            if !dj.manual {
+                if dj.next != nil {LiveMix(dj:dj)}
+                transport
+            }
+            if !detail && !dj.manual {BarSwitch(dj:dj)}
+            if !dj.manual,dj.prefetch,dj.current != nil,(dj.bridge==nil || geo.size.height>=835 || !detail) {BridgeShelf(dj:dj,pool:dj.pool)}
             if !dj.issue.isEmpty {
                 HStack{Text(dj.issue).lineLimit(2);Spacer();Button("Dismiss"){dj.issue=""}}.foregroundStyle(.orange)
             }
@@ -71,9 +74,9 @@ struct WindowContent: View {
             Image(systemName:"waveform").font(.system(size:23,weight:.bold)).foregroundStyle(Color.lime)
             Text("Counterpoint").font(.system(size:23,weight:.bold)).tracking(-0.6)
             if dj.ready,let track=dj.current {
-                Text(dj.synced ? String(format:"AUTO SYNC  %@ → %@  ·  %.2f BPM",dj.liveName,dj.idleName,dj.bpm(track,dj.liveA)):"FREE FADE")
+                Text(dj.lockedTempo ? String(format:"SYNC LOCK  ·  %.2f BPM",dj.desk.tempo):dj.manual ? "MANUAL":dj.synced ? String(format:"AUTO SYNC  %@ → %@  ·  %.2f BPM",dj.liveName,dj.idleName,dj.bpm(track,dj.liveA)):"FREE FADE")
                     .font(.caption.bold().monospacedDigit()).foregroundStyle(dj.synced ? Color.ice:Color.orange)
-                    .help("Sync follows the outgoing deck through the overlap. At FULL the incoming deck takes its own speed. Free fades have no beat lock.")
+                    .help("Keep sync holds the tempo beyond FULL. Otherwise the incoming deck takes its own speed. Free fades have no beat lock.")
             }
             Spacer()
             if !dj.exporting.isEmpty {
@@ -89,7 +92,7 @@ struct WindowContent: View {
                 if a.stems != nil && m.track.stems != nil && (dj.bridge?.separated ?? 2)==2 && (dj.output.waiting?.effect?.hasParts ?? true) {
                     Label("Stems analysed",systemImage:"waveform.badge.checkmark").foregroundStyle(Color.lime)
                 } else if StemScan.enabled {
-                    Button("Separate stems"){dj.scanVoices()}.disabled(dj.mixing)
+                    Button("Separate stems"){dj.scanVoices()}.disabled(dj.blocked)
                         .help("Run local Demucs on both tracks. This can take several minutes.")
                 }
             }
@@ -101,7 +104,7 @@ struct WindowContent: View {
                     ForEach(MixFormat.allCases,id:\.self){f in Button(f.rawValue+"…"){dj.exportPair(f)}}
                 }
                 Button("Build a set…"){dj.showSet()}
-            }label:{Label("Export",systemImage:"square.and.arrow.up")}.frame(width:98).disabled(!dj.ready || !dj.exporting.isEmpty)
+            }label:{Label("Export",systemImage:"square.and.arrow.up")}.frame(width:98).disabled(dj.manual || !dj.ready || !dj.exporting.isEmpty)
             Button {detail.toggle()}label:{Label(detail ? "Hide waves":"Show waves",systemImage:"waveform.path").foregroundStyle(detail ? Color.ice:.white)}.help("Show or hide the scrolling waveforms")
             if !dj.progress.isEmpty {
                 ProgressView().controlSize(.small)

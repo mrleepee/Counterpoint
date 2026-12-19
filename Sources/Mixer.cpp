@@ -1,4 +1,5 @@
 #include "PhraseClock.hpp"
+#include "ManualDesk.hpp"
 #include "DeckFaders.hpp"
 #include <algorithm>
 #include <cmath>
@@ -11,6 +12,7 @@ Intro *intro=nullptr;
 double pos=0,start=0,planned=-1;
 double cursor=0;
 DeckFader faders[2];
+ManualDesk desk;
 int side=0;
 constexpr int switchFrames=288;
 int switchLeft=0;
@@ -61,8 +63,24 @@ Stereo overlap(Stereo x,double phase,bool aligned,Stereo& lowA,Stereo& lowB){
  return cross(x,interpolated(intro->pcm,phase),b.gain*idle,*intro,int(phase),lowA,lowB);
 }
 
+Stereo byHand(){
+    Stereo x{},y{};
+    if(playing){
+        x=sample(a,pos)*(a.gain*faders[side].gain);
+        pos+=desk.rate(a,faders[side])/clockHz;
+        if(pos>=duration())playing=false;
+    }
+    if(desk.running){
+        y=sample(b,desk.second)*(b.gain*faders[1-side].gain);
+        desk.advance(b,desk.rate(b,faders[1-side]));
+    }
+    auto v=desk.blend(x,y,side);
+    return {limit(v.l),limit(v.r)};
+}
 Stereo frame(){
- const double speed=faders[side].rate;
+ const double speed=desk.rate(a,faders[side]);
+ desk.advancePending();
+ if(desk.follow && intro)desk.advance(b,desk.rate(b,faders[1-side]));
  Stereo x=sample(a,pos)*(a.gain*faders[side].gain);
  if(switchLeft>0){
     int i=switchFrames-switchLeft--;
@@ -75,6 +93,8 @@ Stereo frame(){
   x=overlap(x,cursor,abs(start-intro->start)<.0001,bassA,bassB);
   cursor+=speed;
   if(cursor>=intro->pcm.size()){
+   if(!intro->sync)desk.tempo=0;
+   desk.park(a,pos,true);desk.manualSwap=false;
    pos=intro->end+(cursor-intro->pcm.size())/clockHz;
    a=b;b={};intro=nullptr;cursor=0;swapped=true;side=1-side;
   }
@@ -96,13 +116,13 @@ Stereo previewFrame(){
  else if(i>=n)x=sample(b,intro->end+(i-n)/clockHz)*(b.gain*faders[1-side].gain);
  else x=overlap(sample(a,t)*(a.gain*faders[side].gain),i,true,preview.lowA,preview.lowB);
  float fade=clamp(min(preview.frame/960.,(n+preview.tail-i)/4800.),0.,1.);
- preview.frame+=faders[i<n?side:1-side].rate;
+ preview.frame+=i<n?desk.rate(a,faders[side]):desk.rate(b,faders[1-side]);
  if(preview.frame>=preview.lead+n+preview.tail)preview.frame=-1;
  return {limit(x.l*fade),limit(x.r*fade)};
 }
 int audition(bool context){
  lock_guard<mutex> l(gate);
- if(!intro || playing || cursor || swapped || planned<0 || !b.hz)return 0;
+ if(desk.active || !intro || playing || cursor || swapped || planned<0 || !b.hz)return 0;
  preview={};
  preview.frame=0;
  if(context || !intro->printed){
@@ -111,6 +131,81 @@ int audition(bool context){
  }
  return 1;
 }
+}
+CPDesk deskState(){
+ lock_guard<mutex> l(gate);
+ return {desk.second,desk.tempo,desk.parked,desk.active,desk.running,desk.follow,desk.manualSwap};
+}
+int latchTempo(int on){
+ lock_guard<mutex> l(gate);
+ if(cursor || swapped || preview.frame>=0)return 0;
+ if(on){
+    if(!intro || !intro->sync || !a.bpm || !b.bpm)return 0;
+    desk.tempo=a.bpm*faders[side].speed;
+    if(desk.active && playing && desk.running)desk.align(a,b,pos);
+ }else{
+    desk.tempo=0;desk.follow=false;desk.parkedID=nullptr;
+ }
+ return 1;
+}
+int manualMode(int on){
+ lock_guard<mutex> l(gate);
+ if(!intro || cursor || swapped || preview.frame>=0)return 0;
+ if(on && !desk.active){
+    desk.active=true;desk.fader=desk.goal=side;
+    desk.running=desk.follow && playing;
+    if(!desk.follow)desk.second=intro->cue;
+    desk.follow=false;held=true;
+ }else if(!on && desk.active){
+    bool take=side ? desk.goal<.5:desk.goal>.5;
+    if(take){
+        bool running=desk.running;
+        desk.park(a,pos,playing);
+        pos=desk.second;playing=running;
+        a=b;b={};intro=nullptr;side=1-side;swapped=true;desk.manualSwap=true;
+    }else{
+        desk.active=false;desk.follow=desk.running && desk.tempo>0;
+        desk.running=false;schedule(false);
+    }
+ }
+ return 1;
+}
+void moveFader(double position){
+ lock_guard<mutex> l(gate);
+ if(desk.active){
+    desk.goal=clamp(position,0.,1.);
+    if(!playing && !desk.running)desk.fader=desk.goal;
+ }
+}
+void playManual(int live,int play){
+ lock_guard<mutex> l(gate);
+ if(!desk.active)return;
+ if(live){
+    if(play && pos>=duration())pos=0;
+    if(play && desk.running) {
+        swap(pos,desk.second);desk.align(b,a,pos);swap(pos,desk.second);
+    }
+    playing=play;
+ }else{
+    if(play && desk.second>=b.frames/b.hz)desk.second=intro->cue;
+    if(play && playing)desk.align(a,b,pos);
+    desk.running=play;
+ }
+}
+void scrubDeck(int live,double seconds){
+ lock_guard<mutex> l(gate);
+ if(cursor || swapped || preview.frame>=0)return;
+ if(live){
+    pos=clamp(seconds,0.,max(0.,duration()-.01));
+    if(desk.active && desk.running){
+        swap(pos,desk.second);desk.align(b,a,pos);swap(pos,desk.second);
+    }
+    if(desk.follow)desk.align(a,b,pos);
+    if(!desk.active)schedule(false);
+ }else if(desk.active){
+    desk.second=clamp(seconds,0.,max(0.,b.frames/b.hz-.01));
+    if(playing)desk.align(a,b,pos);
+ }
 }
 int startPreview(){return audition(false);}
 int startRehearsal(){return audition(true);}
@@ -123,16 +218,17 @@ void setDeckControls(int which,float level,double rate){
  auto& f=faders[which?1:0];
  f.target=clamp(level,0.f,1.f);
  f.speed=clamp(rate,.92,1.08);
- if(!playing && preview.frame<0)f.settle();
+ if(!playing && !desk.running && preview.frame<0)f.settle();
 }
 // An explicit deck Play is a direct take from IN, never a scheduled mix.
 // Copy a short tail before the old Swift audio owner can be released.
 int takeQueuedDeck(){
  lock_guard<mutex> l(gate);
- if(!intro || cursor || swapped || preview.frame>=0 || !b.hz)return 0;
+ if(desk.active || !intro || cursor || swapped || preview.frame>=0 || !b.hz)return 0;
  switchLeft=playing?switchFrames:0;
  for(int i=0;i<switchLeft;i++)switchTail[i]=sample(a,pos+i*faders[side].rate/clockHz)*(a.gain*faders[side].gain);
- pos=intro->cue;a=b;b={};intro=nullptr;side=1-side;
+ const double entry=desk.follow ? desk.second:intro->cue;
+ desk.park(a,pos,playing);pos=entry;a=b;b={};intro=nullptr;side=1-side;
  planned=-1;held=false;playing=true;start=0;
  return 1;
 }
@@ -140,15 +236,17 @@ void stopPreview(){lock_guard<mutex> l(gate);preview.frame=-1;}
 void loadA(CPClip c){
  lock_guard<mutex> l(gate);
  preview.frame=-1;
- a=c;b={};pos=start=0;planned=-1;held=false;switchLeft=0;
+ desk={};a=c;b={};pos=start=0;planned=-1;held=false;switchLeft=0;
  for(auto& f:faders)f.settle();
  playing=swapped=false;intro=nullptr;cursor=0;
 }
 void queueDeck(CPClip c,void* p,double at,int hold){
- lock_guard<mutex> l(gate);preview.frame=-1;b=c;intro=(Intro*)p;planned=at;held=hold;schedule(false);
+ lock_guard<mutex> l(gate);preview.frame=-1;b=c;intro=(Intro*)p;planned=at;held=hold;
+ if(!intro->sync)desk.tempo=0;
+ desk.queued(a,b,pos,intro->cue);schedule(false);
 }
 void loadB(CPClip c,void* p){queueDeck(c,p,-1,0);}
-int removeB(){lock_guard<mutex> l(gate);if(swapped || cursor)return 0;preview.frame=-1;b={};intro=nullptr;return 1;}
+int removeB(){lock_guard<mutex> l(gate);if(desk.active || swapped || cursor)return 0;desk.follow=false;preview.frame=-1;b={};intro=nullptr;return 1;}
 void setPlaying(int v){
  lock_guard<mutex> l(gate);
  preview.frame=-1;
@@ -156,12 +254,15 @@ void setPlaying(int v){
  playing=v && a.hz;
 }
 void seekTo(double t){
- lock_guard<mutex> l(gate);preview.frame=-1;pos=clamp(t,0.,max(0.,duration()-.01));schedule(false);
+ lock_guard<mutex> l(gate);if(desk.active || swapped)return;
+ preview.frame=-1;pos=clamp(t,0.,max(0.,duration()-.01));
+ if(desk.follow)desk.align(a,b,pos);
+ schedule(false);
 }
 void setBlendStart(double t){lock_guard<mutex> l(gate);if(intro && !cursor){planned=t;schedule(false);}}
 int armMix(int enabled){
  lock_guard<mutex> l(gate);
- if(!intro || cursor || swapped || preview.frame>=0 || (enabled && planned<pos))return 0;
+ if(desk.active || !intro || cursor || swapped || preview.frame>=0 || (enabled && planned<pos))return 0;
  held=!enabled;schedule(false);return 1;
 }
 void mixSoon(){lock_guard<mutex> l(gate);if(!cursor){held=false;schedule(true);}}
@@ -187,10 +288,10 @@ CPState readState(){
 }
 void render(float* left,float* right,int frames){
  unique_lock<mutex> l(gate,try_to_lock);
- if(!l || (!playing && preview.frame<0)){fill_n(left,frames,0);fill_n(right,frames,0);return;}
+ if(!l || (!playing && !desk.running && preview.frame<0)){fill_n(left,frames,0);fill_n(right,frames,0);return;}
  for(int i=0;i<frames;i++){
   faders[0].step();faders[1].step();
-  Stereo v=preview.frame>=0?previewFrame():(playing?frame():Stereo{});
+  Stereo v=desk.active?byHand():preview.frame>=0?previewFrame():(playing?frame():Stereo{});
   left[i]=v.l;right[i]=v.r;
  }
 }
@@ -237,7 +338,7 @@ void prepareComparison(void *raw,CPClip from,CPClip to,double startAt){
 }
 int startComparison(){
  lock_guard<mutex> l(gate);
- if(!intro || playing || cursor || swapped || planned<0 || intro->review.empty())return 0;
+ if(desk.active || !intro || playing || cursor || swapped || planned<0 || intro->review.empty())return 0;
  preview={};preview.frame=0;preview.lead=intro->reviewLead;preview.comparing=true;
  return 1;
 }

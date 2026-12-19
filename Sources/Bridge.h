@@ -7,6 +7,21 @@ typedef struct {
  int frames;
  double hz,bpm,anchor,gain,confidence;
 } CPClip;
+typedef struct {
+ double other,tempo,parked;
+ int manual,secondPlaying,following,manualSwap;
+} CPDesk;
+CPDesk deskState(void);
+int manualMode(int on);
+void moveFader(double position);
+void playManual(int live,int play);
+void scrubDeck(int live,double seconds);
+int latchTempo(int on);
+void monitorSource(CPClip clip,double seconds,double speed);
+void monitorPosition(double seconds);
+void monitorVolume(float gain);
+double monitorTime(void);
+void monitorRender(float *left,float *right,int frames,double sampleRate);
 void inspectClip(CPClip audio, double *stats, float *wave, int count, unsigned char *bands);
 void cpPitch(CPClip audio,double *values);
 typedef struct {double time,other,progress,wait; int playing,swapped,queued,preview; double scheduled; int onHold;} CPState;
