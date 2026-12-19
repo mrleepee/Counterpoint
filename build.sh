@@ -1,0 +1,93 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"
+mkdir -p build
+export MACOSX_DEPLOYMENT_TARGET=14.0
+for src in Sources/*.cpp; do
+ clang++ -std=c++17 -O3 -Wall -c "$src" -o "build/$(basename "$src" .cpp).o"
+done
+compile() {
+ swiftc -swift-version 5 -module-cache-path "$PWD/build/modules" ${SWIFT_OPT:--O} -import-objc-header Sources/Bridge.h "$@" build/*.o -lc++ -framework Accelerate
+}
+if [[ ${1:-} == structure ]]; then
+ compile Sources/{Decode,Track,Rank,Solco,Phrase,Arrangement,Plan,StemCache,StemScan,BridgePlan,CuePoints,Effects,Crate}.swift Tests/Structure.swift -o build/structure
+ build/structure
+ exit
+fi
+if [[ ${1:-} == review ]]; then
+ compile Sources/{Decode,Track,Rank,Solco,Phrase,Arrangement,Plan,StemCache,StemScan,BridgePlan,CuePoints,Effects,Prepared,MixFormat,Bounce}.swift Tests/Review.swift -o build/review
+ shift
+ build/review "$@"
+ exit
+fi
+if [[ ${1:-} == mashup ]]; then
+ compile Sources/{Decode,Track,Rank,Solco,Phrase,Arrangement,Plan,StemCache,StemScan,BridgePlan,CuePoints,Effects,Prepared,MixFormat,Bounce,MashAnalysis,MashPlan,MashSong}.swift Tests/Mashup.swift -o build/mashup
+ shift
+ build/mashup "$@"
+ exit
+fi
+if [[ ${1:-} == session06 ]]; then
+ compile Sources/{Decode,Track,Rank,Solco,Phrase,Arrangement,Plan,StemCache,StemScan,BridgePlan,CuePoints,Effects,Prepared,MixFormat,Bounce,BridgePool,SetBuilder}.swift Tests/Session06.swift -o build/session06
+ shift
+ build/session06 "$@"
+ exit
+fi
+if [[ ${1:-} == formats ]]; then
+ compile Sources/{Decode,Track,Rank,Solco,Phrase,Arrangement,Plan,StemCache,StemScan,BridgePlan,CuePoints,Effects,Prepared,MixFormat,Bounce}.swift Tests/Formats.swift -o build/formats
+ shift
+ build/formats "$@"
+ exit
+fi
+if [[ ${1:-} == transport ]]; then
+ compile Sources/{Decode,Track,Rank,Solco,Phrase,Arrangement,Plan,StemCache,StemScan,BridgePlan,CuePoints,Effects,Prepared}.swift Tests/Transport.swift -o build/transport
+ shift
+ build/transport "$@"
+ exit
+fi
+if [[ ${1:-} == bridges ]]; then
+ compile Sources/{Decode,Track,Rank,Solco,Phrase,Arrangement,Plan,StemCache,StemScan,BridgePlan,CuePoints,Effects,Prepared,MixFormat,Bounce,SetBuilder}.swift Tests/Bridges.swift -o build/bridges
+ shift
+ build/bridges "$@"
+ exit
+fi
+if [[ ${1:-} == probe ]]; then
+ compile Sources/{Decode,Track,Solco,Phrase,Arrangement,Plan}.swift Tests/Probe.swift -o build/probe
+ exit
+fi
+if [[ ${1:-} == render ]]; then
+ compile Sources/{Decode,Track,Rank,Solco,Phrase,Arrangement,Plan,StemCache,StemScan}.swift Tests/BlendRender.swift -o build/render
+ shift
+ build/render "$@"
+ exit
+fi
+if [[ ${1:-} == check ]]; then
+ compile Sources/{Decode,Track,Rank,Solco,Phrase,Arrangement,Plan,StemCache,StemScan}.swift Tests/Checks.swift -o build/check
+ shift
+ build/check "$@"
+ exit
+fi
+if [[ ${1:-} == test ]]; then
+ compile Sources/{Decode,Track,Rank,Solco,Phrase,Arrangement,Plan}.swift Tests/Session.swift -o build/test
+ shift
+ build/test "$@"
+ exit
+fi
+app=build/Counterpoint.app
+if [[ ${DISTRIBUTION:-0} == 1 ]]; then app=build/distribution/Counterpoint.app; fi
+mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
+cp Tools/{voices.py,run-voices.sh} "$app/Contents/Resources/"
+cp Info.plist "$app/Contents/"
+profiles="$app/Contents/Resources/Analysis"
+mkdir -p "$profiles"
+shopt -s nullglob
+for f in build/Analysis/*.json; do cp "$f" "$profiles/"; done
+if [[ ${DISTRIBUTION:-0} != 1 ]]; then
+ for f in build/Analysis/*.stems; do
+  dest="$profiles/$(basename "$f")"
+  if [[ ! -f "$dest" || "$f" -nt "$dest" ]]; then cp -cp "$f" "$dest" || cp -p "$f" "$dest"; fi
+ done
+fi
+compile Sources/*.swift -o "$app/Contents/MacOS/Counterpoint"
+if [[ -f Counterpoint.icns ]]; then cp Counterpoint.icns "$app/Contents/Resources/"; fi
+codesign --force --sign - "$app"
+codesign --verify --strict "$app"

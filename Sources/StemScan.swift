@@ -1,0 +1,48 @@
+import Foundation
+import CryptoKit
+
+enum StemScan {
+    static let root=FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support/StemDeck")
+    static var enabled:Bool {
+        let paths=["/opt/homebrew/bin/uv",root.appendingPathComponent("runtime/python/bin/python3").path,root.appendingPathComponent("models/torch/hub/checkpoints/5c90dfd2-34c22ccb.th").path]
+        return paths.allSatisfy{FileManager.default.fileExists(atPath:$0)}
+    }
+    static func precomputed(_ track:Track)->Stems? {
+        guard let url=StemCache.file(track,"json"),let file=try? Data(contentsOf:url) else{return nil}
+        return try? validated(file,track.duration)
+    }
+    static func validated(_ raw:Data,_ duration:Double)throws->Stems {
+        let result=try JSONDecoder().decode(Stems.self,from:raw)
+        for channel in [result.vocals,result.drums,result.bass] {
+            guard abs(Double(channel.count)/4-duration)<4,channel.allSatisfy({$0.isFinite && $0>=0}) else {throw CocoaError(.fileReadCorruptFile)}
+        }
+        return result
+    }
+    static func analyse(_ track:Track,stop:()->Bool = {false})throws->Stems {
+        guard let tool=Bundle.main.url(forResource:"run-voices",withExtension:"sh") else {throw CocoaError(.fileNoSuchFile)}
+        let task=Process(),done=DispatchSemaphore(value:0)
+        let fm=FileManager.default
+        let log=fm.temporaryDirectory.appendingPathComponent(UUID().uuidString+".json")
+        try Data().write(to:log,options:.withoutOverwriting)
+        defer {try? fm.removeItem(at:log)}
+        let file=try FileHandle(forWritingTo:log)
+        defer {try? file.close()}
+        task.executableURL=URL(fileURLWithPath:"/bin/bash")
+        try FileManager.default.createDirectory(at:StemCache.local,withIntermediateDirectories:true)
+        guard let hash=StemCache.digest(track) else{throw CocoaError(.fileReadUnknown)}
+        task.arguments=[tool.path,track.id.path,StemCache.local.appendingPathComponent(hash+".stems").path]
+        task.standardOutput=file
+        task.terminationHandler={_ in done.signal()}
+        task.qualityOfService = .utility
+        try task.run()
+        while done.wait(timeout:.now()+0.25) == .timedOut {
+            if stop() && task.isRunning {task.terminate()}
+        }
+        if stop() {throw CancellationError()}
+        let raw=try Data(contentsOf:log)
+        guard task.terminationStatus==0 else {throw CocoaError(.fileReadUnknown)}
+        let curves=try validated(raw,track.duration)
+        try raw.write(to:StemCache.local.appendingPathComponent(hash+".json"),options:.atomic)
+        return curves
+    }
+}

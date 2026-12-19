@@ -1,0 +1,165 @@
+import SwiftUI
+import UniformTypeIdentifiers
+
+struct Deck:View {
+    @ObservedObject var dj:Studio
+    let sideA:Bool
+    var a:Bool {sideA==dj.liveA}
+    var locked:Bool {dj.blocked || (a && dj.playing)}
+    let bars:Int
+    @State private var targeted=false
+    @State private var hover:Double?
+    var track:Track? {a ? dj.current:dj.next?.track}
+    var color:Color {sideA ? .lime:.ice}
+    var pos:Double {
+        if a {return dj.state.time}
+        return dj.mixing || dj.previewing ? dj.state.other:dj.plan?.entry ?? 0
+    }
+    var arrangement:Arrangement? {a ? dj.liveMap:dj.idleMap}
+    var marker:Double? {a ? dj.actualStart:dj.plan?.entry}
+    var finish:Double? {
+        guard let p=dj.plan else{return nil}
+        if a {return (marker ?? p.out)+(p.clear-p.out)}
+        return dj.output.waiting.map{cueEnd($0.ptr)} ?? p.full
+    }
+    var label:String {
+        if dj.previewing {return "Preview"}
+        if a {return dj.working ? "Opening":dj.playing ? "Playing":"Loaded"}
+        if !dj.ready {return "Preparing"}
+        if dj.mixing && (dj.bridge==nil || pos>(marker ?? 0)) {return "In the mix"}
+        return dj.held ? "Ready to return":"Up next"
+    }
+    var body:some View {
+        VStack(alignment:.leading,spacing:6){
+            HStack(spacing:9){
+                Text(sideA ? "A":"B").font(.system(size:13,weight:.heavy)).frame(width:25,height:25).foregroundStyle(Color.stage).background(color,in:RoundedRectangle(cornerRadius:6))
+                Text(track?.title ?? (a ? "Drop a track here":"Choose the next track")).font(.system(size:19,weight:.semibold))
+                Spacer(minLength:4)
+                if let t=track {
+                    Text(String(format:"%.2f",t.bpm)).font(.system(size:18,weight:.semibold,design:.rounded)).foregroundStyle(color)
+                    Text(t.key).fontWeight(.bold)
+                }
+            }
+            HStack{
+                Text(track?.artist ?? "Drag a recording from the library or Finder").foregroundStyle(Color.dim).truncationMode(.tail)
+                Spacer()
+                if let t=track,let map=arrangement,!map.sections.isEmpty {PhraseStatus(map:map,track:t,position:pos)}
+                if track != nil {Text(label.uppercased()).font(.system(size:10,weight:.bold)).tracking(1.2).foregroundStyle(color)}
+            }
+            if let t=track {
+                if let map=arrangement,!map.sections.isEmpty {
+                    SectionStrip(map:map,track:t,position:pos,live:a){time,edit in
+                        guard !dj.blocked else{return}
+                        if a && !edit {seekTo(time);dj.tick()} else {dj.setPoint(a,time:time)}
+                    }
+                }
+                waveform(t)
+                footer(t)
+                PadRow(dj:dj,track:t,isA:a,position:pos)
+            } else {
+                RoundedRectangle(cornerRadius:7).strokeBorder(color.opacity(0.35),style:StrokeStyle(lineWidth:1,dash:[5,4]))
+                    .overlay(Text("Drop a track here").foregroundStyle(color)).frame(height:126)
+            }
+        }.lineLimit(1).padding(13).frame(maxWidth:.infinity,alignment:.leading)
+        .background(Color.card,in:RoundedRectangle(cornerRadius:12))
+        .background(DeckBounds(zones:dj.zones,isA:sideA))
+        .overlay {
+            if targeted || dj.targetDeck==sideA {
+                RoundedRectangle(cornerRadius:12).fill(Color.stage.opacity(0.92)).overlay {
+                    Text(locked ? "Deck locked":"Load on "+(sideA ? "A":"B")).font(.title2.bold()).foregroundStyle(locked ? Color.orange:color)
+                }.overlay(RoundedRectangle(cornerRadius:12).stroke(color,lineWidth:2)).allowsHitTesting(false)
+            }
+        }
+        .onDrop(of:[.fileURL],isTargeted:$targeted){providers in
+            guard !locked else{return true}
+            guard providers.count==1,let provider=providers.first else {return false}
+            provider.loadDataRepresentation(forTypeIdentifier:UTType.fileURL.identifier){data,_ in
+                DispatchQueue.main.async {
+                    if let data,let url=URL(dataRepresentation:data,relativeTo:nil),url.isFileURL {
+                        dj.dropTrack(url,onA:sideA)
+                    } else {dj.issue="Drop a local audio file here."}
+                }
+            }
+            return true
+        }
+    }
+    func waveform(_ t:Track)->some View {
+        GeometryReader{geo in
+            let w=geo.size.width
+            let x=min(w,max(0,w*pos/t.duration))
+            ZStack(alignment:.leading){
+                Color.black.opacity(0.35)
+                Strip(track:t,start:0,span:t.duration,color:color).frame(height:40).offset(y:-5)
+                Rectangle().fill(Color.black.opacity(0.63)).frame(width:x)
+                if bars>0 {
+                    let span=Double(bars)*t.bar*w/t.duration
+                    Rectangle().fill(color.opacity(0.11))
+                        .overlay(Rectangle().stroke(color.opacity(0.8),lineWidth:1))
+                        .frame(width:span,height:58).offset(x:x-span/2)
+                }
+                if let map=arrangement {ActivityStrip(map:map,track:t).offset(y:24)}
+                ForEach(arrangement?.sections ?? []){s in
+                    Rectangle().fill(.black.opacity(0.48)).frame(width:1,height:46).offset(x:w*s.start/t.duration)
+                }
+                if let marker,let finish {
+                    let from=w*marker/t.duration
+                    let to=min(w,w*finish/t.duration)
+                    Rectangle().fill(.orange.opacity(0.35)).frame(width:max(1,to-from),height:50).offset(x:from)
+                    Rectangle().fill(.orange).frame(width:2,height:55).offset(x:from)
+                    Rectangle().fill(.orange).frame(width:2,height:55).offset(x:to-1)
+                    Rectangle().fill(.orange).frame(width:max(2,to-from),height:4).offset(x:from,y:26)
+                }
+                CueFlags(markers:dj.crate.pads?[t.id.path] ?? [:],duration:t.duration)
+                Rectangle().fill(.black.opacity(0.9)).frame(width:6).offset(x:x-3)
+                Rectangle().fill(.white).frame(width:2).offset(x:x-1)
+                Image(systemName:"arrowtriangle.down.fill").foregroundStyle(.white).shadow(color:.black,radius:1).offset(x:x-6,y:-25)
+                if let hover {
+                    Rectangle().fill(.white.opacity(0.55)).frame(width:1).offset(x:hover)
+                    Text(clock(hover/w*t.duration)).font(.caption.bold().monospacedDigit()).padding(4).background(.black,in:Capsule()).offset(x:min(max(hover-22,0),w-46))
+                }
+            }.clipped().contentShape(Rectangle())
+            .onContinuousHover{phase in
+                if case let .active(p)=phase {hover=p.x} else {hover=nil}
+            }
+            .overlay {
+                WaveformInput(isA:a){fraction,edit in
+                    guard !dj.blocked else{return}
+                    if a && !edit {seekTo(fraction*t.duration);dj.tick()}
+                    else {dj.setPoint(a,time:fraction*t.duration)}
+                }
+            }
+        }.frame(height:60)
+        .help(a ? "Click to seek. Option-click to set the exit cue.":"Click to set where this track enters.")
+    }
+    func footer(_ t:Track)->some View {
+        HStack(spacing:7){
+            Text(clock(pos)).font(.system(size:15,weight:.bold)).foregroundStyle(.white)
+            Text("−"+clock(t.duration-pos)).foregroundStyle(Color.dim)
+            if let map=arrangement {cueMenu(t,map)}
+            Spacer(minLength:2)
+            if let marker,let finish {
+                nudge(-1,t,marker)
+                Text((a ? "OUT ":"IN ")+clock(marker)+" → "+(a ? "OFF ":"FULL ")+clock(finish)).foregroundStyle(.orange).fontWeight(.semibold)
+                nudge(1,t,marker)
+            }
+        }.font(.caption).monospacedDigit().frame(height:23)
+    }
+    func nudge(_ sign:Double,_ t:Track,_ value:Double)->some View {
+        let bar=dj.plan?.composed==true || dj.next?.sync==true
+        return Button{dj.setPoint(a,time:value+sign*(bar ? t.bar:1))}label:{
+            Image(systemName:sign<0 ? "chevron.left":"chevron.right").frame(width:18,height:20).background(.white.opacity(0.08),in:RoundedRectangle(cornerRadius:4))
+        }.buttonStyle(.plain).disabled(dj.blocked || !dj.ready)
+        .help("Move the cue by one "+(bar ? "bar":"second"))
+    }
+    func cueMenu(_ t:Track,_ map:Arrangement)->some View {
+        Menu {
+            ForEach(map.cues){s in
+                Button(s.label+"   "+clock(s.start)){
+                    dj.setPoint(a,time:s.start)
+                }
+            }
+        } label:{Text(a ? "Smart OUT":"Smart IN")}
+        .fixedSize().disabled(dj.blocked || !dj.ready || map.cues.isEmpty)
+        .help("Set a suggested transition point. Saved pads stay untouched.")
+    }
+}

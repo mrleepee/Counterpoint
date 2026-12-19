@@ -1,0 +1,53 @@
+#pragma once
+#ifdef __cplusplus
+extern "C" {
+#endif
+typedef struct {
+ const float *left,*right;
+ int frames;
+ double hz,bpm,anchor,gain,confidence;
+} CPClip;
+void inspectClip(CPClip audio, double *stats, float *wave, int count, unsigned char *bands);
+void cpPitch(CPClip audio,double *values);
+typedef struct {double time,other,progress,wait; int playing,swapped,queued,preview; double scheduled;} CPState;
+int startPreview(void);
+void stopPreview(void);
+double cueEnd(void *p);
+void loadA(CPClip a);
+void *prepareIntro(CPClip b,double outgoingBPM,int bars,int sync);
+typedef struct {const short *data; int frames;} CPParts;
+typedef struct {double start,entry; int rootA,rootB,mode,seed,edgeBars;} CPRecipe;
+typedef struct {double fit,level,pulse,bass,peak,voice;} CPGrade;
+void *compose(CPClip a,CPClip b,CPParts x,CPParts y,CPRecipe recipe,CPGrade *grades,int *selected,float *overview,int bins);
+double flattenBlend(CPClip from,CPClip to,double startAt,void *raw);
+int printFrames(void *p);
+void printStereo(void *p,int offset,int count,float *out);
+void freeIntro(void *p);
+void cpSurvey(CPClip,CPParts,double start,int beats,float *energy);
+double cpLoop(CPClip,CPParts,int role,double start,int frames,float *out,double *pitch);
+void *cpSong(int frames);
+void cpDestroySong(void*);
+void cpPlace(void*,int lane,const float *pcm,int count,int offset,float gain,int tail);
+void cpListen(void*,int mask);
+void cpSeek(void*,int frame);
+int cpPosition(void*);
+void cpHear(void*,float *left,float *right,int count);
+void cpBounce(void*,int mask,int start,int count,float *out);
+void queueDeck(CPClip b,void *p,double start,int hold);
+void loadB(CPClip b,void *p);
+int removeB(void);
+void setPlaying(int value);
+void seekTo(double seconds);
+void mixSoon(void);
+void setBlendStart(double t);
+CPState readState(void);
+void render(float *left,float *right,int frames);
+void styleBlend(void *raw,CPClip a,CPClip b,CPParts parts,double start,int style,int layer,float amount);
+void prepareComparison(void *raw,CPClip a,CPClip b,double start);
+int startComparison(void);
+int comparisonFrames(void *raw);
+void comparisonStereo(void *raw,float *dest);
+void waveDetail(CPClip audio,float *out,int bins);
+#ifdef __cplusplus
+}
+#endif

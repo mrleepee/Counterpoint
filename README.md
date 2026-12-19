@@ -1,0 +1,165 @@
+# Counterpoint 0.9.0 for Mac
+
+Two scrolling decks, stem effects, automatic mashups and interactive phrase maps. Requires Apple Silicon and macOS 14 or later. The app is ad hoc signed for development and has no Apple notarisation.
+
+## Read the arrangement
+
+Hover over the coloured strip to read section times. Click to jump on the active deck or set IN on the queued deck. Option-click the active strip for OUT. Smart OUT and Smart IN offer suggested landmarks separately from saved hot cues. The orange marks show the resulting transition, limited by available audio.
+
+The pink line shows vocal activity and the mint line shows bass. Without stems, only a low-frequency estimate is shown. Counts are bars left in the current phrase. An arrow appears when the next phrase changes section. The ≈ symbol flags less reliable beat grids. Labels are estimates based on changes in bass, drums, energy and voice, with an eight-bar timing prior.
+
+## Keep both decks loaded
+
+A stays on the left and B on the right. The top scrolling waveform belongs to A and the bottom one to B. Drop a title or Finder file onto either deck when stopped, or onto the idle deck while playing. Both decks lock during the transition. The coloured deck badge and Playing indicator tell you which is live.
+
+**Mix bars** changes the overlap for synced two-track mixes. Choose 2, 4 or 8. The magnifiers control only the visible waveform. For 16 bars or bridge settings use **Edit mix**.
+
+**Mix to B** and **Mix to A** start a handoff during playback. The outgoing deck stays loaded and waits for a manual return. Its new IN cue is near the point it left when there is room, otherwise Counterpoint finds a usable entry. Click its waveform or a hot cue to choose another entry. Drop a new record there to replace it. Enable **Auto queue** to let Counterpoint choose another record after a handoff.
+
+## Hear a two-record transition
+
+1. Load A and cue B. Choose **Auto** for an automatic suggestion or **Blend** to start with a clean bass exchange. Use **Pairs → Use two-bar mix** if a saved pair has a longer overlap. Choose **Go to mix** to move close to the break.
+2. The two small waveforms are full-track overviews. The outlined windows correspond to the two larger scrolling waveforms. The white centre lines mark A’s playhead and B’s cue until B begins playing. At 12 bars, each side spans six bars at that record’s tempo. Use the magnifiers or bar menu for 1, 2, 4, 8, 12, 16, 24 or 32 bars. **Reset** returns to 12. Counterpoint remembers the zoom. Click the active deck to seek, Option-click to set OUT or click the idle deck to set IN. Orange shading marks the handoff. **Hide waves** expands the library.
+3. Pause and choose **Edit mix**. Select the style and move the intensity slider. The local planner uses activity around the selected cues. It estimates the end of a phrase from energy. It cannot identify lyrics. **Compare** plays level-matched excerpts, usually 20 seconds centred on the transition. Click a different button to hear the same window and select that style. A short source can limit the available time. For overlaps longer than 20 seconds use **Preview** to hear the entire mix.
+4. Stop the preview and click **Apply** to keep your choice or **Cancel** to revert. **Pairs → Save current pair** remembers the style, target, intensity and cues. **Export → Export 20 s comparison** creates an AAC M4A. The longer transition and set exports are still available.
+
+| Style | Action |
+| --- | --- |
+| Clean | Equal-power fade with a bass exchange. |
+| Echo Out | Catch an active fragment and repeat at half-beat intervals. |
+| Wash | Send a filtered signal to a stereo reverb while reducing the dry level. |
+| Sweep | High-pass A and gradually open a low-pass filter on B. |
+| Vocal Carry | Put B’s rhythm under A’s separated vocal. Requires vocal audio at OUT. |
+| Drop | Create a gap and switch to B on the last bar of the overlap. |
+| Roll | Repeat a drum fragment at half- and quarter-beat intervals. |
+
+For **Echo Out** and **Wash**, click the stem name to choose Auto, Vocal, Drums or Music. Music is the remainder after subtracting drums, bass and singing. Choose a part that is audible at OUT. Without separated audio, those effects and Roll use a filtered version of A and Vocal Carry is unavailable. Use **Separate stems** to prepare audio. The live handoff uses the same prepared mix as the editor. If a seek skips the prepared exit, the mixer can fall back to a clean blend. Unsteady grids use a short clean fade.
+
+Auto can favour a style chosen explicitly at least three times in the last five manual choices for a similar passage, provided it was also the last choice. Busy incoming vocals and uncertain timing keep a clean fallback. **Library → Reset learned preferences** clears this local history and the track ratings.
+
+For the comparison test run `./build.sh review /path/to/output "/path/to/Shakedown - At Night.m4a" "/path/to/Inner City - Big Fun (Full Intention remix).m4a"` with the original House Party tracks, prepared stems and an existing empty destination. It tests the specific vocal break, distinct styles, stem routing, preview and live handoff. The source archive includes no recordings or stem audio.
+
+## Build a mashup
+
+Pause the decks and click **Mashup**. Select two to five local recordings, including tracks in a Solco playlist. A small current crate starts selected. Use **Clear**, **Use decks**, or choose a source and click **Select all** to replace the selection. The two decks and their cue positions remain in place.
+
+Click **Build mashup**. The first run separates any missing stems with the local StemDeck installation. Allow several minutes per recording. Cancel stops preparation. Subsequent builds reuse completed separation files. A read-only Solco selection does not have to be added to the crate first.
+
+Counterpoint scans for eight-bar phrases, comparing stem energy, rhythmic consistency, phrase boundaries, vocal activity and pitch profiles. It tries assignments across the selected recordings and uses at least one layer from each. The source separator supplies drums, bass and vocals. Hi-hats are the high frequencies from drums, music is the remaining accompaniment and an instrumental selection can use midrange percussion in place of singing. These labels describe estimates. Bleed or a poor beat grid can affect the result.
+
+The arranger uses a common tempo near the median, preserves pitch for tonal parts and builds six eight-bar sections. It expects steady 4/4, at least eight bars of usable material per track and no more than 15% stretch. It reports when a combination lacks suitable phrases.
+
+* Click **All in** to jump to the full stack. Click **Play** to listen. The playhead slider seeks anywhere.
+* **M** mutes a layer and **S** isolates one. **All layers** clears both. The labels show each main source cue. Some sections use a second phrase from the same source.
+* **New take** tries other assignments and an alternate arrangement. **Change tracks** returns to the selection.
+* **Export mashup** prints the audible layers, including any solo or mute choices, in AAC, Apple Lossless or WAV. Export before closing the sheet. The mix is held in memory.
+
+Solco playlist membership and compatible grid anchors are queried read-only. Unknown grid versions fall back to local timing. To test a prepared local selection, run \`./build.sh mashup /path/to/output /path/to/tracks/*.m4a\` with two to five tracks whose separation files are already cached. The output folder must exist.
+
+## Quick start
+
+Open **Help → Counterpoint Quick Guide** or press **Quick guide** in the window.
+
+1. Drag one library title or a local audio file to **A**, then a different one to **B**. **Load A** and **Cue** work too. Drop a folder or playlist on the library area to import it. The Solco view is read-only.
+2. Select **Bridge** for an automatic vocal loop or a percussion handoff. Choose **Hook**, **Hats** or **Phrase** to control what remains of the outgoing record. Use **Separate stems** if the app reports a filtered fade.
+3. With playback paused, **Preview** plays exactly the selected number of bars for a bridge. Blend and Auto retain the longer preview for context. **Go to mix** moves the transport to a four-second lead-in.
+4. The white line marks your position. The dark section has passed. Click A to seek. Option-click A to set **OUT** and click B to set **IN**. The orange spans run to **OFF** when A fades out and **FULL** when B takes over. The two spans now run together. The arrows nudge by a bar, or a second for a free fade.
+5. Choose **Pairs → Save current pair** to keep the tracks, cue times and method. Recall them while paused. Saving again updates that ordered pair. The app reconstructs the audio using the local recordings. **Reset cue points** restores automatic timing. **Export → Export transition excerpt** writes a bridge or blend with up to 32 seconds before and 46 seconds after.
+6. Press **Play** to follow the plan. During playback right-click a candidate and choose **Bridge to this track** to prepare a transition on an upcoming bar at least five seconds ahead. **Bridge now** does this for the current bridge. **Mix now** accelerates a conventional blend. Weak grids and very short tracks can use a short fade instead.
+7. **Hide waves** collapses the scrolling waveforms. **Library** contains history, preference and crate controls. **Export → Build a set** uses the selected pair to begin a playlist and chooses its timing from the requested bar count. Edits stay with the starting pair if the tracks remain adjacent in that order with the same method.
+
+## Five prepared bridges
+
+The row beneath the transport renders up to five eligible unplayed tracks in rank order. It starts as soon as A loads, including when paused. Preparation happens one recording at a time on a separate queue. Each ready tile holds a decoded track and a two-bar stem mix. Clicking the tile assigns B without interrupting A. Press Preview while paused to rehearse it. Bridge now recomposes at an upcoming bar if you want to leave early.
+
+Changing A invalidates previous results. Adjusting the active crate or energy direction refreshes the shortlist. The row can show fewer than five matches when tracks are short, already played or have inconsistent timing. The cache uses RAM, especially for 96 kHz recordings. Turn **Library → Prepare five bridges** off to release the unselected tracks.
+
+## Hot cues and visual editing
+
+Each recording has eight pads. An empty pad on A remembers the current playhead. On B it remembers the entry cue. Press a coloured pad to jump on A or set B’s entry. Right-click a pad to replace or clear it. Cue flags appear on the waveforms and the positions persist with the local library.
+
+Pause and open **Edit mix**. Drag on either waveform or use the arrows. The orange areas show the overlap with each source and the shared timeline shows the handoff. For a bridge, choose 2, 4, 8 or 16 bars total. A conventional synced blend offers 2, 4, 8 and 16 bars if both tracks have room. Weak grids use a three-second fade. Press **Preview** to check the result, then **Apply** or **Cancel**. Use **Pairs → Save current pair** to recall the edit in another session.
+
+## M4A and recording formats
+
+Add local AAC or Apple Lossless M4A recordings directly from Finder. The input tests cover 48 kHz AAC and MP3, 96 kHz 24-bit ALAC and 96 kHz float WAV. The mixer and all exports run at 48 kHz. A 96 kHz recording is resampled for the mix. Your originals remain untouched.
+
+Transition and set exports offer M4A AAC targeting 256 kbps, M4A Apple Lossless at 24-bit, and 16-bit WAV. AAC bitrate varies with the signal. M4A encoding streams floating-point stereo samples directly to the installed FFmpeg executable. Both the Homebrew and existing StemDeck locations are supported. WAV export works independently of FFmpeg.
+
+## Finding the next recording
+
+Choose a crate, choose the energy direction and press **Find best**. Ranking uses tempo, confidence, spectral content, harmony and relative energy. Thumb ratings train a small local kernel regression on the last 160 ratings. Text search and sorting only affect the display. **Auto queue** is off by default. Turning it on prepares an unplayed track after each handoff. The app remembers the last prepared pair and method. Reopening starts paused at the beginning.
+
+**Auto** and **Blend** prefer a two-bar handoff. With stem analysis, the planner looks for singing over a bass withdrawal and starts the next record on a drum-led phrase with little vocal overlap. Otherwise it uses the low-band and onset estimates. Older saved pairs keep their edits. Choose **Pairs → Use two-bar mix** to try current timing without overwriting a saved pair. It time-stretches the incoming intro and swaps bass across an equal-power crossfade. The fallback for a weak grid, highly variable tempo or large stretch is a short fade. **Bridge** requests a stem transition whenever both grids are suitable. The analysis assumes 4/4. Free-tempo recordings, downbeats and section labels need checking by ear.
+
+## Inside the bridge
+
+The outgoing track sets the beat duration. The incoming recording and its drums and bass share one pitch-preserving time stretch. The outgoing bass drops at the start. High frequencies from the separated drums approximate hats. Hook repeats a beat of singing from the exit or the preceding two bars with progressively shorter replies. Hats skips the vocal. Phrase plays it through naturally. The full incoming record opens up before the end. No synthesised instruments, retuning or inserted middle section are used.
+
+Hook falls back to Hats if no clear vocal is detected. With either stem file missing the app uses a filtered fade. The old Dub, Pulse and Orbit identifiers load as Hook, Hats and Phrase. Legacy three-bar settings use two bars. The Night Dive excerpt below documents a historical render.
+
+## Night Dive
+
+The separate MP3 has embedded chapters. This is a curated order with three composed bridges and two conventional blends. Track marks indicate the start of solo playback after each transition.
+
+```text
+00:00.00  Deecross — Rock It (Extended Mix)
+02:40.00  Pulse bridge · 120.0 → 125.0 BPM
+03:11.36  Dj Nejtrino, Anza — Das Boot (Radio Edit)
+05:13.76  8 bars · Midnight Sky (Extended Mix)
+05:29.12  Genry M — Midnight Sky (Extended Mix)
+07:31.03  Orbit bridge · 126.0 → 124.0 BPM
+08:01.75  Steve Levi — Game Over (Extended Mix)
+10:13.36  Dub bridge · 124.0 → 124.0 BPM
+10:44.33  Alessa Khin — Dori Me (Radio Edit)
+12:17.23  8 bars · Better Off Alone (Radio Edit)
+12:32.72  Airsand, TuraniQa — Better Off Alone (Radio Edit)
+14:36.59  End
+```
+
+## Local files and optional separation
+
+The library and ratings live at `~/Library/Application Support/Counterpoint/Crate-v2.json`. Counterpoint reads older v1 data on first use. It holds decoded decks in RAM. Supported inputs include MP3, WAV, AIFF, FLAC and unprotected M4A with one or two channels, 10 seconds to 15 minutes, at most 60 million frames per channel. A Homebrew FFmpeg installation handles certain native read failures including these house MP3s. Temporary PCM is discarded after decoding.
+
+**Separate stems** uses the existing local StemDeck runtime, FFmpeg, verified six-source Demucs checkpoint and Homebrew uv in offline mode. Allow several minutes per track. The app stores the drum, bass and vocal audio plus activity profiles in `~/Library/Caches/Counterpoint/Parts` by SHA-256. Allow about 32 MB per minute of music. Re-cue if the analysis finished during playback. With no stems the composer uses full-track fades and its own instruments.
+
+The local development build includes prepared audio for the House Party recordings. The distribution ZIP includes only compact activity profiles. It omits recordings, separated audio, the model and runtime. On another Mac, use the same source files and run separation to reproduce the detailed stem edits.
+
+## Build and test
+
+Use a Swift 6.2 Xcode toolchain. Run from the source directory. The bridge test exercises the mixer entirely in memory, including pause, resume and the exact handoff. Providing more than two recordings also creates set.wav next to the excerpt. Choose a dedicated output folder.
+
+```bash
+./build.sh
+DISTRIBUTION=1 ./build.sh
+./build.sh check /path/to/a.mp3 /path/to/b.mp3
+./build.sh test /path/to/a.mp3 /path/to/b.mp3
+./build.sh transport /path/to/a.mp3 /path/to/b.mp3
+./build.sh formats build
+Tests/session06.sh /path/to/120bpm.mp3 /path/to/compatible-tracks/*.mp3
+./build.sh bridges build/pair.wav /path/to/a.mp3 /path/to/b.mp3
+```
+
+To prepare a track in the development build, use the following commands. Tools/requirements.txt records the existing Python dependencies. The worker does not install packages or download weights.
+
+```bash
+track="/path/to/track.mp3"
+mkdir -p build/Analysis
+digest=$(shasum -a 256 "$track" | cut -c1-64)
+Tools/run-voices.sh "$track" "build/Analysis/$digest.stems" > "build/Analysis/$digest.json"
+./build.sh
+```
+
+Tools/house.sh builds the earlier test pair from local samples. Tools/crossover.sh is the separate three-source experiment.
+
+## Prepared playlists in 0.6.1
+
+Choose **Add music** and open one extended M3U8 file. Counterpoint recognises an optional single-line `#COUNTERPOINT:1:` comment followed by JSON. Ordinary M3U players can ignore it. The object contains `pads`, an array of arrays holding up to eight timestamps in seconds per track, and `pairs`, a list of objects with zero-based track indexes `a` and `b`, a `method` such as Blend or Pulse, and a `points` object with `out`, `entry` and optional `blendBars` or `bridgeBars`. Use the same order as the unique supported local files. Import skips cue metadata on a failed recording or mismatched count, preserves occupied pads and keeps previously saved pairs. Choose a transition in **Pairs** while paused.
+
+Quiet recordings with a Solco integrated loudness below −25 LUFS can receive up to 7× gain to reach the mixer's existing RMS target. The output limiter still applies. Source files are unchanged.
+
+To open a comparison from the command line, quit any running copy and use `open build/Counterpoint.app --args --compare "$a" "$b"` with two absolute paths already in the crate. Playback stays paused four seconds before the planned mix.
+
+## Local updates
+
+Run `./build.sh && ./install.sh` with Counterpoint closed. The installer verifies the signature, stages the bundle in `~/Applications`, and launches it in the background. It leaves a running session alone. Use `./install.sh --check` to verify the installed version against the local build without changing anything. Run `./build.sh structure` with a populated local crate to check phrase and cue analysis.
