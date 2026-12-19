@@ -27,7 +27,7 @@ Use **Preview** while paused, then **Pairs → Save current pair** to recall the
 4. Keep **Voice** for natural singing, **Loop** for a repeated fragment and **Hats** for high percussion. Choose incoming **Drums**, **Bass** or both. The full incoming track returns by FULL. Change the settings before the overlap begins.
 5. **Preview** while paused, then arm with **Schedule**. **Scheduled ✓** means playback will trigger the transition at OUT. Click it again to cancel. If OUT has passed, choose a later bar.
 
-With the original House Party crate and prepared stems, run `bash Tests/walkthrough.sh` after building to exercise scheduling and capture the walkthrough and FX panel offscreen. Run `swift Tools/GuidePDF.swift` to annotate them in build/Counterpoint-010-Mixing-Guide.pdf. Run `./build.sh examples /path/to/empty-directory` to render the comparison set.
+With the original House Party crate and prepared stems, run `bash Tests/walkthrough.sh` after building to exercise scheduling and capture the walkthrough and FX panel offscreen. With stems for both demo pairs, run `bash Tests/walkthrough.sh GuideScenes` and then `swift Tools/GuidePDF.swift` to regenerate build/Counterpoint-011-Mixing-Guide.pdf. Run `./build.sh examples /path/to/empty-directory` to render the comparison set.
 
 ## Read the arrangement
 
@@ -189,4 +189,4 @@ To open a comparison from the command line, quit any running copy and use `open 
 
 ## Local updates
 
-Run `./build.sh && ./install.sh` with Counterpoint closed. The installer verifies the signature, stages the bundle in `~/Applications`, and launches it in the background. It leaves a running session alone. Use `./install.sh --check` to verify the installed version against the local build without changing anything. Run `./build.sh structure` with a populated local crate to check phrase and cue analysis.
+Run `./release.sh` with Counterpoint closed to build, install, launch and verify in one command. The installer verifies the signature, stages the bundle in `~/Applications`, and launches it in the background. It leaves a running session alone. Use `./install.sh --check` to verify the installed version against the local build without changing anything. Run `./build.sh structure` with a populated local crate to check phrase and cue analysis.

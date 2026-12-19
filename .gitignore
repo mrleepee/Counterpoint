@@ -16,3 +16,6 @@
 __pycache__/
 venv/
 .env
+
+# Local screenshots of personal music libraries
+/Docs/*-Mixing-Guide.pdf
