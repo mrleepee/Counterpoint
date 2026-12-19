@@ -124,6 +124,13 @@ struct TransitionEditor:View {
         apply(marks)
     }
     func changeBars(_ bars:Int){
+        if dj.anchoring {
+            guard let marks=dj.anchorMarks(layout.clear,layout.full,bars) else{
+                dj.issue="Leave more room before both anchors for that length.";return
+            }
+            dj.applyAnchors(marks)
+            return
+        }
         var marks=dj.points
         marks.bridgeBars=bars
         marks.blendBars=bars

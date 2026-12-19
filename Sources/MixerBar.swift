@@ -25,15 +25,14 @@ struct MixerBar:View {
             Toggle("Keep sync",isOn:Binding(get:{dj.lockedTempo},set:dj.setLock))
                 .toggleStyle(.checkbox).tint(.lime).controlSize(.regular)
                 .disabled(dj.previewing || dj.mixing || (!dj.synced && !dj.lockedTempo))
-                .help("Lock both decks to the live tempo, including after FULL. Speed changes pitch. Keeps this pair instead of auto-queuing a third track.")
+                .help("Lock both decks to the live tempo, including after FULL. Key lock preserves pitch. Keeps this pair instead of auto-queuing a third track.")
+            AssistControls(dj:dj)
             Divider().frame(height:18)
             if let left=dj.auditionSide {
                 Text((left ? "A  ":"B  ")+clock(dj.phonePosition)).foregroundStyle(.pink).monospacedDigit()
-                Button(dj.manual ? "Seek deck":left==dj.liveA ? "Set OUT":"Set IN"){dj.markCue()}
+                Button(dj.manual ? "Seek deck":dj.anchoring ? (left==dj.liveA ? "Set OFF":"Set FULL"):left==dj.liveA ? "Set OUT":"Set IN"){dj.markCue()}
                     .disabled(!dj.ready || dj.previewing || dj.mixing)
                     .help("Stop cueing and apply the headphone position to this deck.")
-            } else {
-                Text(dj.manual ? "Play either deck independently":"Drag overview to scrub  ·  ⇧ for fine").foregroundStyle(Color.dim).font(.caption)
             }
             Button {routing.toggle()} label:{Label("Outputs",systemImage:"headphones")}
                 .popover(isPresented:$routing){OutputPanel(dj:dj)}

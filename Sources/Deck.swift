@@ -52,7 +52,7 @@ struct Deck:View {
                     SectionStrip(map:map,track:t,position:pos,live:a){time,edit in
                         if dj.manual || dj.auditionSide==sideA {dj.scrub(sideA,time,true);return}
                         guard !dj.blocked else{return}
-                        if a && !edit {seekTo(time);dj.tick()} else {dj.setPoint(a,time:time)}
+                        if dj.anchoring {dj.anchor(a,time)} else if a && !edit {seekTo(time);dj.tick()} else {dj.setPoint(a,time:time)}
                     }
                 }
                 waveform(t)
@@ -96,9 +96,11 @@ struct Deck:View {
                 Rectangle().fill(Color.black.opacity(0.63)).frame(width:x)
                 if bars>0 {
                     let span=Double(bars)*t.bar*w/t.duration
+                    let center=dj.auditionSide==sideA ? w*dj.phonePosition/t.duration:
+                        dj.anchoring ? w*(finish ?? pos)/t.duration:x
                     Rectangle().fill(color.opacity(0.11))
                         .overlay(Rectangle().stroke(color.opacity(0.8),lineWidth:1))
-                        .frame(width:span,height:58).offset(x:x-span/2)
+                        .frame(width:span,height:58).offset(x:center-span/2)
                 }
                 if let map=arrangement {ActivityStrip(map:map,track:t).offset(y:24)}
                 ForEach(arrangement?.sections ?? []){s in
@@ -132,13 +134,14 @@ struct Deck:View {
                     dj.scrub(sideA,fraction*t.duration,done)
                 }){fraction,edit in
                     if dj.manual || dj.auditionSide==sideA {dj.scrub(sideA,fraction*t.duration,true);return}
-                    guard !dj.blocked else{return}
+                    guard !dj.blocked || dj.pausedMix else{return}
+                    if dj.anchoring {dj.anchor(a,fraction*t.duration);return}
                     if a && !edit {seekTo(fraction*t.duration);dj.tick()}
                     else {dj.setPoint(a,time:fraction*t.duration)}
                 }
             }
         }.frame(height:60)
-        .help(a ? "Click to seek. Option-click to set the exit cue.":"Click to set where this track enters.")
+        .help(dj.anchoring ? "Click to place OFF or FULL. Drag to scrub.":a ? "Click to seek. Option-click to set the exit cue.":"Click to set where this track enters.")
     }
     func footer(_ t:Track)->some View {
         HStack(spacing:7){
@@ -148,7 +151,14 @@ struct Deck:View {
                 Text(dj.lockedTempo ? "Bar sync":"Free tempo").foregroundStyle(Color.dim)
             } else if let map=arrangement {cueMenu(t,map)}
             Spacer(minLength:2)
-            if !dj.manual,let marker,let finish {
+            if dj.anchoring,let finish {
+                Text((a ? "OFF ":"FULL ")+clock(finish)).foregroundStyle(.orange).fontWeight(.semibold)
+                if a || dj.pausedMix || dj.desk.following != 0 {
+                    Button(a ? "Set OFF here":"Set FULL here"){dj.anchor(a,pos)}
+                        .disabled((dj.blocked && !dj.pausedMix) || (a && dj.playing && !dj.held))
+                        .help("Pause and place the handoff at the playhead using the selected snap setting.")
+                }
+            } else if !dj.manual,let marker,let finish {
                 nudge(-1,t,marker)
                 Text((a ? "OUT ":"IN ")+clock(marker)+" → "+(a ? "OFF ":"FULL ")+clock(finish)).foregroundStyle(.orange).fontWeight(.semibold)
                 nudge(1,t,marker)
@@ -166,10 +176,10 @@ struct Deck:View {
         Menu {
             ForEach(map.cues){s in
                 Button(s.label+"   "+clock(s.start)){
-                    dj.setPoint(a,time:s.start)
+                    if dj.anchoring {dj.anchor(a,s.start,snap:false)} else {dj.setPoint(a,time:s.start)}
                 }
             }
-        } label:{Text(a ? "Smart OUT":"Smart IN")}
+        } label:{Text(dj.anchoring ? (a ? "OFF cue":"FULL cue"):a ? "Smart OUT":"Smart IN")}
         .fixedSize().disabled(dj.blocked || !dj.ready || map.cues.isEmpty)
         .help("Set a suggested transition point. Saved pads stay untouched.")
     }

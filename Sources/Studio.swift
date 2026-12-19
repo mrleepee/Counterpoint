@@ -10,6 +10,12 @@ import UniformTypeIdentifiers
     @Published var next: Match? {didSet { idleMap=next.map{Arrangement($0.track)} }}
     @Published var state = CPState()
     @Published var desk=CPDesk()
+    @Published var drive=CPDrive()
+    @Published var assist=Assist(){didSet{assist.apply();updateAssist()}}
+    @Published var waveTool=WaveTool.anchors
+    @Published var snapUnit=SnapUnit.bar
+    @Published var suggestion=""
+    init(){assist.apply();updateAssist()}
     @Published var crossfade=0.0
     @Published var dragTime:Double?
     @Published var auditionSide:Bool?
@@ -70,6 +76,7 @@ import UniformTypeIdentifiers
     private var compareOnLoad:URL?
     func resume() {
         refreshSolco()
+        discoverParts()
         let currentInfo=Dictionary(uniqueKeysWithValues:catalogue.map{($0.id,$0)})
         for i in crate.tracks.indices {
             if let info=currentInfo[crate.tracks[i].id] {crate.tracks[i].solco=info}
@@ -173,8 +180,16 @@ import UniformTypeIdentifiers
         refreshPool()
     }
     func chooseBest() {
-        guard !blocked else {return}
-        if let m = choices.first(where:{!history.contains($0.id) && filter($0)}),m.id != next?.id || m.plan.risk != next?.plan.risk {cue(m)}
+        guard !blocked,let a=current else{return}
+        let options=choices.filter{!history.contains($0.id) && filter($0)}
+        let n=plan?.bars ?? 2
+        let lead=playing ? 8.0:2.0
+        if let h=Handoff.best(a,options,after:state.time,bars:n>0 ? n:2,lead:lead){
+            useHandoff(h)
+        }else if let m=options.first(where:{!$0.sync && $0.plan.start>state.time+lead}) {
+            mode = .blend;cue(m,using:PairCues(),hold:false)
+            suggestion="Unsteady grid · short fade"
+        }else{issue="No unplayed match has room ahead. Seek earlier, shorten the mix or change the crate."}
     }
     func vote(_ like: Bool) {
         guard let a=current,let b=next else {return}
@@ -188,7 +203,7 @@ import UniformTypeIdentifiers
     }
     func load(_ t: Track, play: Bool=false, hold:Bool=false,restore:URL?=nil,using edits:PairCues?=nil) {
         guard !manual,!previewing,!mixing,!playing else{return}
-        stopCue();dragTime=nil
+        stopCue();dragTime=nil;suggestion=""
         held=false;crate.liveOnB = !liveA;crate.returnHeld=false
         let request = UUID()
         token=request;working=true;issue=""
@@ -220,6 +235,7 @@ import UniformTypeIdentifiers
         tick()
         guard let a=current, let source=output.live,!blocked,m.id != a.id else{return}
         if auditionSide == !liveA {stopCue()}
+        suggestion=""
         let style=mode
         var requested=edits ?? (next?.id==m.id ? points:PairCues())
         if !style.canCompose(a,m.track) {requested.breakdown=nil}
@@ -257,6 +273,12 @@ import UniformTypeIdentifiers
                     guard self.token==request else{return}
                     self.tick()
                     if !self.held && self.playing && self.state.time>=item.start-0.08 {
+                        if !self.suggestion.isEmpty,let later=Handoff.plan(a,m,after:self.state.time,bars:item.bars,lead:6) {
+                            self.mode=later.mode
+                            self.cue(m,using:later.cues,hold:false,reuse:item.audio)
+                            self.suggestion=later.reason
+                            return
+                        }
                         self.held=true
                         self.issue="OUT is too close or has passed. The mix is on hold. Set a new OUT and schedule it."
                     }
@@ -275,7 +297,10 @@ import UniformTypeIdentifiers
         output.queue(match,item,hold:held)
         crate.returnHeld=held
         bridge=item.bridge
-        if let report=bridge,!report.hasHook,marks.breakdown?.contains(where:{$0.target == .voice && $0.amount>0})==true {
+        if bridge?.chosen==3 {
+            suggestion="Filtered fade · Separate both tracks for stems"
+        } else if let report=bridge,!report.hasHook,marks.breakdown?.contains(where:{$0.target == .voice && $0.amount>0})==true {
+            suggestion=""
             issue="No vocal found near OUT. Vocal FX skipped. Move OUT or choose Record in Breakdown FX."
         }
         ready=true
@@ -321,6 +346,7 @@ import UniformTypeIdentifiers
     func tick(){
         let s = readState()
         let d=deskState()
+        updateAssist()
         if d.other != desk.other || d.tempo != desk.tempo || d.manual != desk.manual || d.secondPlaying != desk.secondPlaying || d.following != desk.following || s.swapped != 0 {desk=d}
         checkCue()
         if s.queued != 0 && s.onHold != 0 && !held {held=true;crate.returnHeld=true;issue="OUT has passed. Set a new OUT and schedule the mix."}
@@ -330,8 +356,13 @@ import UniformTypeIdentifiers
             let previous=current, sound=output.live
             let span=output.waiting?.bars
             let stopped=d.manualSwap != 0 ? d.parked:(s.scheduled)+(plan.map{$0.clear-$0.out} ?? 0)
-            state=s;pool.reset();output.advance();bridge=nil
-            liveA.toggle();crate.liveOnB = !liveA;held=false;crate.returnHeld=false
+            let wasSynced=synced
+            state=s;pool.reset();output.advance();bridge=nil;suggestion=""
+            liveA.toggle()
+            if d.manualSwap==0 && !lockedTempo && assist.bars>=0 && wasSynced {
+                if liveA {leftDeck.pitch=0} else {rightDeck.pitch=0}
+            }
+            crate.liveOnB = !liveA;held=false;crate.returnHeld=false
             if let a=current {history.insert(a.id)}
             points=PairCues();current=m.track;crate.last=m.id;crate.queued=nil;next=nil;ready=false
             persist()

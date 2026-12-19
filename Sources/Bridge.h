@@ -11,6 +11,19 @@ typedef struct {
  double other,tempo,parked;
  int manual,secondPlaying,following,manualSwap;
 } CPDesk;
+typedef struct {double speed,remaining,gain; int returning;} CPDrive;
+CPDrive driveState(void);
+typedef struct {
+ double speed,next,from,to,trim,tempo;
+ int key,gain,bars;
+} CPMixSettings;
+CPMixSettings mixSettings(void);
+int mixExcerpt(CPClip a,CPClip b,void* raw,double start,CPMixSettings settings,int review,float* dst,int capacity);
+void setAssist(int key,int gain,int bars);
+void setLocalTrim(void* raw,double gain);
+double localTrim(CPClip a,CPClip b,double out,double full);
+int returnTempo(int bars);
+int resetOverlap(void);
 CPDesk deskState(void);
 int manualMode(int on);
 void moveFader(double position);
@@ -19,6 +32,7 @@ void scrubDeck(int live,double seconds);
 int latchTempo(int on);
 void monitorSource(CPClip clip,double seconds,double speed);
 void monitorPosition(double seconds);
+void monitorKey(int enabled);
 void monitorVolume(float gain);
 double monitorTime(void);
 void monitorRender(float *left,float *right,int frames,double sampleRate);

@@ -17,10 +17,10 @@ struct WindowContent: View {
             }
             MixerBar(dj:dj)
             if detail,dj.current != nil {
-                let budget=geo.size.height-(dj.prefetch ? 748:690)-(dj.issue.isEmpty ? 0:32)
+                let budget=geo.size.height-(dj.prefetch && !dj.anchoring ? 748:690)-(dj.issue.isEmpty ? 0:32)
                 let laneHeight=min(220,max(65,budget/2))
-                WaveScope(dj:dj,bars:$zoom,height:dj.manual || dj.bridge==nil ? laneHeight:max(57,laneHeight-60))
-                if !dj.manual,let report=dj.bridge,let a=dj.current,let m=dj.next {
+                WaveScope(dj:dj,bars:$zoom,height:dj.manual || dj.anchoring || dj.bridge==nil ? laneHeight:max(57,laneHeight-60))
+                if !dj.manual,!dj.anchoring,let report=dj.bridge,let a=dj.current,let m=dj.next {
                     BridgeView(liveA:dj.liveA,report:report,a:a,b:m.track,progress:dj.state.progress,choose:dj.selectMode)
                 } else if !dj.ready,dj.plan?.composed==true {
                     HStack {ProgressView().controlSize(.small);Text("Preparing bridge…").foregroundStyle(Color.dim)}.frame(height:28)
@@ -31,7 +31,7 @@ struct WindowContent: View {
                 transport
             }
             if !detail && !dj.manual {BarSwitch(dj:dj)}
-            if !dj.manual,dj.prefetch,dj.current != nil,(dj.bridge==nil || geo.size.height>=835 || !detail) {BridgeShelf(dj:dj,pool:dj.pool)}
+            if !dj.manual,!dj.anchoring,dj.prefetch,dj.current != nil,(dj.bridge==nil || geo.size.height>=835 || !detail) {BridgeShelf(dj:dj,pool:dj.pool)}
             if !dj.issue.isEmpty {
                 HStack{Text(dj.issue).lineLimit(2);Spacer();Button("Dismiss"){dj.issue=""}}.foregroundStyle(.orange)
             }
@@ -131,12 +131,12 @@ struct WindowContent: View {
                     .buttonStyle(Pill(fill:.lime,ink:.stage)).keyboardShortcut(.space,modifiers:[]).disabled(dj.current==nil || dj.working || dj.previewing)
                 Button(dj.previewing ? "Stop":"Rehearse"){dj.rehearse()}
                     .buttonStyle(Pill(fill:dj.previewing ? .orange:.ice,ink:.stage))
-                    .disabled(!dj.previewing && (!dj.ready || dj.working || dj.mixing))
+                    .disabled(!dj.previewing && (!dj.ready || dj.working || (dj.mixing && !dj.pausedMix)))
                     .help("Pause playback, hear the approach, mix and landing, then return to the same position")
                 Button("Mix now"){dj.mix()}.buttonStyle(Pill())
                     .disabled(!dj.ready || dj.blocked || !dj.playing)
                     .help("During playback, mix on the next bar or prepare a new bridge a few seconds ahead")
-                Button("Go to mix"){dj.jump()}.buttonStyle(Pill()).disabled(!dj.ready || dj.blocked)
+                Button(dj.pausedMix ? "Reset mix":"Go to mix"){dj.unwind();dj.jump()}.buttonStyle(Pill()).disabled(!dj.ready || (dj.blocked && !dj.pausedMix))
                     .help("Move the live deck to four seconds before the transition")
                 Picker("Method",selection:Binding(get:{dj.mode},set:dj.selectMode)){
                     ForEach(TransitionMode.allCases,id:\.self){v in Text(v.label).tag(v).help(v.hint)}

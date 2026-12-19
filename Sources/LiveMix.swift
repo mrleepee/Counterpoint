@@ -60,8 +60,8 @@ struct LiveMix:View {
     @ObservedObject var dj:Studio
     var body:some View {
         HStack(spacing:9) {
-            Button("Align phrases"){dj.alignPhrases()}.disabled(dj.plan?.bars==0)
-                .help("Match phrase starts near OUT and IN. Prefer a vocal break over a strong rhythm.")
+            Button(dj.anchoring ? "Suggest mix":"Align phrases"){if dj.anchoring {dj.chooseLanding()} else {dj.alignPhrases()}}.disabled(dj.plan?.bars==0)
+                .help("Suggest a future handoff and effects for this pair from the bass, vocals and phrase changes.")
             Button(dj.held ? "Schedule":"Scheduled ✓"){dj.toggleSchedule()}
                 .foregroundStyle(dj.held ? Color.white:Color.lime)
                 .help(dj.held ? "Arm the mix at OUT":"Click to hold the incoming deck and cancel the automatic handoff")

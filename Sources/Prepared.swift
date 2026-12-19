@@ -5,6 +5,7 @@ final class Prepared {
     let bridge:BridgeReport?
     let start,entry:Double
     let bars:Int
+    let trim:Double
     let effect:EffectPlan?
     init(_ a:Track,_ m:Match,_ source:Audio,mode:TransitionMode,seed:Int=1,
          startAt:Double?=nil,enterAt:Double?=nil,loaded:Audio?=nil,settings:PairCues=PairCues())throws {
@@ -20,6 +21,7 @@ final class Prepared {
         bars=plan.bars
         start=plan.out
         entry=plan.entry
+        trim=localTrim(source.clip(a),clip,plan.out,plan.full)
         if mode.canCompose(a,b) {
             effect=nil
             let leave=plan.out
@@ -52,6 +54,8 @@ final class Prepared {
             }
             withExtendedLifetime(source) {}
         }
+        setLocalTrim(ptr,trim)
+        withExtendedLifetime((source,dest)) {}
     }
     deinit {freeIntro(ptr)}
 }

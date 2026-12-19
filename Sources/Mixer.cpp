@@ -1,11 +1,15 @@
 #include "PhraseClock.hpp"
 #include "ManualDesk.hpp"
+#include "Elastic.hpp"
 #include "DeckFaders.hpp"
 #include <algorithm>
 #include <cmath>
 #include <mutex>
 using namespace std;
 namespace {
+// One transport for the audio device. Each export gets its own instance
+// and shares only immutable clip samples and the prepared transition.
+struct Transport {
 mutex gate;
 CPClip a={},b={};
 Intro *intro=nullptr;
@@ -14,7 +18,19 @@ double cursor=0;
 DeckFader faders[2];
 ManualDesk desk;
 int side=0;
-constexpr int switchFrames=288;
+bool keyLock=false,autoGain=false;
+int recovery=-1;
+double trim=1;
+TempoReturn returning;
+Elastic heads[2],blendHead;
+double liveRate(){return returning.active()?returning.rate():desk.rate(a,faders[side]);}
+double nextTrim(){return autoGain && intro ? clamp(trim*intro->trim,.50,2.):1;}
+void startReturn(TempoReturn& motion,double speed){
+    motion.begin(speed,b.bpm,recovery);
+}
+void resetHeads(){for(auto& head:heads)head.reset();blendHead.reset();}
+
+static constexpr int switchFrames=288;
 int switchLeft=0;
 Stereo switchTail[switchFrames]{};
 bool held=false,playing=false,swapped=false;
@@ -22,6 +38,9 @@ Stereo bassA={},bassB={};
 struct Audition {
  double frame=-1;int lead=0,tail=0;
  bool comparing=false;
+ Elastic song,transition;
+ TempoReturn motion;
+ bool tailStarted=false;
  Stereo lowA={},lowB={};
 } preview;
 double duration(){return a.hz?a.frames/a.hz:0;}
@@ -41,11 +60,11 @@ float limit(float x){
  float m=abs(x);
  return m<.83f?x:copysignf(.83f+.16f*tanhf((m-.83f)/.16f),x);
 }
-float split(float x,float &low,float cut){
+static float split(float x,float &low,float cut){
  low+=.01945f*(x-low);
  return x-low*cut;
 }
-Stereo cross(Stereo x,Stereo y,float gain,const Intro& data,int cursor,Stereo& leftLow,Stereo& rightLow){
+static Stereo cross(Stereo x,Stereo y,float gain,const Intro& data,int cursor,Stereo& leftLow,Stereo& rightLow){
   float t=float(cursor)/data.pcm.size();
   float f=cosf(t*float(M_PI_2)),g=sinf(t*float(M_PI_2))*gain;
   float trade=clamp((t-.39f)*4.55f,0.f,1.f);
@@ -55,33 +74,41 @@ Stereo cross(Stereo x,Stereo y,float gain,const Intro& data,int cursor,Stereo& l
   return x;
 }
 Stereo overlap(Stereo x,double phase,bool aligned,Stereo& lowA,Stereo& lowB){
- const float live=faders[side].gain,idle=faders[1-side].gain;
+ const float live=faders[side].gain*trim,idle=faders[1-side].gain*nextTrim();
+ auto& head=preview.frame>=0 ? preview.transition:blendHead;
+ const double speed=preview.frame>=0 ? desk.rate(a,faders[side]):liveRate();
+ auto read=[&](double index){
+    index=clamp(index,0.,double(intro->pcm.size()-1));
+    return intro->printed || (aligned && !intro->styled.empty()) ?
+        fadePrint(*intro,index,live,idle):interpolated(intro->pcm,index);
+ };
+ auto stretched=head.process(phase,speed,keyLock,read);
  if(intro->printed || (aligned && !intro->styled.empty())){
     float wet=aligned?1.f:ramp(phase/clockHz,0.f,240./a.bpm);
-    return x*(1-wet)+fadePrint(*intro,phase,live,idle)*wet;
+    return x*(1-wet)+stretched*wet;
  }
- return cross(x,interpolated(intro->pcm,phase),b.gain*idle,*intro,int(phase),lowA,lowB);
+ return cross(x,stretched,b.gain*idle,*intro,int(phase),lowA,lowB);
 }
 
 Stereo byHand(){
     Stereo x{},y{};
     if(playing){
-        x=sample(a,pos)*(a.gain*faders[side].gain);
-        pos+=desk.rate(a,faders[side])/clockHz;
+        x=heads[side].track(a,pos,liveRate(),keyLock)*(a.gain*faders[side].gain*trim);
+        pos+=(returning.active()?returning.step():liveRate())/clockHz;
         if(pos>=duration())playing=false;
     }
     if(desk.running){
-        y=sample(b,desk.second)*(b.gain*faders[1-side].gain);
+        y=heads[1-side].track(b,desk.second,desk.rate(b,faders[1-side]),keyLock)*(b.gain*faders[1-side].gain*nextTrim());
         desk.advance(b,desk.rate(b,faders[1-side]));
     }
     auto v=desk.blend(x,y,side);
     return {limit(v.l),limit(v.r)};
 }
 Stereo frame(){
- const double speed=desk.rate(a,faders[side]);
+ const double speed=liveRate();
  desk.advancePending();
  if(desk.follow && intro)desk.advance(b,desk.rate(b,faders[1-side]));
- Stereo x=sample(a,pos)*(a.gain*faders[side].gain);
+ Stereo x=heads[side].track(a,pos,liveRate(),keyLock)*(a.gain*faders[side].gain*trim);
  if(switchLeft>0){
     int i=switchFrames-switchLeft--;
     float w=ramp(i,0,switchFrames-1);
@@ -89,11 +116,19 @@ Stereo frame(){
  }
  const bool mix=intro && !held && pos>=start-.5*speed/clockHz;
  pos+=speed/clockHz;
+ if(returning.active())returning.step();
  if(mix){
   x=overlap(x,cursor,abs(start-intro->start)<.0001,bassA,bassB);
   cursor+=speed;
   if(cursor>=intro->pcm.size()){
    if(!intro->sync)desk.tempo=0;
+   trim=nextTrim();
+   returning={};
+   if(intro->sync && !desk.tempo && recovery>=0){
+       startReturn(returning,speed*a.bpm/b.bpm);
+       faders[1-side].speed=faders[1-side].rate=1;
+   }
+   resetHeads();
    desk.park(a,pos,true);desk.manualSwap=false;
    pos=intro->end+(cursor-intro->pcm.size())/clockHz;
    a=b;b={};intro=nullptr;cursor=0;swapped=true;side=1-side;
@@ -112,11 +147,21 @@ Stereo previewFrame(){
  const double i=preview.frame-preview.lead,n=intro->pcm.size();
  const double t=planned+i/clockHz;
  Stereo x{};
- if(i<0)x=sample(a,t)*(a.gain*faders[side].gain);
- else if(i>=n)x=sample(b,intro->end+(i-n)/clockHz)*(b.gain*faders[1-side].gain);
- else x=overlap(sample(a,t)*(a.gain*faders[side].gain),i,true,preview.lowA,preview.lowB);
+ double rate=desk.rate(a,faders[side]);
+ if(i>=n){
+    if(!preview.tailStarted){
+        preview.tailStarted=true;
+        preview.song.reset();
+        if(intro->sync && !desk.tempo)startReturn(preview.motion,rate*a.bpm/b.bpm);
+    }
+    rate=preview.motion.active()?preview.motion.step():(intro->sync && !desk.tempo && recovery>=0 ? 1:desk.rate(b,faders[1-side]));
+    x=preview.song.track(b,intro->end+(i-n)/clockHz,rate,keyLock)*(b.gain*faders[1-side].gain*nextTrim());
+ }else{
+    x=preview.song.track(a,t,rate,keyLock)*(a.gain*faders[side].gain*trim);
+    if(i>=0)x=overlap(x,i,true,preview.lowA,preview.lowB);
+ }
  float fade=clamp(min(preview.frame/960.,(n+preview.tail-i)/4800.),0.,1.);
- preview.frame+=i<n?desk.rate(a,faders[side]):desk.rate(b,faders[1-side]);
+ preview.frame+=rate;
  if(preview.frame>=preview.lead+n+preview.tail)preview.frame=-1;
  return {limit(x.l*fade),limit(x.r*fade)};
 }
@@ -131,6 +176,28 @@ int audition(bool context){
  }
  return 1;
 }
+void setAssist(int key,int gain,int bars){
+ lock_guard<mutex> l(gate);
+ keyLock=key;autoGain=gain;recovery=bars;
+ if(!autoGain)trim=1;
+}
+CPDrive driveState(){
+ lock_guard<mutex> l(gate);
+ return {liveRate(),max(0.,returning.span-returning.elapsed),nextTrim(),returning.active()};
+}
+int resetOverlap(){
+ lock_guard<mutex> l(gate);
+ if(playing || !intro || !cursor || swapped || preview.frame>=0 || desk.active)return 0;
+ pos=max(0.,start-4);planned=start;held=false;resetHeads();schedule(false);return 1;
+}
+int returnTempo(int bars){
+ lock_guard<mutex> l(gate);
+ if(!a.bpm || swapped || cursor || preview.frame>=0 || desk.active)return 0;
+ double speed=liveRate();
+ desk.tempo=0;desk.follow=false;desk.parkedID=nullptr;
+ faders[side].speed=faders[side].rate=1;
+ returning.begin(speed,a.bpm,bars);
+ return 1;
 }
 CPDesk deskState(){
  lock_guard<mutex> l(gate);
@@ -141,7 +208,7 @@ int latchTempo(int on){
  if(cursor || swapped || preview.frame>=0)return 0;
  if(on){
     if(!intro || !intro->sync || !a.bpm || !b.bpm)return 0;
-    desk.tempo=a.bpm*faders[side].speed;
+    desk.tempo=a.bpm*liveRate();returning={};
     if(desk.active && playing && desk.running)desk.align(a,b,pos);
  }else{
     desk.tempo=0;desk.follow=false;desk.parkedID=nullptr;
@@ -161,6 +228,7 @@ int manualMode(int on){
     if(take){
         bool running=desk.running;
         desk.park(a,pos,playing);
+        trim=nextTrim();returning={};resetHeads();
         pos=desk.second;playing=running;
         a=b;b={};intro=nullptr;side=1-side;swapped=true;desk.manualSwap=true;
     }else{
@@ -217,6 +285,7 @@ void setDeckControls(int which,float level,double rate){
  lock_guard<mutex> l(gate);
  auto& f=faders[which?1:0];
  f.target=clamp(level,0.f,1.f);
+ if(which==side && rate!=f.speed)returning={};
  f.speed=clamp(rate,.92,1.08);
  if(!playing && !desk.running && preview.frame<0)f.settle();
 }
@@ -228,6 +297,7 @@ int takeQueuedDeck(){
  switchLeft=playing?switchFrames:0;
  for(int i=0;i<switchLeft;i++)switchTail[i]=sample(a,pos+i*faders[side].rate/clockHz)*(a.gain*faders[side].gain);
  const double entry=desk.follow ? desk.second:intro->cue;
+ trim=nextTrim();returning={};resetHeads();
  desk.park(a,pos,playing);pos=entry;a=b;b={};intro=nullptr;side=1-side;
  planned=-1;held=false;playing=true;start=0;
  return 1;
@@ -236,7 +306,7 @@ void stopPreview(){lock_guard<mutex> l(gate);preview.frame=-1;}
 void loadA(CPClip c){
  lock_guard<mutex> l(gate);
  preview.frame=-1;
- desk={};a=c;b={};pos=start=0;planned=-1;held=false;switchLeft=0;
+ trim=1;returning={};resetHeads();desk={};a=c;b={};pos=start=0;planned=-1;held=false;switchLeft=0;
  for(auto& f:faders)f.settle();
  playing=swapped=false;intro=nullptr;cursor=0;
 }
@@ -296,6 +366,91 @@ void render(float* left,float* right,int frames){
  }
 }
 
+int startComparison(){
+ lock_guard<mutex> l(gate);
+ if(desk.active || !intro || playing || cursor || swapped || planned<0 || intro->review.empty())return 0;
+ preview={};preview.frame=0;preview.lead=intro->reviewLead;preview.comparing=true;
+ return 1;
+}
+
+};
+Transport master;
+}
+void setLocalTrim(void* raw,double gain){((Intro*)raw)->trim=gain;}
+void setAssist(int key,int gain,int bars){return master.setAssist(key,gain,bars);}
+CPDrive driveState(){return master.driveState();}
+int resetOverlap(){return master.resetOverlap();}
+int returnTempo(int bars){return master.returnTempo(bars);}
+CPDesk deskState(){return master.deskState();}
+int latchTempo(int on){return master.latchTempo(on);}
+int manualMode(int on){return master.manualMode(on);}
+void moveFader(double position){return master.moveFader(position);}
+void playManual(int live,int play){return master.playManual(live,play);}
+void scrubDeck(int live,double seconds){return master.scrubDeck(live,seconds);}
+int startPreview(){return master.startPreview();}
+int startRehearsal(){return master.startRehearsal();}
+void selectLiveSide(int value){return master.selectLiveSide(value);}
+void setDeckControls(int which,float level,double rate){return master.setDeckControls(which,level,rate);}
+int takeQueuedDeck(){return master.takeQueuedDeck();}
+void stopPreview(){return master.stopPreview();}
+void loadA(CPClip c){return master.loadA(c);}
+void queueDeck(CPClip c,void* p,double at,int hold){return master.queueDeck(c,p,at,hold);}
+void loadB(CPClip c,void* p){return master.loadB(c,p);}
+int removeB(){return master.removeB();}
+void setPlaying(int v){return master.setPlaying(v);}
+void seekTo(double t){return master.seekTo(t);}
+void setBlendStart(double t){return master.setBlendStart(t);}
+int armMix(int enabled){return master.armMix(enabled);}
+void mixSoon(){return master.mixSoon();}
+CPState readState(){return master.readState();}
+void render(float* left,float* right,int frames){return master.render(left,right,frames);}
+int startComparison(){return master.startComparison();}
+
+CPMixSettings mixSettings(){
+    lock_guard<mutex> l(master.gate);
+    auto& x=master.faders[master.side];
+    auto& y=master.faders[1-master.side];
+    return {master.liveRate(),y.speed,x.target,y.target,master.trim,master.desk.tempo,
+            master.keyLock,master.autoGain,master.recovery};
+}
+
+// Render the selected pair at the current settings without starting or
+// seeking the sound device. A long overlap gets its middle 20 seconds.
+int mixExcerpt(CPClip a,CPClip b,void* raw,double start,CPMixSettings settings,int review,float* dst,int capacity){
+    if(!a.hz || !b.hz || !raw || !dst || capacity<1 || settings.speed<=0)return 0;
+    Transport job;
+    job.loadA(a);
+    job.setAssist(settings.key,settings.gain,settings.bars);
+    job.setDeckControls(0,settings.from,settings.speed);
+    // A held or recovering clock can exceed the manual slider range.
+    job.faders[0].rate=job.faders[0].speed=settings.speed;
+    job.setDeckControls(1,settings.to,settings.next);
+    job.desk.tempo=settings.tempo;
+    job.trim=settings.trim;
+    job.queueDeck(b,raw,start,0);
+    const double speed=job.liveRate(),mix=job.length()/speed;
+    const double lead=min(start/speed,review ? max(0.,(20-mix)/2):32.);
+    const double skip=review ? max(0.,(mix-20)/2):0;
+    job.seekTo(max(0.,start-lead*speed));
+    job.setPlaying(1);
+    const int frames=min(capacity,int(round((review ? 20.:lead+mix+46)*clockHz)));
+    int count=0;
+    for(int k=-int(round(skip*clockHz));k<frames && job.playing;k++){
+        auto v=job.frame();
+        if(k<0)continue;
+        float fade=ramp(k,0,review ? 6000:16000);
+        dst[2*k]=v.l*fade;dst[2*k+1]=v.r*fade;
+        count++;
+    }
+    const int end=min(count,review ? 13200:144000);
+    for(int i=0;i<end;i++){
+        float fade=ramp(i,0,end);
+        dst[2*(count-1-i)]*=fade;
+        dst[2*(count-1-i)+1]*=fade;
+    }
+    return count;
+}
+
 // Offline only. Mutates a fresh intro owned by the export job, never the live decks.
 double flattenBlend(CPClip from,CPClip to,double startAt,void* raw){
  auto& data=*(Intro*)raw;
@@ -303,7 +458,7 @@ double flattenBlend(CPClip from,CPClip to,double startAt,void* raw){
  Stereo low1={},low2={};
  for(int i=0;i<data.pcm.size();i++){
     auto x=sample(from,startAt+i/double(clockHz))*from.gain;
-    data.pcm[i]=cross(x,data.pcm[i],to.gain,data,i,low1,low2);
+    data.pcm[i]=Transport::cross(x,data.pcm[i],to.gain,data,i,low1,low2);
  }
  return data.end;
 }
@@ -329,18 +484,12 @@ void prepareComparison(void *raw,CPClip from,CPClip to,double startAt){
     else if(i>=n)v=sample(to,data.end+(i-n)/double(clockHz))*to.gain;
     else if(data.printed)v=data.pcm[i];
     else if(!data.styled.empty())v=data.styled[i];
-    else v=cross(x,data.pcm[i],to.gain,data,i,l,r);
+    else v=Transport::cross(x,data.pcm[i],to.gain,data,i,l,r);
     data.review[k]=v*(ramp(k,0,6000)*ramp(count-k,0,13200));
     energy+=double(v.l)*v.l+double(v.r)*v.r;
  }
  float gain=clamp(.112*sqrt(2.*count/(energy+1e-10)),.35,2.0);
  for(auto& v:data.review)v=v*gain;
-}
-int startComparison(){
- lock_guard<mutex> l(gate);
- if(desk.active || !intro || playing || cursor || swapped || planned<0 || intro->review.empty())return 0;
- preview={};preview.frame=0;preview.lead=intro->reviewLead;preview.comparing=true;
- return 1;
 }
 int comparisonFrames(void *raw){return ((Intro*)raw)->review.size();}
 void comparisonStereo(void *raw,float *dest) {

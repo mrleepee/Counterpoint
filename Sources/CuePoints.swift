@@ -18,6 +18,9 @@ struct SavedPair:Codable,Identifiable {
     let to:URL
     let method:String
     let points:PairCues
+    var outgoing:DeckSetting?=nil
+    var incoming:DeckSetting?=nil
+    var assist:Assist?=nil
     var id:[URL] {[from,to]}
 }
 
@@ -61,4 +64,18 @@ struct CuePlan {
         let start=beat+ceil((time+5-beat)/t.bar)*t.bar
         return start+Double(bars)*t.bar+0.22<t.duration ? start:nil
     }
+}
+
+struct Assist:Codable,Equatable {
+    var key=true
+    var gain=true
+    var bars=0
+    var duration:String {bars<0 ? "Off":bars==0 ? "Auto":"\(bars) bars"}
+    func apply(){monitorKey(key ? 1:0);setAssist(key ? 1:0,gain ? 1:0,Int32(bars))}
+}
+
+
+struct DeckSetting:Codable,Equatable {
+    var volume=1.0
+    var pitch=0.0
 }

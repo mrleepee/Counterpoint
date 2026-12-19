@@ -24,6 +24,7 @@ extension Studio {
         tick()
     }
     func setLock(_ on:Bool){
+        if !on && assist.bars>=0 && !manual {restoreTempo();return}
         if latchTempo(on ? 1:0)==0 {issue="Keep sync needs two prepared tracks with a reliable beat grid."}
         tick()
     }
@@ -40,7 +41,9 @@ extension Studio {
             }
             scrubDeck(left==liveA ? 1:0,seconds);tick()
         } else if ready {
-            if done {setPoint(false,time:seconds)} else {dragTime=seconds}
+            if done {
+                if anchoring {anchor(false,seconds)} else {setPoint(false,time:seconds)}
+            } else {dragTime=seconds}
         }
     }
     var masterID:AudioDeviceID {
@@ -66,6 +69,7 @@ extension Studio {
             let time=deckTime(left)
             monitorVolume(Float(headphoneLevel))
             let rate=t.bpm>0 ? bpm(t,left)/t.bpm:1
+            monitorKey(assist.key ? 1:0)
             try headphones.start(cueDevice,audio:audio,clip:audio.clip(t),time:time,speed:rate)
             phonePosition=time;auditionSide=left;issue=""
         } catch {
@@ -88,6 +92,6 @@ extension Studio {
         guard let left=auditionSide else{return}
         let at=monitorTime()
         stopCue()
-        if manual {scrub(left,at,true)} else {setPoint(left==liveA,time:at)}
+        if manual {scrub(left,at,true)} else if anchoring {anchor(left==liveA,at)} else {setPoint(left==liveA,time:at)}
     }
 }

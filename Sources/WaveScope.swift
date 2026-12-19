@@ -4,7 +4,7 @@ struct WaveScope:View {
     @ObservedObject var dj:Studio
     @Binding var bars:Int
     let height:CGFloat
-    @State private var paint=true
+
     static let scales=[1,2,4,8,12,16,24,32]
     var body:some View {
         VStack(spacing:3) {
@@ -14,21 +14,25 @@ struct WaveScope:View {
                     Text("Click a waveform to seek  ·  Scheduled mix on hold").foregroundStyle(Color.dim)
                 } else {
                 BarSwitch(dj:dj)
-                Picker("Wave action",selection:$paint){
-                    Text("Set bars").tag(true)
-                    Text("Seek").tag(false)
-                }.labelsHidden().pickerStyle(.segmented).frame(width:145)
-                .help("Set bars selects OUT or IN. Seek jumps on the active deck.")
+                Picker("Wave action",selection:$dj.waveTool){
+                    ForEach(WaveTool.allCases,id:\.self){v in Text(v.rawValue).tag(v)}
+                }.labelsHidden().pickerStyle(.segmented).frame(width:216)
+                .help("Anchors fixes OFF and FULL. Set bars places the starts of the blend. Seek moves playback.")
+                if dj.anchoring {
+                    Picker("Snap",selection:$dj.snapUnit){
+                        ForEach(SnapUnit.allCases,id:\.self){v in Text(v.rawValue).tag(v)}
+                    }.frame(width:121)
+                }
                 }
                 Divider().frame(height:17)
-                HStack(spacing:5){
-                    Text("Voice").foregroundStyle(.pink)
-                    Text("Bass").foregroundStyle(.mint)
-                }.font(.caption.bold()).help("The two lines below each overview show voice above bass. Without stems only estimated low frequencies appear.")
-                if !dj.manual,let fx=dj.output.waiting?.effect {
-                    Text(fx.choice.rawValue).fontWeight(.semibold).foregroundStyle(Color.lime)
-                    Text(fx.target).foregroundStyle(Color.dim)
-                    Text("·  "+(fx.choice == fx.suggestion ? fx.reason:fx.choice.hint)).lineLimit(1).foregroundStyle(Color.dim)
+                if !dj.manual {
+                    if dj.anchoring {
+                        Text(dj.suggestion.isEmpty ? "Click or drag each track to the handoff line":dj.suggestion)
+                            .foregroundStyle(dj.suggestion.isEmpty ? Color.dim:Color.lime).lineLimit(1)
+                            .help(dj.suggestion.isEmpty ? "Pick where the old track is OFF and the new one reaches FULL. Drag either lane or nudge a beat.":dj.suggestion)
+                    }else if let fx=dj.output.waiting?.effect {
+                        Text(fx.choice.rawValue+" · "+fx.target).foregroundStyle(Color.lime).lineLimit(1)
+                    }
                 }
                 Spacer()
                 Button{zoom(1)}label:{Image(systemName:"minus.magnifyingglass")}.disabled(bars>=32).help("Zoom out")
@@ -41,7 +45,12 @@ struct WaveScope:View {
             if let a=dj.current {
                 ForEach([true,false],id:\.self){side in
                     let pos=dj.auditionSide==side ? dj.phonePosition:dj.deckTime(side)
-                    if dj.liveA==side {lane(a,true,dj.output.live,pos,dj.manual ? nil:dj.actualStart)}
+                    if dj.anchoring,let p=dj.plan,let b=dj.next?.track,dj.auditionSide != side {
+                        let first=dj.liveA==side
+                        AnchorLane(dj:dj,track:first ? a:b,first:first,audio:first ? dj.output.live:dj.output.waiting?.audio,
+                                   bars:bars,endpoint:first ? p.clear:p.full,count:p.bars)
+                            .frame(height:height)
+                    } else if dj.liveA==side {lane(a,true,dj.output.live,pos,dj.manual ? nil:dj.actualStart)}
                     else if let b=dj.next?.track {
                         lane(b,false,dj.output.waiting?.audio,pos,dj.manual ? nil:dj.plan?.entry)
                     }
@@ -67,7 +76,7 @@ struct WaveScope:View {
             }
             Text((first ? dj.liveName:dj.idleName)+(cued ? "   CUE":"")).font(.caption.bold()).padding(.horizontal,6).padding(.vertical,2)
                 .foregroundStyle(Color.stage).background(cued ? Color.pink:color,in:RoundedRectangle(cornerRadius:4)).padding(4)
-            if !cued && !dj.manual && (paint || !first) && (dj.plan?.bars ?? 0)>0 {
+            if !cued && !dj.manual && (dj.waveTool == .start || !first) && (dj.plan?.bars ?? 0)>0 {
                 BarBrush(dj:dj,track:t,first:first,from:from,span:span)
                     .id(t.id).allowsHitTesting(dj.ready && !dj.blocked)
             } else {

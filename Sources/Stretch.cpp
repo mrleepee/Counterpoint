@@ -28,7 +28,7 @@ int align(const vector<Stereo>& a,int at,CPClip b,int center,int n){
 void stretchLayers(Intro& out,CPClip b,double ratio,Components stems,vector<Stereo>* rhythm,int layers){
  constexpr int hop=1440,overlap=720;
  const int frames=out.pcm.size(),base=round(out.cue*clockHz);
- int last=0;
+
  for(int at=0;at<frames;at+=hop){
   int center=base+int(round(at*ratio));
   int from=at && abs(ratio-1)>.0001 ? align(out.pcm,at,b,center,min(overlap,frames-at)) : center;
@@ -40,10 +40,23 @@ void stretchLayers(Intro& out,CPClip b,double ratio,Components stems,vector<Ster
    if(rhythm){auto& r=(*rhythm)[at+j]; r=r*(1-w)+((layers&4 ? stems.read(t,0):Stereo{})+(layers&8 ? stems.read(t,1):Stereo{}))*w;}
    old={old.l*(1-w)+v.l*w,old.r*(1-w)+v.r*w};
   }
-  last=from+frames-at;
+
   if(frames-at<=hop+overlap)break;
  }
- out.end=last/double(clockHz);
+ // The final grain may have wandered by up to 10 ms. Rejoin the
+ // exact FULL sample without pulling the pitch of the last beat.
+ out.end=out.cue+frames*ratio/clockHz;
+ int tail=min(frames,overlap);
+ for(int j=0;j<tail;j++){
+    int i=frames-tail+j;
+    double t=out.end-(tail-j)/double(clockHz);
+    float w=.5f-.5f*cosf(float(M_PI)*(j+1)/tail);
+    out.pcm[i]=out.pcm[i]*(1-w)+sample(b,t)*w;
+    if(rhythm){
+       auto& r=(*rhythm)[i];
+       r=r*(1-w)+((layers&4 ? stems.read(t,0):Stereo{})+(layers&8 ? stems.read(t,1):Stereo{}))*w;
+    }
+ }
 }
 void stretch(Intro& out,CPClip b,double ratio){stretchLayers(out,b,ratio,{},nullptr,0);}
 void* prepareIntro(CPClip b,double bpm,int bars,int sync){

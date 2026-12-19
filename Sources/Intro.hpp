@@ -10,6 +10,7 @@ struct Intro {
  double cue,end;
  bool sync;
  bool printed=false;
+ double trim=1;
  double start=0, pickup=0, dry=0;
 };
 inline Stereo sample(CPClip c,double seconds){

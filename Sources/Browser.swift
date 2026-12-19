@@ -22,7 +22,7 @@ struct Browser:View {
                             ForEach(Direction.allCases,id:\.self){d in Text(d.rawValue).tag(d)}
                         }.labelsHidden().pickerStyle(.segmented).frame(width:282)
                             .onChange(of:dj.direction){_,_ in dj.rank();dj.chooseBest()}
-                        Button("Find best"){dj.chooseBest()}.disabled(dj.blocked || dj.choices.isEmpty)
+                        Button("Find best"){dj.chooseBest()}.accessibilityLabel("Find best").help("Compare unplayed tracks and choose a future phrase, landing and mix treatment.").disabled(dj.blocked || dj.choices.isEmpty)
                     }
                 }.frame(height:32)
                 if solco {catalogue} else {matches}

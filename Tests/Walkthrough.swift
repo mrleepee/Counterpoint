@@ -35,6 +35,17 @@ import SwiftUI
         dj.jump()
         window.contentView=host
         try capture("pair")
+        let endpoints=dj.plan!
+        dj.changeOverlap(4)
+        wait{dj.ready}
+        precondition(dj.plan!.bars==4 && abs(dj.plan!.clear-endpoints.clear)<0.00001 && abs(dj.plan!.full-endpoints.full)<0.00001)
+        dj.anchor(false,endpoints.full+b.bar/4,snap:false)
+        wait{dj.ready}
+        precondition(abs(dj.plan!.full-endpoints.full-b.bar/4)<0.00001 && abs(dj.plan!.clear-endpoints.clear)<0.00001)
+        dj.anchor(false,endpoints.full,snap:false)
+        wait{dj.ready}
+        dj.changeOverlap(2);wait{dj.ready}
+        print("PASS anchors survive length changes and independent beat nudges")
         let time=CuePlan.barStart(m.plan.start+0.9*a.bar,a)
         precondition(abs(time-m.plan.start)<0.001)
         dj.drawBars(true,time,6);wait{dj.ready}
@@ -80,6 +91,11 @@ import SwiftUI
         seekTo(start-1);dj.tick();dj.toggleSchedule()
         advance(48000);precondition(!dj.mixing)
         advance(1);precondition(dj.mixing)
+        setPlaying(0);dj.tick()
+        precondition(dj.pausedMix)
+        dj.unwind()
+        precondition(!dj.mixing && abs(dj.state.time-start+4)<0.0001)
+        seekTo(start);setPlaying(1);advance(1)
         advance(Int(printFrames(dj.output.waiting!.ptr))-1)
         precondition(dj.current?.id==b.id && !dj.liveA)
         wait{dj.ready}
@@ -140,6 +156,13 @@ import SwiftUI
         dj.scrub(false,12,true)
         precondition(!dj.lockedTempo && dj.held && abs(dj.state.time-12)<0.001)
         print("PASS private route exclusion, manual handoff and return, silent follow, live scrub")
+        setPlaying(0);dj.tick()
+        dj.history=[]
+        dj.chooseBest()
+        wait{dj.ready}
+        precondition(dj.plan!.out>dj.state.time && !dj.suggestion.isEmpty)
+        try capture("find-best14")
+        print("PASS future suggestion",dj.suggestion)
         dj.output.reset()
         print("PASS bar selection, six bars, alignment, layers, saved four-bar FX stack, cancellation, sample-accurate schedule and handoff")
     }

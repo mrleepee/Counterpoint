@@ -1,10 +1,5 @@
 import Foundation
 
-struct DeckSetting {
-    var volume=1.0
-    var pitch=0.0
-}
-
 // One in-memory undo slot. No second decode or re-analysis when returning
 // to the same transition, even if Auto queue has already loaded a third song.
 struct LastPass {
@@ -24,7 +19,8 @@ extension Studio {
         setDeckControls(left ? 0:1,Float(setting.volume),1+setting.pitch/100)
     }
     func bpm(_ t:Track,_ left:Bool)->Double {
-        lockedTempo ? desk.tempo:t.bpm*(1+(left ? leftDeck:rightDeck).pitch/100)
+        if left==liveA,drive.returning != 0 {return t.bpm*drive.speed}
+        return lockedTempo ? desk.tempo:t.bpm*(1+(left ? leftDeck:rightDeck).pitch/100)
     }
     var synced:Bool {ready && (bridge != nil || next?.sync==true)}
     func rememberPass(actual:Double?=nil) {
@@ -45,7 +41,7 @@ extension Studio {
         output.current(p.a,p.source)
         liveA=p.liveA;selectLiveSide(liveA ? 0:1)
         current=p.a;next=p.m;mode=p.mode;points=p.marks
-        held=false;ready=false;issue=""
+        held=false;ready=false;issue="";suggestion=""
         crate.last=p.a.id;crate.liveOnB = !liveA
         history.remove(p.a.id);history.remove(p.m.id)
         rank()
@@ -91,6 +87,7 @@ extension Studio {
     func rehearse() {
         tick()
         if previewing {stopPreview();tick();return}
+        unwind()
         guard !manual,ready,!mixing,!working else{return}
         do {try output.start()} catch {issue=error.localizedDescription;return}
         if playing {setPlaying(0)}

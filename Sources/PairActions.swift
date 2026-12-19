@@ -26,15 +26,17 @@ extension Studio {
         result.out=item.start;result.entry=item.entry
         return result
     }
+    var outgoing:DeckSetting {liveA ? leftDeck:rightDeck}
+    var incoming:DeckSetting {liveA ? rightDeck:leftDeck}
     var savedHere:Bool {
         guard let a=current,let b=next,let item=output.waiting else{return false}
         return saved.contains{$0.from==a.id && $0.to==b.id && $0.method==mode.rawValue &&
-            $0.points==savedSettings(item)}
+            $0.points==savedSettings(item) && ($0.outgoing ?? outgoing)==outgoing && ($0.incoming ?? incoming)==incoming && ($0.assist ?? assist)==assist}
     }
     func savePair(){
         guard ready,let a=current,let b=next,let item=output.waiting else{return}
         let pair=SavedPair(from:a.id,to:b.id,method:mode.rawValue,
-                           points:savedSettings(item))
+                           points:savedSettings(item),outgoing:outgoing,incoming:incoming,assist:assist)
         var list=saved.filter{$0.id != pair.id}
         list.insert(pair,at:0)
         crate.pairs=list
@@ -43,6 +45,9 @@ extension Studio {
     func recall(_ pair:SavedPair) {
         guard !blocked,!playing,let track=crate.tracks.first(where:{$0.id==pair.from}) else{return}
         mode=TransitionMode(rawValue:pair.method) ?? .auto
+        if let settings=pair.assist {assist=settings}
+        if let setting=pair.outgoing {adjust(liveA,setting)}
+        if let setting=pair.incoming {adjust(!liveA,setting)}
         load(track,restore:pair.to,using:pair.points)
     }
     func setPoint(_ isA:Bool,time:Double) {

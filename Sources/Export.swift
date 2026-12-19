@@ -20,32 +20,24 @@ extension Studio {
             return marks.joined(separator:"\n")
         }
     }
-    func exportReview(){
-        guard let a=current,let m=next,let source=output.live,let item=output.waiting else{return}
-        var cues=points
-        cues.out=item.start
-        cues.entry=item.entry
-        let selected=mode
-        cues.effect=item.effect?.choice
-        cues.blendBars=item.bars
-        destination(a.title+" to "+m.track.title+" - "+(item.bridge?.name ?? item.effect?.choice.rawValue ?? "Mix"),format:.aac,reserved:[a.id,m.id]){url,progress in
-            progress("Saving comparison")
-            let copy=try Prepared(a,m,source,mode:selected,loaded:item.audio,settings:cues)
-            prepareComparison(copy.ptr,source.clip(a),copy.audio.clip(m.track),copy.start)
-            withExtendedLifetime(source) {}
-            var pcm=[Float](repeating:0,count:2*Int(comparisonFrames(copy.ptr)))
-            comparisonStereo(copy.ptr,&pcm)
-            let writer=try WaveWriter(url,format:.aac)
-            try writer.append(pcm)
-            try writer.close()
-            return ""
-        }
-    }
-    func exportPair(_ format:MixFormat){
+    func exportReview(){exportPair(.aac,review:true)}
+    func exportPair(_ format:MixFormat,review:Bool=false){
         guard let a=current,let b=next?.track,let source=output.live,let item=output.waiting else{return}
-        destination(item.bridge==nil ? "Counterpoint Blend":"Counterpoint Bridge",format:format,reserved:[a.id,b.id]){url,progress in
-            progress("Saving transition")
-            try Bounce.excerpt(a,b,source,item,to:url,format:format)
+        let settings=mixSettings()
+        let title=review ? a.title+" to "+b.title+" - "+(item.bridge?.name ?? item.effect?.choice.rawValue ?? "Mix"):
+            (item.bridge==nil ? "Counterpoint Blend":"Counterpoint Bridge")
+        destination(title,format:format,reserved:[a.id,b.id]){url,progress in
+            progress("Rendering the handoff")
+            let capacity=review ? 20*48000:80*48000+Int(printFrames(item.ptr))*2
+            var buffer=[Float](repeating:0,count:2*capacity)
+            let count=withExtendedLifetime((source,item)){
+                mixExcerpt(source.clip(a),item.audio.clip(b),item.ptr,item.start,settings,review ? 1:0,&buffer,Int32(capacity))
+            }
+            guard count>0 else{throw BounceFailure.invalid}
+            buffer.removeLast(2*(capacity-Int(count)))
+            let writer=try WaveWriter(url,format:format)
+            try writer.append(buffer)
+            try writer.close()
             return ""
         }
     }
