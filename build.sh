@@ -9,6 +9,11 @@ done
 compile() {
  swiftc -swift-version 5 -module-cache-path "$PWD/build/modules" ${SWIFT_OPT:--O} -import-objc-header Sources/Bridge.h "$@" build/*.o -lc++ -framework Accelerate
 }
+if [[ ${1:-} == examples ]]; then
+ compile Sources/{Decode,Track,Rank,Solco,Phrase,Arrangement,Plan,StemCache,StemScan,BridgePlan,CuePoints,Effects,Crate,Prepared,MixFormat,Bounce}.swift Tests/Examples.swift -o build/examples
+ build/examples "$2"
+ exit
+fi
 if [[ ${1:-} == structure ]]; then
  compile Sources/{Decode,Track,Rank,Solco,Phrase,Arrangement,Plan,StemCache,StemScan,BridgePlan,CuePoints,Effects,Crate}.swift Tests/Structure.swift -o build/structure
  build/structure

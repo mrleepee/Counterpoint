@@ -206,7 +206,7 @@ import UniformTypeIdentifiers
         guard let a=current, let source=output.live,!blocked,m.id != a.id else{return}
         let style=mode
         var requested=edits ?? (next?.id==m.id ? points:PairCues())
-        if playing && m.sync && requested.out==nil && m.plan.start<state.time+2,
+        if hold != true && playing && m.sync && requested.out==nil && m.plan.start<state.time+2,
            let upcoming=QuickMix.plan(a,m.track,after:state.time+2) {
             requested.out=upcoming.start
         }
@@ -239,10 +239,9 @@ import UniformTypeIdentifiers
                 DispatchQueue.main.async {
                     guard self.token==request else{return}
                     self.tick()
-                    if live && self.playing && self.state.time>=item.start-0.08 {
-                        self.cue(m,using:PairCues(entry:marks.entry))
-                        self.issue="Rendering ran late. Using the normal exit instead."
-                        return
+                    if !self.held && self.playing && self.state.time>=item.start-0.08 {
+                        self.held=true
+                        self.issue="OUT is too close or has passed. The mix is on hold. Set a new OUT and schedule it."
                     }
                     self.install(item,m,style,marks)
                     if compare {self.playComparison()}
@@ -255,6 +254,7 @@ import UniformTypeIdentifiers
         }
     }
     private func install(_ item:Prepared,_ match:Match,_ style:TransitionMode,_ marks:PairCues) {
+        if playing && !held && state.time>item.start {held=true;issue="OUT has passed. Choose another bar and schedule it."}
         output.queue(match,item,hold:held)
         crate.returnHeld=held
         bridge=item.bridge
@@ -300,6 +300,7 @@ import UniformTypeIdentifiers
     }
     func tick(){
         let s = readState()
+        if s.queued != 0 && s.onHold != 0 && !held {held=true;crate.returnHeld=true;issue="OUT has passed. Set a new OUT and schedule the mix."}
         if s.swapped != 0,let m=next {
             let previous=current, sound=output.live
             let span=output.waiting?.bars
@@ -313,7 +314,7 @@ import UniformTypeIdentifiers
                 mode = .auto
                 var marks=PairCues()
                 if back.sync {
-                    let n=span.flatMap{[2,4,8,16].contains($0) ? $0:nil} ?? 2
+                    let n=span.flatMap{[2,4,6,8,16].contains($0) ? $0:nil} ?? 2
                     marks.blendBars=n
                     if stopped>0 && stopped+Double(n)*previous.bar/0.7+0.1<previous.duration {
                         marks.entry=CuePlan.snap(stopped,previous,limit:previous.duration,locked:true)

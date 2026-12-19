@@ -16,7 +16,7 @@ struct WindowContent: View {
                 Deck(dj:dj,sideA:false,bars:detail ? zoom:0)
             }
             if detail,dj.current != nil {
-                let budget=geo.size.height-(dj.prefetch ? 628:570)-(dj.issue.isEmpty ? 0:32)
+                let budget=geo.size.height-(dj.prefetch ? 669:611)-(dj.issue.isEmpty ? 0:32)
                 let laneHeight=min(220,max(65,budget/2))
                 WaveScope(dj:dj,bars:$zoom,height:dj.bridge==nil ? laneHeight:max(57,laneHeight-60))
                 if let report=dj.bridge,let a=dj.current,let m=dj.next {
@@ -25,6 +25,7 @@ struct WindowContent: View {
                     HStack {ProgressView().controlSize(.small);Text("Preparing bridge…").foregroundStyle(Color.dim)}.frame(height:28)
                 }
             }
+            if dj.next != nil {LiveMix(dj:dj)}
             transport
             if !detail {BarSwitch(dj:dj)}
             if dj.prefetch,dj.current != nil,(dj.bridge==nil || geo.size.height>=835 || !detail) {BridgeShelf(dj:dj,pool:dj.pool)}
@@ -88,7 +89,7 @@ struct WindowContent: View {
                 }
             }
             Menu {
-                if dj.output.waiting?.effect != nil {
+                if dj.output.waiting != nil {
                     Button("Export 20 s comparison…"){dj.exportReview()}
                 }
                 Menu("Export transition excerpt"){
@@ -124,7 +125,7 @@ struct WindowContent: View {
                     .buttonStyle(Pill(fill:dj.previewing ? .orange:.ice,ink:.stage))
                     .disabled(!dj.previewing && (!dj.ready || dj.playing || dj.mixing))
                     .help("While paused, listen to the transition without changing decks or losing your place")
-                Button(dj.bridge != nil ? "Bridge now":"Mix to "+dj.idleName){dj.mix()}.buttonStyle(Pill())
+                Button("Mix now"){dj.mix()}.buttonStyle(Pill())
                     .disabled(!dj.ready || dj.blocked || !dj.playing)
                     .help("During playback, mix on the next bar or prepare a new bridge a few seconds ahead")
                 Button("Go to mix"){dj.jump()}.buttonStyle(Pill()).disabled(!dj.ready || dj.blocked)
@@ -138,7 +139,7 @@ struct WindowContent: View {
                 PairMenu(dj:dj)
                 if let m=dj.next {
                     VStack(alignment:.leading,spacing:3){
-                        Text(dj.previewing ? "Previewing mix" : dj.mixing ? "Transition   \(Int(dj.state.progress*100))%" : (dj.held && dj.ready ? "Return ready" : dj.ready ? (dj.bridge.map{$0.name+" · "+String($0.bars)+" bars"} ?? dj.activeBlend?.label ?? m.plan.label)+"   ·   Mix in "+clock(dj.state.wait) : "Preparing transition…")).fontWeight(.semibold)
+                        Text(dj.previewing ? "Previewing mix" : dj.mixing ? "Transition   \(Int(dj.state.progress*100))%" : (dj.held && dj.ready ? "On hold" : dj.ready ? (dj.bridge.map{$0.name+" · "+String($0.bars)+" bars"} ?? dj.activeBlend?.label ?? m.plan.label)+"   ·   Mix in "+clock(dj.state.wait) : "Preparing transition…")).fontWeight(.semibold)
                         Text(dj.bridge == nil ? (dj.mode != .auto && dj.mode != .blend ? "Bridge unavailable · "+m.plan.label:m.explanation) : (dj.bridge?.routing ?? dj.mode.hint)).font(.caption).foregroundStyle(Color.dim)
                     }.lineLimit(1).frame(minWidth:110,maxWidth:260,alignment:.leading)
                     if dj.mixing { ProgressView(value:dj.state.progress).tint(.ice).frame(maxWidth:100) }
@@ -157,6 +158,8 @@ struct WindowContent: View {
         }
     }
 }
+
+#if !SCREENSHOTS
 @main struct CounterpointApp: App {
     @StateObject private var dj=Studio()
     var body:some Scene {
@@ -168,3 +171,5 @@ struct WindowContent: View {
             }
     }
 }
+
+#endif

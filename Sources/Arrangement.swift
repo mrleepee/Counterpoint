@@ -128,3 +128,35 @@ struct Arrangement {
 extension Track {
     var sections:[Section] {Arrangement(self).sections}
 }
+
+// Match two phrase starts. Prefer a bass withdrawal on the live record
+// and a rhythm section with no competing singer on the queued record.
+struct PhraseMatch {
+    let out,entry:Double
+    init?(_ a:Track,_ b:Track,_ x:Arrangement,_ y:Arrangement,
+          bars:Int,after:Double,near:Double,preferred:Double,composed:Bool) {
+        let span=Double(bars)
+        guard bars>0 else{return nil}
+        var exitScore = -Double.infinity,arrivalScore = -Double.infinity
+        var left:Double?,right:Double?
+        for t in x.boundaries where t>=after && t+span*a.bar+0.22<a.duration {
+            let sound=a.stems
+            let voice=sound.map{$0.level($0.vocals,t,t+min(2,span)*a.bar)} ?? 0
+            let bass=sound.map{$0.level($0.bass,t,t+2*a.bar)/x.bassScale} ?? 0
+            let previous=sound.map{$0.level($0.bass,t-2*a.bar,t)/x.bassScale} ?? 0
+            let score=min(1,voice*5)*0.55+min(1,previous-bass)*0.8-abs(near-t)/a.bar*0.115
+            if score>exitScore {exitScore=score;left=t}
+        }
+        for t in y.boundaries where t+span*b.bar/(composed ? 1:0.7)+0.12<b.duration {
+            let stop=t+span*b.bar
+            let sound=b.stems
+            let voice=sound.map{$0.level($0.vocals,t,stop)} ?? 0
+            let drums=sound.map{$0.level($0.drums,t,stop)} ?? 0
+            let low=sound.map{$0.level($0.bass,t,t+2*b.bar)/y.bassScale} ?? 0
+            let score=min(1,low)*1.3+min(1,drums*2)-min(1,voice*6)*1.5-min(1.05,abs(preferred-t)/b.bar*0.015)
+            if score>arrivalScore {arrivalScore=score;right=t}
+        }
+        guard let left,let right else{return nil}
+        out=left;entry=right
+    }
+}

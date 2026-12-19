@@ -35,7 +35,7 @@ import SwiftUI
             precondition(saved==dj.crate.pads)
             print("Smart cues OK",out.start,entry.start)
         }
-        for bars in [4,8,2] {
+        for bars in [4,6,8,2] {
             dj.changeOverlap(bars)
             waitFor{dj.ready}
             precondition(dj.output.waiting?.bars==bars)
@@ -64,6 +64,6 @@ import SwiftUI
         dj.dropTrack(b.id,onA:true);waitFor{dj.ready}
         precondition(dj.next?.id==b.id && !dj.held)
         dj.output.reset()
-        print("PASS A → B → A, held exit, both locks, both idle drops, 2/4/8 bars")
+        print("PASS A → B → A, held exit, both locks, both idle drops, 2/4/6/8 bars")
     }
 }

@@ -8,7 +8,8 @@ struct PairCues:Codable,Equatable {
     var effect:MixStyle?
     var intensity:Double?
     var source:EffectSource?
-    var changed:Bool {source != nil || effect != nil || intensity != nil || out != nil || entry != nil || bridgeBars != nil || blendBars != nil}
+    var layers:StemLayers?
+    var changed:Bool {layers != nil || source != nil || effect != nil || intensity != nil || out != nil || entry != nil || bridgeBars != nil || blendBars != nil}
 }
 
 struct SavedPair:Codable,Identifiable {
@@ -28,9 +29,9 @@ struct CuePlan {
         let b=m.track
         composed=mode.canCompose(a,b)
         let request=custom.blendBars ?? m.plan.count
-        let valid=[2,4,8,16].contains(request) && m.sync && Double(request)*a.bar+0.3<a.duration && Double(request)*b.bar/0.7+0.1<b.duration
+        let valid=[2,4,6,8,16].contains(request) && m.sync && Double(request)*a.bar+0.3<a.duration && Double(request)*b.bar/0.7+0.1<b.duration
         let wanted=custom.bridgeBars ?? custom.blendBars ?? 2
-        let bridgeLength=[2,4,8,16].contains(wanted) && Double(wanted)*a.bar+0.3<a.duration && Double(wanted)*b.bar+0.1<b.duration ? wanted:2
+        let bridgeLength=[2,4,6,8,16].contains(wanted) && Double(wanted)*a.bar+0.3<a.duration && Double(wanted)*b.bar+0.1<b.duration ? wanted:2
         bars=composed ? bridgeLength:(valid ? request:m.plan.count)
         let lead=bars>0 ? Double(bars)*a.bar:3
         let tail=bars>0 ? Double(bars)*b.bar:3
@@ -40,6 +41,11 @@ struct CuePlan {
         entry=min(inLimit,max(0,custom.entry ?? (composed && !m.sync ? b.pickup:m.plan.entry)))
         clear=out+lead
         full=entry+tail
+    }
+
+    static func barStart(_ time:Double,_ track:Track)->Double {
+        let n=floor((time-track.downbeat)/track.bar+0.000001)
+        return max(0,track.downbeat+n*track.bar)
     }
 
     static func snap(_ time:Double,_ t:Track,limit:Double,locked:Bool)->Double {

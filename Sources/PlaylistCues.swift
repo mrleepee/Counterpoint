@@ -41,7 +41,7 @@ struct PlaylistCues: Decodable {
                   TransitionMode(rawValue:link.method) != nil,
                   let out=p.out, out>=0, out<tracks[link.a].duration,
                   let entry=p.entry,entry>=0,entry<tracks[link.b].duration,
-                  [2,3,4,8,16].contains(p.bridgeBars ?? 2),[2,4,8,16].contains(p.blendBars ?? 8) else{continue}
+                  [2,3,4,6,8,16].contains(p.bridgeBars ?? 2),[2,4,6,8,16].contains(p.blendBars ?? 8) else{continue}
             let pair=SavedPair(from:files[link.a],to:files[link.b],method:link.method,points:p)
             if used.insert(pair.id).inserted {added.append(pair)}
         }

@@ -25,7 +25,8 @@ final class Prepared {
             let leave=plan.out
             let entry=plan.entry
             let x=StemCache.parts(a,seconds:a.duration),y=StemCache.parts(b,seconds:b.duration)
-            let recipe=CPRecipe(start:leave,entry:entry,rootA:a.tone,rootB:b.tone,mode:mode.force,seed:Int32(seed),edgeBars:Int32(plan.bars))
+            let route=StemLayers.resolve(mode,marks,a,b,plan)
+            let recipe=CPRecipe(start:leave,entry:entry,rootA:a.tone,rootB:b.tone,mode:route.style,seed:Int32(seed),edgeBars:Int32(plan.bars),layers:route.mask)
             var choice:Int32=0
             var wave=[Float](repeating:0,count:1280)
             let result=StemCache.withParts(x){xx in StemCache.withParts(y){yy in
@@ -34,7 +35,7 @@ final class Prepared {
             guard let result else {throw CocoaError(.coderInvalidValue)}
             ptr=result
             bridge=BridgeReport(start:leave,entry:entry,seconds:Double(printFrames(result))/48000,
-                                bars:plan.bars,chosen:Int(choice),overview:wave,separated:(x==nil ? 0:1)+(y==nil ? 0:1))
+                                bars:plan.bars,chosen:Int(choice),overview:wave,separated:(x==nil ? 0:1)+(y==nil ? 0:1),layers:choice==1 && route.loop ? StemLayers(voice:false,hats:route.hats,drums:route.drums,bass:route.bass):route)
         } else {
             bridge=nil
             clip.anchor=entry

@@ -1,6 +1,16 @@
-# Counterpoint 0.9.0 for Mac
+# Counterpoint 0.10.0 for Mac
 
 Two scrolling decks, stem effects, automatic mashups and interactive phrase maps. Requires Apple Silicon and macOS 14 or later. The app is ad hoc signed for development and has no Apple notarisation.
+
+## Set up a live transition
+
+1. Click **Scheduled ✓** to hold the incoming deck while you edit. Choose the length and click **Auto stems** after separating both tracks.
+2. **Align phrases** moves both cues to compatible phrase starts near your selection. Listen for a bass break on the outgoing track and a strong rhythm on the incoming one.
+3. For manual adjustments, use **Set bars** on the large waveforms. Click anywhere inside a bar to place OUT on the live deck or IN on the waiting deck at its first beat. Drag to select a span, rounded up to 2, 4, 6 or 8 bars. Use **Seek** to move playback.
+4. Keep **Voice** for natural singing, **Loop** for a repeated fragment and **Hats** for high percussion. Choose incoming **Drums**, **Bass** or both. The full incoming track returns by FULL. Change the settings before the overlap begins.
+5. **Preview** while paused, then arm with **Schedule**. **Scheduled ✓** means playback will trigger the transition at OUT. Click it again to cancel. If OUT has passed, choose a later bar.
+
+With the original House Party crate and prepared stems, run `bash Tests/walkthrough.sh` after building to exercise scheduling and capture five offscreen screenshots. Run `swift Tools/GuidePDF.swift` to annotate them in build/Counterpoint-010-Mixing-Guide.pdf. Run `./build.sh examples /path/to/empty-directory` to render the comparison set.
 
 ## Read the arrangement
 
@@ -12,14 +22,14 @@ The pink line shows vocal activity and the mint line shows bass. Without stems, 
 
 A stays on the left and B on the right. The top scrolling waveform belongs to A and the bottom one to B. Drop a title or Finder file onto either deck when stopped, or onto the idle deck while playing. Both decks lock during the transition. The coloured deck badge and Playing indicator tell you which is live.
 
-**Mix bars** changes the overlap for synced two-track mixes. Choose 2, 4 or 8. The magnifiers control only the visible waveform. For 16 bars or bridge settings use **Edit mix**.
+**Mix bars** changes the overlap for synced two-track mixes. Choose 2, 4, 6 or 8. The magnifiers control only the visible waveform. For 16 bars or bridge settings use **Edit mix**.
 
-**Mix to B** and **Mix to A** start a handoff during playback. The outgoing deck stays loaded and waits for a manual return. Its new IN cue is near the point it left when there is room, otherwise Counterpoint finds a usable entry. Click its waveform or a hot cue to choose another entry. Drop a new record there to replace it. Enable **Auto queue** to let Counterpoint choose another record after a handoff.
+**Mix now** starts a handoff during playback. The outgoing deck stays loaded and waits for a manual return. Its new IN cue is near the point it left when there is room, otherwise Counterpoint finds a usable entry. Click its waveform or a hot cue to choose another entry. Drop a new record there to replace it. Enable **Auto queue** to let Counterpoint choose another record after a handoff.
 
 ## Hear a two-record transition
 
 1. Load A and cue B. Choose **Auto** for an automatic suggestion or **Blend** to start with a clean bass exchange. Use **Pairs → Use two-bar mix** if a saved pair has a longer overlap. Choose **Go to mix** to move close to the break.
-2. The two small waveforms are full-track overviews. The outlined windows correspond to the two larger scrolling waveforms. The white centre lines mark A’s playhead and B’s cue until B begins playing. At 12 bars, each side spans six bars at that record’s tempo. Use the magnifiers or bar menu for 1, 2, 4, 8, 12, 16, 24 or 32 bars. **Reset** returns to 12. Counterpoint remembers the zoom. Click the active deck to seek, Option-click to set OUT or click the idle deck to set IN. Orange shading marks the handoff. **Hide waves** expands the library.
+2. The two small waveforms are full-track overviews. The outlined windows correspond to the two larger scrolling waveforms. The white centre lines mark A’s playhead and B’s cue until B begins playing. At 12 bars, each side spans six bars at that record’s tempo. Use the magnifiers or bar menu for 1, 2, 4, 8, 12, 16, 24 or 32 bars. **Reset** returns to 12. Counterpoint remembers the zoom. Use **Seek** to move playback or **Set bars** to place OUT and IN. Orange shading marks the handoff. **Hide waves** expands the library.
 3. Pause and choose **Edit mix**. Select the style and move the intensity slider. The local planner uses activity around the selected cues. It estimates the end of a phrase from energy. It cannot identify lyrics. **Compare** plays level-matched excerpts, usually 20 seconds centred on the transition. Click a different button to hear the same window and select that style. A short source can limit the available time. For overlaps longer than 20 seconds use **Preview** to hear the entire mix.
 4. Stop the preview and click **Apply** to keep your choice or **Cancel** to revert. **Pairs → Save current pair** remembers the style, target, intensity and cues. **Export → Export 20 s comparison** creates an AAC M4A. The longer transition and set exports are still available.
 
@@ -61,16 +71,16 @@ Solco playlist membership and compatible grid anchors are queried read-only. Unk
 Open **Help → Counterpoint Quick Guide** or press **Quick guide** in the window.
 
 1. Drag one library title or a local audio file to **A**, then a different one to **B**. **Load A** and **Cue** work too. Drop a folder or playlist on the library area to import it. The Solco view is read-only.
-2. Select **Bridge** for an automatic vocal loop or a percussion handoff. Choose **Hook**, **Hats** or **Phrase** to control what remains of the outgoing record. Use **Separate stems** if the app reports a filtered fade.
+2. Select **Bridge** for an automatic stem selection. Choose **Hook**, **Hats** or **Phrase** to control what remains of the outgoing record. Use **Separate stems** if the app reports a filtered fade.
 3. With playback paused, **Preview** plays exactly the selected number of bars for a bridge. Blend and Auto retain the longer preview for context. **Go to mix** moves the transport to a four-second lead-in.
-4. The white line marks your position. The dark section has passed. Click A to seek. Option-click A to set **OUT** and click B to set **IN**. The orange spans run to **OFF** when A fades out and **FULL** when B takes over. The two spans now run together. The arrows nudge by a bar, or a second for a free fade.
+4. The white line marks your position. The dark section has passed. Use **Seek** to move playback. In **Set bars**, click A to set **OUT** and click B to set **IN**. The orange spans run to **OFF** when A fades out and **FULL** when B takes over. The two spans now run together. The arrows nudge by a bar, or a second for a free fade.
 5. Choose **Pairs → Save current pair** to keep the tracks, cue times and method. Recall them while paused. Saving again updates that ordered pair. The app reconstructs the audio using the local recordings. **Reset cue points** restores automatic timing. **Export → Export transition excerpt** writes a bridge or blend with up to 32 seconds before and 46 seconds after.
-6. Press **Play** to follow the plan. During playback right-click a candidate and choose **Bridge to this track** to prepare a transition on an upcoming bar at least five seconds ahead. **Bridge now** does this for the current bridge. **Mix now** accelerates a conventional blend. Weak grids and very short tracks can use a short fade instead.
+6. Press **Play** to follow the plan. During playback right-click a candidate and choose **Bridge to this track** to prepare a transition on an upcoming bar at least five seconds ahead. **Mix now** overrides the planned OUT. Weak grids and very short tracks can use a short fade instead.
 7. **Hide waves** collapses the scrolling waveforms. **Library** contains history, preference and crate controls. **Export → Build a set** uses the selected pair to begin a playlist and chooses its timing from the requested bar count. Edits stay with the starting pair if the tracks remain adjacent in that order with the same method.
 
 ## Five prepared bridges
 
-The row beneath the transport renders up to five eligible unplayed tracks in rank order. It starts as soon as A loads, including when paused. Preparation happens one recording at a time on a separate queue. Each ready tile holds a decoded track and a two-bar stem mix. Clicking the tile assigns B without interrupting A. Press Preview while paused to rehearse it. Bridge now recomposes at an upcoming bar if you want to leave early.
+The row beneath the transport renders up to five eligible unplayed tracks in rank order. It starts as soon as A loads, including when paused. Preparation happens one recording at a time on a separate queue. Each ready tile holds a decoded track and a two-bar stem mix. Clicking the tile assigns B without interrupting A. Press Preview while paused to rehearse it. Mix now recomposes at an upcoming bar if you want to leave early.
 
 Changing A invalidates previous results. Adjusting the active crate or energy direction refreshes the shortlist. The row can show fewer than five matches when tracks are short, already played or have inconsistent timing. The cache uses RAM, especially for 96 kHz recordings. Turn **Library → Prepare five bridges** off to release the unselected tracks.
 
@@ -78,7 +88,7 @@ Changing A invalidates previous results. Adjusting the active crate or energy di
 
 Each recording has eight pads. An empty pad on A remembers the current playhead. On B it remembers the entry cue. Press a coloured pad to jump on A or set B’s entry. Right-click a pad to replace or clear it. Cue flags appear on the waveforms and the positions persist with the local library.
 
-Pause and open **Edit mix**. Drag on either waveform or use the arrows. The orange areas show the overlap with each source and the shared timeline shows the handoff. For a bridge, choose 2, 4, 8 or 16 bars total. A conventional synced blend offers 2, 4, 8 and 16 bars if both tracks have room. Weak grids use a three-second fade. Press **Preview** to check the result, then **Apply** or **Cancel**. Use **Pairs → Save current pair** to recall the edit in another session.
+Pause and open **Edit mix**. Drag on either waveform or use the arrows. The orange areas show the overlap with each source and the shared timeline shows the handoff. For a bridge, choose 2, 4, 6, 8 or 16 bars total. A conventional synced blend offers 2, 4, 6, 8 and 16 bars if both tracks have room. Weak grids use a three-second fade. Press **Preview** to check the result, then **Apply** or **Cancel**. Use **Pairs → Save current pair** to recall the edit in another session.
 
 ## M4A and recording formats
 

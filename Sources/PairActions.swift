@@ -12,7 +12,7 @@ extension Studio {
     }
     var actualStart:Double? {
         guard ready,let item=output.waiting else{return plan?.out}
-        if state.queued != 0 && (playing || mixing || previewing) {return state.scheduled}
+        if !held && state.queued != 0 && (playing || mixing || previewing) {return state.scheduled}
         return item.start
     }
     var activeBlend:Blend? {
@@ -24,12 +24,12 @@ extension Studio {
     var savedHere:Bool {
         guard let a=current,let b=next,let item=output.waiting else{return false}
         return saved.contains{$0.from==a.id && $0.to==b.id && $0.method==mode.rawValue &&
-            $0.points.out==item.start && $0.points.entry==item.entry && $0.points.bridgeBars==points.bridgeBars && $0.points.blendBars==points.blendBars && $0.points.source==points.source && $0.points.effect==points.effect && $0.points.intensity==points.intensity}
+            $0.points.out==item.start && $0.points.entry==item.entry && $0.points.bridgeBars==points.bridgeBars && $0.points.blendBars==points.blendBars && $0.points.layers==points.layers && $0.points.source==points.source && $0.points.effect==points.effect && $0.points.intensity==points.intensity}
     }
     func savePair(){
         guard ready,let a=current,let b=next,let item=output.waiting else{return}
         let pair=SavedPair(from:a.id,to:b.id,method:mode.rawValue,
-                           points:PairCues(out:item.start,entry:item.entry,bridgeBars:points.bridgeBars,blendBars:points.blendBars,effect:points.effect,intensity:points.intensity,source:points.source))
+                           points:PairCues(out:item.start,entry:item.entry,bridgeBars:points.bridgeBars,blendBars:points.blendBars,effect:points.effect,intensity:points.intensity,source:points.source,layers:points.layers))
         var list=saved.filter{$0.id != pair.id}
         list.insert(pair,at:0)
         crate.pairs=list
@@ -44,14 +44,15 @@ extension Studio {
         guard !blocked,ready,let a=current,let m=next,let p=plan else{return}
         let t=isA ? a:m.track
         let reserve=isA ? p.clear-p.out+0.21:(p.composed ? p.full-p.entry+0.1:(p.full-p.entry)/0.7+0.05)
-        let value=CuePlan.snap(time,t,limit:t.duration-reserve,locked:p.composed || m.sync)
-        if isA && playing && value<state.time+3 {
-            issue="Choose an exit at least three seconds ahead, or pause to edit."
+        let locked=p.composed || m.sync
+        let value=CuePlan.snap(locked ? CuePlan.barStart(time,t):time,t,limit:t.duration-reserve,locked:p.composed || m.sync)
+        if isA && playing && !held && value<state.time+0.75 {
+            issue="Choose an exit at least one second ahead, or pause to edit."
             return
         }
         var changed=points
         if isA {changed.out=value} else {changed.entry=value}
-        if isA && !playing && value<=state.time {seekTo(max(0,value-4))}
+        if isA && !playing && value<state.time {seekTo(max(0,value-4))}
         cue(m,using:changed)
     }
     func preview(){

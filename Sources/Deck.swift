@@ -27,7 +27,7 @@ struct Deck:View {
         if a {return dj.working ? "Opening":dj.playing ? "Playing":"Loaded"}
         if !dj.ready {return "Preparing"}
         if dj.mixing && (dj.bridge==nil || pos>(marker ?? 0)) {return "In the mix"}
-        return dj.held ? "Ready to return":"Up next"
+        return dj.held ? "On hold":"Up next"
     }
     var body:some View {
         VStack(alignment:.leading,spacing:6){

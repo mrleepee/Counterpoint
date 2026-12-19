@@ -5,7 +5,7 @@ struct BarSwitch:View {
     var body:some View {
         HStack(spacing:6) {
             Text("MIX BARS").font(.caption.bold()).tracking(0.7).foregroundStyle(Color.dim)
-            ForEach([2,4,8],id:\.self) { n in
+            ForEach([2,4,6,8],id:\.self) { n in
                 let selected=dj.plan?.bars==n
                 Button {dj.changeOverlap(n)} label:{
                     Text(String(n)).font(.callout.bold()).frame(width:34,height:23)
@@ -21,8 +21,8 @@ struct BarSwitch:View {
 extension Studio {
     func canChangeOverlap(_ n:Int)->Bool {
         guard ready,!blocked,let a=current,let m=next,let p=plan,m.sync || p.composed else{return false}
-        return (!playing || p.out>state.time+0.6) && Double(n)*a.bar+0.3<a.duration-(playing ? state.time+0.6:0)
-            && Double(n)*m.track.bar/(p.composed ? 1:0.7)+0.1<m.track.duration
+        return (held || !playing || p.out>state.time+0.75) && Double(n)*a.bar+0.3<a.duration-p.out
+            && Double(n)*m.track.bar/(p.composed ? 1:0.7)+0.1<m.track.duration-p.entry
     }
     func changeOverlap(_ n:Int) {
         tick()

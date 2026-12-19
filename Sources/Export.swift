@@ -4,7 +4,7 @@ extension Studio {
     func selectMode(_ value:TransitionMode) {
         guard !blocked else{return}
         mode=value
-        if let next {cue(next)}
+        if let next {var marks=points;marks.layers=nil;cue(next,using:marks)}
     }
     func showSet(){
         guard let a=current,let b=next else{return}
@@ -21,15 +21,16 @@ extension Studio {
         }
     }
     func exportReview(){
-        guard let a=current,let m=next,let source=output.live,let item=output.waiting,let fx=item.effect else{return}
+        guard let a=current,let m=next,let source=output.live,let item=output.waiting else{return}
         var cues=points
         cues.out=item.start
         cues.entry=item.entry
-        cues.effect=fx.choice
+        let selected=mode
+        cues.effect=item.effect?.choice
         cues.blendBars=item.bars
-        destination(a.title+" to "+m.track.title+" - "+fx.choice.rawValue,format:.aac,reserved:[a.id,m.id]){url,progress in
+        destination(a.title+" to "+m.track.title+" - "+(item.bridge?.name ?? item.effect?.choice.rawValue ?? "Mix"),format:.aac,reserved:[a.id,m.id]){url,progress in
             progress("Saving comparison")
-            let copy=try Prepared(a,m,source,mode:.blend,loaded:item.audio,settings:cues)
+            let copy=try Prepared(a,m,source,mode:selected,loaded:item.audio,settings:cues)
             prepareComparison(copy.ptr,source.clip(a),copy.audio.clip(m.track),copy.start)
             withExtendedLifetime(source) {}
             var pcm=[Float](repeating:0,count:2*Int(comparisonFrames(copy.ptr)))

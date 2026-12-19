@@ -2,7 +2,7 @@ import Foundation
 enum TransitionMode:String, CaseIterable {
     case auto="Auto", blend="Blend", bridge="Bridge", dub="Dub", pulse="Pulse", orbit="Orbit"
     var label:String {
-        switch self {case .dub:return "Hook";case .pulse:return "Hats";case .orbit:return "Phrase";default:return rawValue}
+        switch self {case .bridge:return "Stems";case .dub:return "Hook";case .pulse:return "Hats";case .orbit:return "Phrase";default:return rawValue}
     }
     var force:Int32 { switch self {case .dub:return 0;case .pulse:return 1;case .orbit:return 2;default:return -1} }
     func canCompose(_ a:Track,_ b:Track)->Bool {
@@ -44,8 +44,34 @@ struct BridgeReport {
     let chosen:Int
     let overview:[Float]
     let separated:Int
+    let layers:StemLayers
     var routing:String {
-        ["Loop vocal + hats → drums + bass","Hats → drums + bass","Live vocal + hats → drums + bass","Separate both tracks for stem mixing"][chosen]
+        if chosen==3 {return "Separate both tracks for stem mixing"}
+        return layers.description
     }
-    var name:String {["Hook","Hats","Phrase","Filtered fade"][chosen]}
+    var name:String {if chosen != 3 && !layers.hats && !layers.voice {return "Rhythm"};return ["Hook","Hats","Phrase","Filtered fade"][chosen]}
+}
+
+struct StemLayers:Codable,Equatable {
+    var voice=true,hats=true,drums=true,bass=true,loop=false
+    var mask:Int32 {(voice ? 1:0) | (hats ? 2:0) | (drums ? 4:0) | (bass ? 8:0)}
+    var style:Int32 {voice ? (loop ? 0:2):1}
+    var description:String {
+        let keep=[voice ? (loop ? "Loop":"Vocal"):nil,hats ? "Hats":nil].compactMap{$0}
+        let bring=[drums ? "Drums":nil,bass ? "Bass":nil].compactMap{$0}
+        return (keep.isEmpty ? "Cut":keep.joined(separator:" + "))+" → "+bring.joined(separator:" + ")
+    }
+    static func resolve(_ mode:TransitionMode,_ marks:PairCues,_ a:Track,_ b:Track,_ p:CuePlan)->StemLayers {
+        if mode == .bridge,let manual=marks.layers,manual.drums || manual.bass {return manual}
+        if mode == .pulse {return StemLayers(voice:false)}
+        if mode == .orbit {return StemLayers()}
+        if mode == .dub {return StemLayers(loop:true)}
+        guard let source=a.stems,let dest=b.stems else{return StemLayers(voice:false)}
+        let voice=source.level(source.vocals,p.out,p.out+min(2*a.bar,p.clear-p.out))
+        let previous=source.level(source.vocals,p.out-a.bar,p.out)
+        let clash=dest.level(dest.vocals,p.entry+0.6*(p.full-p.entry),p.full)
+        let sustained=voice>0.085 && clash<0.14
+        let repeatTail = !sustained && previous>0.11 && clash<0.1
+        return StemLayers(voice:sustained || repeatTail,hats:source.level(source.drums,p.out,p.clear)>0.045,loop:repeatTail)
+    }
 }

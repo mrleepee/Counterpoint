@@ -25,6 +25,7 @@ void schedule(bool now){
  double bar=240./a.bpm;
  double aligned=now?ceil((pos+.05-a.anchor)/bar):floor((last-a.anchor)/bar);
  double when=intro->sync?a.anchor+aligned*bar:(now?pos:last);
+ if(!now && planned>=0 && planned<pos) {held=true;start=planned;return;}
  if(!now && planned>=pos && planned<=last)when=planned;
  start=max(pos,min(last,when));
 }
@@ -64,7 +65,7 @@ Stereo frame(){
    pos=intro->end;a=b;b={};intro=nullptr;cursor=0;swapped=true;
   }
  }
- if(pos>=duration() && !intro)playing=false;
+ if(pos>=duration() && (!intro || held))playing=false;
  return {limit(x.l),limit(x.r)};
 }
 // A separate transport reads the same clip buffers. Never advance a live
@@ -119,6 +120,11 @@ void seekTo(double t){
  lock_guard<mutex> l(gate);preview.frame=-1;pos=clamp(t,0.,max(0.,duration()-.01));schedule(false);
 }
 void setBlendStart(double t){lock_guard<mutex> l(gate);if(intro && !cursor){planned=t;schedule(false);}}
+int armMix(int enabled){
+ lock_guard<mutex> l(gate);
+ if(!intro || cursor || swapped || preview.frame>=0 || (enabled && planned<pos))return 0;
+ held=!enabled;schedule(false);return 1;
+}
 void mixSoon(){lock_guard<mutex> l(gate);if(!cursor){held=false;schedule(true);}}
 CPState readState(){
  lock_guard<mutex> l(gate);
@@ -137,7 +143,7 @@ CPState readState(){
    }
  }
  CPState s={min(display,duration()),incoming,progress,intro?max(0.,when-display):0,
-            playing,swapped,intro!=nullptr,listen,when};
+            playing,swapped,intro!=nullptr,listen,when,held};
  swapped=false;return s;
 }
 void render(float* left,float* right,int frames){
@@ -180,6 +186,7 @@ void prepareComparison(void *raw,CPClip from,CPClip to,double startAt){
     Stereo v;
     if(i<0)v=x;
     else if(i>=n)v=sample(to,data.end+(i-n)/double(clockHz))*to.gain;
+    else if(data.printed)v=data.pcm[i];
     else if(!data.styled.empty())v=data.styled[i];
     else v=cross(x,data.pcm[i],to.gain,data,i,l,r);
     data.review[k]=v*(ramp(k,0,6000)*ramp(count-k,0,13200));

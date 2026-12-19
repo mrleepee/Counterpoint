@@ -25,7 +25,7 @@ int align(const vector<Stereo>& a,int at,CPClip b,int center,int n){
  return pos;
 }
 }
-void stretchLayers(Intro& out,CPClip b,double ratio,Components stems,vector<Stereo>* rhythm){
+void stretchLayers(Intro& out,CPClip b,double ratio,Components stems,vector<Stereo>* rhythm,int layers){
  constexpr int hop=1440,overlap=720;
  const int frames=out.pcm.size(),base=round(out.cue*clockHz);
  int last=0;
@@ -37,7 +37,7 @@ void stretchLayers(Intro& out,CPClip b,double ratio,Components stems,vector<Ster
    double t=(from+j)/double(clockHz);
    auto& old=out.pcm[at+j];
    float w=at && j<overlap ? .5f-.5f*cosf(float(M_PI)*j/overlap) : 1.f;
-   if(rhythm){auto& r=(*rhythm)[at+j]; r=r*(1-w)+(stems.read(t,0)+stems.read(t,1))*w;}
+   if(rhythm){auto& r=(*rhythm)[at+j]; r=r*(1-w)+((layers&4 ? stems.read(t,0):Stereo{})+(layers&8 ? stems.read(t,1):Stereo{}))*w;}
    old={old.l*(1-w)+v.l*w,old.r*(1-w)+v.r*w};
   }
   last=from+frames-at;
@@ -45,7 +45,7 @@ void stretchLayers(Intro& out,CPClip b,double ratio,Components stems,vector<Ster
  }
  out.end=last/double(clockHz);
 }
-void stretch(Intro& out,CPClip b,double ratio){stretchLayers(out,b,ratio,{},nullptr);}
+void stretch(Intro& out,CPClip b,double ratio){stretchLayers(out,b,ratio,{},nullptr,0);}
 void* prepareIntro(CPClip b,double bpm,int bars,int sync){
  Intro* out=new Intro;
  out->sync=sync;

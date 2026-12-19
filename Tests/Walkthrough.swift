@@ -1,0 +1,71 @@
+import SwiftUI
+@main struct Walkthrough {
+    @MainActor static func main()throws {
+        _=NSApplication.shared
+        NSApp.setActivationPolicy(.prohibited)
+        NSApp.appearance=NSAppearance(named:.darkAqua)
+        let dj=Studio()
+        dj.prefetch=false
+        let tracks=dj.crate.tracks.filter{$0.crateName=="House Party"}
+        let a=tracks.first{$0.title=="Anthem"}!,b=tracks.first{$0.title.hasPrefix("Big Love")}!
+        dj.crate=Crate(tracks:tracks)
+        dj.scope="House Party"
+        let m=Match(a,b,.hold,[])
+        let source=try Audio(a.url),dest=try Audio(b.url)
+        dj.output.current(a,source)
+        dj.current=a;dj.next=m;dj.choices=ranked(a,tracks,direction:.hold,votes:[])
+        func wait(_ test:()->Bool){
+            let limit=Date().addingTimeInterval(30)
+            while !test() && Date()<limit {RunLoop.main.run(until:Date().addingTimeInterval(0.03))}
+            precondition(test(),dj.issue)
+        }
+        let rect=NSRect(x:0,y:0,width:1360,height:940)
+        let window=NSWindow(contentRect:rect,styleMask:[.borderless],backing:.buffered,defer:false)
+        let host=NSHostingView(rootView:WindowContent(dj:dj).frame(width:1360,height:940))
+        func capture(_ name:String) throws {
+            let time=Date().addingTimeInterval(0.35)
+            wait{Date()>=time}
+            host.layoutSubtreeIfNeeded()
+            let image=host.bitmapImageRepForCachingDisplay(in:rect)!
+            host.cacheDisplay(in:rect,to:image)
+            try image.representation(using:.png,properties:[:])!.write(to:URL(fileURLWithPath:"build/"+name+".png"))
+        }
+        dj.cue(m,using:PairCues(blendBars:2),hold:true,reuse:dest)
+        wait{dj.ready}
+        dj.jump()
+        window.contentView=host
+        try capture("pair")
+        let time=CuePlan.barStart(m.plan.start+0.9*a.bar,a)
+        precondition(abs(time-m.plan.start)<0.001)
+        dj.drawBars(true,time,6);wait{dj.ready}
+        precondition(dj.plan!.bars==6 && dj.held)
+        try capture("draw")
+        dj.setLayers(nil);wait{dj.ready}
+        dj.alignPhrases();wait{dj.ready}
+        precondition(dj.liveMap!.boundaries.contains(dj.plan!.out))
+        precondition(dj.idleMap!.boundaries.contains(dj.plan!.entry))
+        precondition(dj.bridge!.separated==2)
+        try capture("auto")
+        dj.setLayers(StemLayers(hats:false));wait{dj.ready}
+        precondition(!dj.bridge!.layers.hats && dj.bridge!.layers.voice)
+        try capture("manual")
+        dj.setLayers(nil);wait{dj.ready}
+        dj.toggleSchedule();precondition(!dj.held)
+        try capture("scheduled")
+        let start=dj.plan!.out
+        dj.toggleSchedule();precondition(dj.held)
+        func advance(_ frames:Int){
+            var l=[Float](repeating:0,count:frames),r=l
+            render(&l,&r,Int32(frames));dj.tick()
+        }
+        seekTo(start-0.1);setPlaying(1);advance(9600)
+        precondition(!dj.mixing && dj.held)
+        seekTo(start-1);dj.tick();dj.toggleSchedule()
+        advance(48000);precondition(!dj.mixing)
+        advance(1);precondition(dj.mixing)
+        advance(Int(printFrames(dj.output.waiting!.ptr))-1)
+        precondition(dj.current?.id==b.id && !dj.liveA)
+        dj.output.reset()
+        print("PASS bar selection, six bars, alignment, layers, cancellation, sample-accurate schedule and handoff")
+    }
+}

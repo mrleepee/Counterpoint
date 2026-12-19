@@ -1,7 +1,7 @@
 #include "PhraseClock.hpp"
 #include <memory>
 using namespace std;
-void stretchLayers(Intro&,CPClip,double,Components,vector<Stereo>*);
+void stretchLayers(Intro&,CPClip,double,Components,vector<Stereo>*,int);
 
 namespace {
 struct HighPass {
@@ -47,7 +47,7 @@ void* compose(CPClip a,CPClip b,CPParts x,CPParts y,CPRecipe recipe,CPGrade*,int
     out->pcm.resize(n);
     Components from{x},to{y};
     vector<Stereo> rhythm(n);
-    stretchLayers(*out,b,a.bpm/b.bpm,to,&rhythm);
+    stretchLayers(*out,b,a.bpm/b.bpm,to,&rhythm,recipe.layers);
     const double hook=hookStart(from,recipe.start,beat,a.gain);
     int style=recipe.mode<0 ? (hook>=0?0:1):recipe.mode;
     if(style==0 && hook<0)style=1;
@@ -65,12 +65,13 @@ void* compose(CPClip a,CPClip b,CPParts x,CPParts y,CPRecipe recipe,CPGrade*,int
             // Same time-stretch alignment for B's full signal and foundation.
             // The complementary fade restores the untouched record at FULL.
             Stereo base=rhythm[i]*b.gain;
-            float reveal=ramp(u,style==1?.23f:.52f,.99f);
+            // End the old vocal before revealing the new record.
+            float reveal=ramp(u,style==1?.23f:.66f,.99f);
             Stereo top=hats.process(from.read(at,0),.41f)*a.gain;
             float release=1-ramp(u,.42f,.94f);
-            mix=base+(in-base)*reveal+top*((style==1?.94f:.68f)*release);
+            mix=base+(in-base)*reveal+top*((recipe.layers&2 ? (style==1?.87f:.58f):0.f)*release);
             Stereo v{};
-            if(style==0){
+            if(style==0 && (recipe.layers&1)){
                 // Let the first note breathe. Shorter replies leave room for the kicks.
                 if(beats<1)v=loop(from,t,beat,hook);
                 else if(beats<5){
@@ -79,8 +80,8 @@ void* compose(CPClip a,CPClip b,CPParts x,CPParts y,CPRecipe recipe,CPGrade*,int
                     float gate=ramp(phase,end,end-.16f);
                     v=loop(from,t,beat,hook)*(gate*powf(.77f,floorf(beats)));
                 }
-            }else if(style==2)v=from.read(at,2);
-            mix+=voice.process(v,.017f)*(a.gain*.90f*release);
+            }else if(style==2 && (recipe.layers&1))v=from.read(at,2);
+            mix+=voice.process(v,.017f)*(a.gain*.94f*(1-ramp(u,.55f,.77f)));
         }
         float enter=ramp(i,0,240),leave=ramp(n-1-i,0,480);
         auto v=dry*(1-enter)+(mix*leave+in*(1-leave))*enter;

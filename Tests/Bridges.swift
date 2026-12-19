@@ -18,7 +18,7 @@ import Foundation
         guard let p=item.bridge else{throw BounceFailure.notReady}
         print("Bridge",p.name,p.seconds,p.start,p.entry,p.separated)
         precondition(abs(p.seconds-2*a.bar)<0.00002)
-        for bars in [2,4,8,16] {
+        for bars in [2,4,6,8,16] {
             let test=try Prepared(a,m,source,mode:.bridge,loaded:item.audio,settings:PairCues(bridgeBars:bars))
             let n=Int32((Double(bars)*a.bar*48000).rounded())
             precondition(printFrames(test.ptr)==n)

@@ -32,11 +32,11 @@ struct TransitionEditor:View {
             HStack {
                 if layout.composed || m.sync {
                     Picker(layout.composed ? "Bridge length":"Crossfade",selection:Binding(get:{layout.bars},set:changeBars)){
-                        ForEach([2,4,8,16],id:\.self){n in
+                        ForEach([2,4,6,8,16],id:\.self){n in
                             Text("\(n) bars").tag(n)
                                 .disabled(Double(n)*a.bar+0.3>=a.duration || Double(n)*b.bar/(layout.composed ? 1:0.7)+0.1>=b.duration)
                         }
-                    }.pickerStyle(.segmented).frame(width:380)
+                    }.pickerStyle(.segmented).frame(width:450)
                 } else {Text("Short fade · 3 seconds")}
                 Spacer()
                 Text(summary).font(.callout.monospacedDigit()).foregroundStyle(Color.dim)
@@ -110,7 +110,7 @@ struct TransitionEditor:View {
         guard !dj.previewing else{return}
         let p=layout,track=first ? a:b
         let reserve=first ? p.clear-p.out+0.21:(p.composed ? p.full-p.entry+0.1:(p.full-p.entry)/0.7+0.05)
-        let snapped=CuePlan.snap(time,track,limit:track.duration-reserve,locked:p.composed || m.sync)
+        let snapped=CuePlan.snap(p.composed || m.sync ? CuePlan.barStart(time,track):time,track,limit:track.duration-reserve,locked:p.composed || m.sync)
         var marks=dj.points
         if first {marks.out=snapped} else {marks.entry=snapped}
         if done {dragging=nil;apply(marks)} else {dragging=marks}
@@ -118,7 +118,8 @@ struct TransitionEditor:View {
     func changeMode(_ style:TransitionMode) {
         guard !dj.previewing else{return}
         dj.mode=style
-        apply(dj.points)
+        var marks=dj.points;marks.layers=nil
+        apply(marks)
     }
     func changeBars(_ bars:Int){
         var marks=dj.points

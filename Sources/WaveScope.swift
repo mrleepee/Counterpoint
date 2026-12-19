@@ -4,11 +4,17 @@ struct WaveScope:View {
     @ObservedObject var dj:Studio
     @Binding var bars:Int
     let height:CGFloat
+    @State private var paint=true
     static let scales=[1,2,4,8,12,16,24,32]
     var body:some View {
         VStack(spacing:3) {
             HStack(spacing:10){
                 BarSwitch(dj:dj)
+                Picker("Wave action",selection:$paint){
+                    Text("Set bars").tag(true)
+                    Text("Seek").tag(false)
+                }.labelsHidden().pickerStyle(.segmented).frame(width:145)
+                .help("Set bars selects OUT or IN. Seek jumps on the active deck.")
                 Divider().frame(height:17)
                 HStack(spacing:5){
                     Text("Voice").foregroundStyle(.pink)
@@ -55,11 +61,16 @@ struct WaveScope:View {
             }
             Text(first ? dj.liveName:dj.idleName).font(.caption.bold()).padding(.horizontal,6).padding(.vertical,2)
                 .foregroundStyle(Color.stage).background(color,in:RoundedRectangle(cornerRadius:4)).padding(4)
+            if (paint || !first) && (dj.plan?.bars ?? 0)>0 {
+                BarBrush(dj:dj,track:t,first:first,from:from,span:span)
+                    .id(t.id).allowsHitTesting(dj.ready && !dj.blocked)
+            } else {
             WaveformInput(isA:first){fraction,edit in
                 guard !dj.blocked else{return}
                 let at=from+fraction*span
                 guard at>=0,at<t.duration else{return}
                 if first && !edit {seekTo(at);dj.tick()} else {dj.setPoint(first,time:at)}
+            }
             }
         }.frame(height:height).clipped().background(Color.card.opacity(0.46))
     }
