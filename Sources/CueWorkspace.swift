@@ -9,8 +9,8 @@ struct CueDraft {
     var entry:Double?
     var bars:Int
     var prompt:String {
-        if out==nil && entry==nil {return "Click both waves to place OUT and IN"}
-        return out==nil ? "Click the outgoing wave to set OUT":"Click the incoming wave to set IN"
+        if out==nil && entry==nil {return "Drag a window on each wave or click to set OUT and IN"}
+        return out==nil ? "Drag or click the outgoing wave to set OUT":"Drag or click the incoming wave to set IN"
     }
 }
 
@@ -18,6 +18,10 @@ extension Studio {
     var cueAudio:Audio? {draft?.audio ?? output.waiting?.audio ?? preparingAudio}
     var marking:Bool { !manual && next != nil && (draft != nil || waveTool != .seek) }
     var cueLength:Int {draft?.bars ?? plan?.bars ?? 0}
+    func windowDuration(_ first:Bool,_ n:Int)->Double {
+        guard let p=plan,let a=current else{return 3}
+        return p.span(first,n,a)
+    }
     var canMark:Bool {(!blocked || pausedMix) && current != nil && next != nil && cueAudio != nil}
     func startCue(_ first:Bool)->Double? {
         if let draft {return first ? draft.out:draft.entry}
@@ -31,12 +35,13 @@ extension Studio {
     func clearMixCues(){
         tick()
         guard canMark,let p=plan,let audio=cueAudio else{return}
-        let start=draft?.out ?? draft?.oldStart ?? p.out, entry=draft?.entry ?? draft?.oldEntry ?? p.entry
+        let entry=draft?.entry ?? draft?.oldEntry ?? p.entry
         unwind()
         guard output.clearNext() else{tick();return}
         cancelPreparation()
         stopCue()
-        draft=CueDraft(audio:audio,oldStart:playing ? state.time:start,oldEntry:entry,bars:cueLength)
+        drawnViews.removeAll()
+        draft=CueDraft(audio:audio,oldStart:state.time,oldEntry:entry,bars:cueLength)
         preparingAudio=nil
         waveTool = .start
         held=true;ready=false;bridge=nil;issue="";suggestion=""
@@ -47,6 +52,7 @@ extension Studio {
     func resetMixCues(){
         guard canMark,let a=current,let m=next else{return}
         unwind()
+        drawnViews.removeAll()
         var marks=points
         marks.out=nil;marks.entry=nil
         marks.bridgeBars=nil;marks.blendBars=nil
@@ -58,9 +64,9 @@ extension Studio {
         if anchoring {anchor(first,seconds,snap:snap);return}
         guard canMark,let a=current,let m=next else{return}
         let t=first ? a:m.track
-        let time=snap && cueLength>0 ? snapUnit.snap(seconds,t,first ? liveMap:idleMap):seconds
+        let time=snap ? max(0,snapUnit.snap(seconds,t,first ? liveMap:idleMap)):seconds
         let n=cueLength
-        let length=n>0 ? Double(n)*t.bar:3
+        let length=windowDuration(first,n)
         let reserve=first ? length+0.21:plan?.composed==true ? length+0.1:length/0.7+0.05
         guard time>=0,time+reserve<=t.duration else {
             issue="Choose a point inside the track with room for the whole mix.";return

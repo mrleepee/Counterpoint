@@ -25,9 +25,10 @@ struct QuickGuide:View {
             }
             ScrollView { VStack(alignment:.leading,spacing:14) {
             step("1","Pick a pair","Load a track and click Find best to choose a partner and a transition. Already have both tracks? Use End cues and click Suggest mix. Both buttons schedule the result. Pause first to experiment.")
-            step("2","Set your own points","Clear cues holds the mix. Click each large wave in either order to set OUT and IN. Drag the audio under the white line to adjust. Snap to a bar or beat, or use Free. Reset restores suggestions.")
+            step("2","Set your own points","Clear cues holds the mix. Click each large wave in either order to set OUT and IN. Drag across a wave to draw its window. Option-drag slides the music. Snap to a bar or beat, or use Free. Reset restores suggestions.")
             step("3","Set the length","Choose 2, 4, 6, 8 or 16 under Mix bars. Start cues keeps OUT and IN fixed. End cues lets you click where the outgoing track goes silent (OFF) and the incoming one reaches full level (FULL).")
-            step("4","Choose your fade","The menu beside Edit mix also appears inside it. Clean meets at 71% on each deck. Classic 50/50 starts the new track at half level, meets at 50% each and swaps the bass halfway.")
+            step("≈","No beat lock","Draw either window or choose Mix bars to replace the three-second fade. Both windows use the outgoing track’s estimated tempo. The beats may drift, so check with Rehearse.")
+            step("4","Choose your fade","The menu beside Edit mix also appears inside it. Clean meets at 71% on each deck. Classic 50/50 starts the new track at half level, meets at 50% each and, when synced, swaps the bass halfway.")
             step("5","Listen and save","Rehearse plays the mix and returns. Save stores it in Pairs. To play it live, click Schedule if on hold, then Go to mix and Play. Mix now overrides OUT. Retry restores the pair.")
             step("6","Hot cues and eject","A numbered pad stores a position. Right-click to replace or clear it. Pairs can clear all pads on the loaded decks. Pause a deck and click ⏏ beside its key to unload it.")
             Divider()

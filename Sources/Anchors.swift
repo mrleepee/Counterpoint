@@ -23,7 +23,7 @@ extension Studio {
         guard let a=current,let m=next,bars>0 else{return nil}
         var marks=points
         marks.out=clear-Double(bars)*a.bar
-        marks.entry=full-Double(bars)*m.track.bar
+        marks.entry=full-Double(bars)*(plan?.incomingBar ?? m.track.bar)
         marks.bridgeBars=bars;marks.blendBars=bars
         let test=CuePlan(a,m,mode,marks)
         guard test.bars==bars,abs(test.clear-clear)<0.0001,abs(test.full-full)<0.0001,
@@ -42,7 +42,8 @@ extension Studio {
     }
     func applyAnchors(_ marks:PairCues){
         unwind()
-        guard let m=next,let out=marks.out,!blocked else{return}
+        guard let a=current,let m=next,!blocked else{return}
+        let out=CuePlan(a,m,mode,marks).out
         if !playing && out<state.time {seekTo(max(0,out-4))}
         cue(m,using:marks)
     }
@@ -73,6 +74,8 @@ struct AnchorLane:View {
     @State private var offset=0.0
     @State private var hover:Double?
     @State private var brush:BarBrush?
+    @State private var sliding=false
+    private var visibleCenter:Double {dj.waveCenter(first,bars)}
     var tint:Color {first==dj.liveA ? .lime:.ice}
     var map:Arrangement? {first ? dj.liveMap:dj.idleMap}
     var tag:String {
@@ -83,9 +86,9 @@ struct AnchorLane:View {
     var body:some View {
         GeometryReader { geo in
             let w=max(1,geo.size.width),span=track.bar*Double(bars)
-            let center=endpoint+offset
+            let center=visibleCenter+offset
             let from=center-span/2
-            let length=count>0 ? Double(count)*track.bar:3
+            let length=dj.windowDuration(first,count)
             let start=dj.anchoring ? endpoint-length:endpoint
             let active=dj.playing || dj.previewing || dj.mixing
             let position=first ? dj.state.time:dj.state.other
@@ -97,9 +100,9 @@ struct AnchorLane:View {
                 if active && (first || dj.previewing || dj.mixing) && position>=from && position<=from+span {
                     Rectangle().fill(tint).frame(width:3).offset(x:(position-from)/span*w)
                 }
-                if let brush {brush.overlay(track,from,span,w)}
+                if let brush {brush.overlay(from,span,w)}
                 else if let hover,offset==0 {
-                    let at=count>0 ? dj.snapUnit.snap(from+span*hover/w,track,map):from+span*hover/w
+                    let at=dj.snapUnit.snap(from+span*hover/w,track,map)
                     let x=(at-from)/span*w
                     Rectangle().fill(.orange).frame(width:1).offset(x:x)
                     Text(stamp(at)).monospacedDigit().foregroundStyle(.orange).padding(4).background(.black,in:Capsule()).offset(x:min(w-90,max(0,x+5)),y:21)
@@ -107,7 +110,7 @@ struct AnchorLane:View {
                 Rectangle().fill(.white).frame(width:2).offset(x:w/2-1)
                 HStack(spacing:6){
                     Text(tag).bold().foregroundStyle(tint)
-                    Text(marked ? stamp(center):"Click to set").monospacedDigit()
+                    Text(marked ? stamp(sliding ? center:endpoint):"Drag to set").monospacedDigit()
                 }.padding(5).background(.black.opacity(0.9),in:RoundedRectangle(cornerRadius:5)).padding(4)
                 beatControls.frame(maxWidth:.infinity,alignment:.trailing).padding(.top,3)
             }.clipped().contentShape(Rectangle())
@@ -115,22 +118,28 @@ struct AnchorLane:View {
                 if case let .active(p)=phase {hover=p.x} else{hover=nil}
             }
             .gesture(DragGesture(minimumDistance:0).onChanged{v in
-                if brush != nil || (dj.waveTool == .start && count>0 && dj.ready && NSEvent.modifierFlags.contains(.shift)) {
-                    brush=BarBrush(track,from+span*v.startLocation.x/w,from+span*v.location.x/w)
-                } else {offset=abs(v.translation.width)>4 ? -v.translation.width/w*span:0}
+                guard abs(v.translation.width)>4 || brush != nil || sliding else{return}
+                if sliding || (brush==nil && NSEvent.modifierFlags.contains(.option)) {
+                    sliding=true
+                    offset = -v.translation.width/w*span
+                } else {
+                    let left=visibleCenter-span/2
+                    brush=dj.range(first,left+span*v.startLocation.x/w,left+span*v.location.x/w,track)
+                }
             }.onEnded{v in
-                if let range=brush {
-                    brush=nil;offset=0;hover=nil
-                    if geo.frame(in:.local).contains(v.location) {dj.drawBars(first,range.start,range.count)}
+                defer {brush=nil;sliding=false;offset=0;hover=nil}
+                if brush != nil {
+                    let base=visibleCenter,left=base-span/2
+                    let range=dj.range(first,left+span*v.startLocation.x/w,left+span*v.location.x/w,track)
+                    dj.drawBars(first,range.start,range.count,viewCenter:base,zoom:bars)
                     return
                 }
-                let seconds=abs(v.translation.width)>4 ? endpoint-v.translation.width/w*span:endpoint+(v.location.x/w-0.5)*span
-                offset=0;hover=nil
                 if v.location.y<32 && v.location.x>w-146 {return}
+                let seconds=sliding ? visibleCenter-v.translation.width/w*span:visibleCenter+(v.location.x/w-0.5)*span
                 dj.markWave(first,seconds)
             })
             .allowsHitTesting(dj.canMark)
-            .help("Click to set "+tag+". Drag the audio to the line. In Start cues, Shift-drag across bars to set the length.")
+            .help("Drag across the music to select a window. Click to set "+tag+". Option-drag slides the music under the line.")
         }.clipped().background(Color.card.opacity(0.46))
     }
     var beatControls:some View {

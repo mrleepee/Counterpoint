@@ -27,18 +27,29 @@ struct SavedPair:Codable,Identifiable {
 struct CuePlan {
     let out,entry,clear,full:Double
     let composed:Bool
+    // Manual fades use the outgoing clock for both clips, without stretching
+    // an unreliable incoming grid. Zero bars keeps the automatic 3 s default.
+    let manualTiming:Bool
+    let incomingBar:Double
+    static let lengths=[2,4,6,8,16]
+    func span(_ first:Bool,_ n:Int,_ outgoing:Track)->Double {
+        n>0 ? Double(n)*(first ? outgoing.bar:incomingBar):3
+    }
     let bars:Int
 
     init(_ a:Track,_ m:Match,_ mode:TransitionMode,_ custom:PairCues) {
         let b=m.track
         composed=mode.canCompose(a,b)
+        manualTiming = !composed && !m.sync
+        let incoming=manualTiming ? a.bar:b.bar
+        incomingBar=incoming
         let request=custom.blendBars ?? m.plan.count
-        let valid=[2,4,6,8,16].contains(request) && m.sync && Double(request)*a.bar+0.3<a.duration && Double(request)*b.bar/0.7+0.1<b.duration
+        let valid=Self.lengths.contains(request) && Double(request)*a.bar+0.3<a.duration && Double(request)*incoming/0.7+0.1<b.duration
         let wanted=custom.bridgeBars ?? custom.blendBars ?? 2
-        let bridgeLength=[2,4,6,8,16].contains(wanted) && Double(wanted)*a.bar+0.3<a.duration && Double(wanted)*b.bar+0.1<b.duration ? wanted:2
+        let bridgeLength=Self.lengths.contains(wanted) && Double(wanted)*a.bar+0.3<a.duration && Double(wanted)*b.bar+0.1<b.duration ? wanted:2
         bars=composed ? bridgeLength:(valid ? request:m.plan.count)
         let lead=bars>0 ? Double(bars)*a.bar:3
-        let tail=bars>0 ? Double(bars)*b.bar:3
+        let tail=bars>0 ? Double(bars)*incoming:3
         let outLimit=max(0,a.duration-lead-0.21)
         let inLimit=max(0,b.duration-(composed ? tail+0.1:tail/0.7+0.05))
         out=min(outLimit,max(0,custom.out ?? (composed && !m.sync ? a.exit():m.plan.start)))

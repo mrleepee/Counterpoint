@@ -18,7 +18,7 @@ struct Deck:View {
     var marker:Double? {dj.startCue(a)}
     var finish:Double? {
         guard let p=dj.plan else{return nil}
-        if let d=dj.draft,let track {return marker.map{$0+(d.bars>0 ? Double(d.bars)*track.bar:3)}}
+        if let d=dj.draft {return marker.map{$0+dj.windowDuration(a,d.bars)}}
         if a {return (marker ?? p.out)+(p.clear-p.out)}
         return dj.output.waiting.map{cueEnd($0.ptr)} ?? p.full
     }
@@ -100,7 +100,7 @@ struct Deck:View {
                 if bars>0 {
                     let span=Double(bars)*t.bar*w/t.duration
                     let center=dj.auditionSide==sideA ? w*dj.phonePosition/t.duration:
-                        dj.marking ? w*dj.cueCenter(a)/t.duration:x
+                        dj.marking ? w*dj.waveCenter(a,bars)/t.duration:x
                     Rectangle().fill(color.opacity(0.11))
                         .overlay(Rectangle().stroke(color.opacity(0.8),lineWidth:1))
                         .frame(width:span,height:58).offset(x:center-span/2)

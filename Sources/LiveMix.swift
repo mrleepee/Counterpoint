@@ -38,30 +38,19 @@ extension Studio {
         cue(m,using:marks)
     }
 
-    func drawBars(_ first:Bool,_ start:Double,_ n:Int) {
-        tick()
-        guard ready,!blocked,let a=current,let m=next,let p=plan,p.bars>0 else{return}
-        let out=first ? start:p.out,entry=first ? p.entry:start
-        guard out>=0,entry>=0,out+Double(n)*a.bar+0.21<a.duration,
-              entry+Double(n)*m.track.bar/(p.composed ? 1:0.7)+0.1<m.track.duration else{
-            issue="That mix would run past the end. Choose an earlier bar.";return
-        }
-        if playing && !held && out<state.time+0.75 {
-            issue="Choose an OUT bar at least one second ahead.";return
-        }
-        var marks=points
-        marks.out=out;marks.entry=entry;marks.blendBars=n;marks.bridgeBars=n
-        if !playing && first && out<state.time {seekTo(max(0,out-4))}
-        cue(m,using:marks)
-    }
 }
 
 struct LiveMix:View {
     @ObservedObject var dj:Studio
     var body:some View {
         HStack(spacing:9) {
+            if dj.plan?.manualTiming==true {
+                Text("No beat lock · bars estimated from "+dj.liveName).foregroundStyle(.orange)
+                    .help("Drag either waveform to draw the overlap. Both tracks keep their original timing. Check by ear.")
+            } else {
             Button(dj.anchoring ? "Suggest mix":"Align phrases"){if dj.anchoring {dj.chooseLanding()} else {dj.alignPhrases()}}.disabled(dj.plan?.bars==0)
                 .help("Suggest a future handoff and effects for this pair from the bass, vocals and phrase changes.")
+            }
             Button(dj.held ? "Schedule":"Scheduled ✓"){dj.toggleSchedule()}
                 .foregroundStyle(dj.held ? Color.white:Color.lime)
                 .help(dj.held ? "Arm the mix at OUT":"Click to hold the incoming deck and cancel the automatic handoff")
@@ -86,7 +75,7 @@ struct LiveMix:View {
                         Text("Keep voice or hats over the incoming rhythm").font(.caption).foregroundStyle(Color.dim)
                     }
                 } else {Text("Separate both tracks for stem controls").foregroundStyle(Color.dim)}
-            } else {Text("Use tracks with steady, similar tempos for stems").foregroundStyle(Color.dim)}
+            } else {Text("Drag to draw · Option-drag to slide").foregroundStyle(Color.dim)}
         }.controlSize(.small).lineLimit(1).disabled(dj.blocked || !dj.ready)
         .padding(.horizontal,10).frame(height:32).background(Color.card,in:RoundedRectangle(cornerRadius:8))
     }

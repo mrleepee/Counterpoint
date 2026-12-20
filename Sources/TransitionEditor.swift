@@ -27,14 +27,17 @@ struct TransitionEditor:View {
             lane(true,a)
             lane(false,b)
             HStack {
-                if layout.composed || m.sync {
+                if layout.manualTiming {
+                    BarSwitch(dj:dj)
+                    Text("No beat lock").foregroundStyle(.orange)
+                } else {
                     Picker(layout.composed ? "Bridge length":"Crossfade",selection:Binding(get:{layout.bars},set:changeBars)){
                         ForEach([2,4,6,8,16],id:\.self){n in
                             Text("\(n) bars").tag(n)
                                 .disabled(!dj.canChangeOverlap(n)).help(dj.lengthHint(n))
                         }
                     }.pickerStyle(.segmented).frame(width:450)
-                } else {Text("Short fade · 3 seconds")}
+                }
                 Spacer()
                 Text(summary).font(.callout.monospacedDigit()).foregroundStyle(Color.dim)
             }

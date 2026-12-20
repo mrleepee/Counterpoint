@@ -132,6 +132,7 @@ struct Browser:View {
         if dj.next?.id==m.id {
             if dj.draft != nil {return "Set cues"}
             if dj.cueLength==0 {return "Free fade · 3 s"}
+            if dj.plan?.manualTiming==true {return "~\(dj.cueLength) bars · no sync"}
             return "\(dj.cueLength) bars · "+dj.transitionName
         }
         if dj.history.contains(m.id) {return "Played"}

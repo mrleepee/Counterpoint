@@ -26,7 +26,7 @@ import Foundation
         return ready[style]
     }
     func warm(_ a:Track,_ m:Match,_ source:Audio,_ current:Prepared,_ marks:PairCues) {
-        guard current.bars>0,current.bars<=8,let fx=current.effect else{reset();return}
+        guard m.sync,current.bars>0,current.bars<=8,let fx=current.effect else{reset();return}
         var normalized=common(marks)
         normalized.out=current.start;normalized.entry=current.entry;normalized.blendBars=current.bars
         let settings=normalized

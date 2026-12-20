@@ -66,11 +66,11 @@ struct EffectPlan {
         let prior=a.stems.map{$0.level($0.bass,max(0,p.out-a.bar),p.out)} ?? 0
         let vocal=parts && v>0.08
         hasParts=parts
-        canCarry=vocal && p.bars>0
+        canCarry=vocal && !p.manualTiming && p.bars>0
         let fallback:MixStyle
         let why:String
-        if p.bars==0 {
-            fallback = .clean;why="Uncertain timing. Use a short fade."
+        if p.manualTiming || p.bars==0 {
+            fallback = .clean;why="No beat lock. Check alignment by ear."
             context="free"
         } else if w>0.12 {
             fallback = .clean;why="Incoming vocal. Keep its entrance clear."
@@ -96,7 +96,8 @@ struct EffectPlan {
         suggestion=learned ? preferred! : fallback
         reason=learned ? "Your usual choice for this kind of mix. "+why : why
         let ask=marks.effect ?? .auto
-        choice=p.bars==0 || (ask == .carry && !canCarry) ? .clean : (ask == .auto ? suggestion:ask)
+        if p.manualTiming {choice=ask == .classic ? .classic:.clean}
+        else {choice=p.bars==0 || (ask == .carry && !canCarry) ? .clean : (ask == .auto ? suggestion:ask)}
         if !parts {layer = -1}
         else if choice == .roll {layer=0}
         else if choice == .carry {layer=2}

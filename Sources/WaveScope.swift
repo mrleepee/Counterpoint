@@ -17,8 +17,8 @@ struct WaveScope:View {
                 Picker("Wave action",selection:$dj.waveTool){
                     ForEach(WaveTool.allCases,id:\.self){v in Text(v.rawValue).tag(v)}
                 }.labelsHidden().pickerStyle(.segmented).frame(width:220).disabled(dj.draft != nil)
-                .help("End cues sets OFF and FULL. Start cues sets OUT and IN. Seek moves playback.")
-                if dj.marking,dj.cueLength>0 {
+                .help("Drag on either wave to draw the mix. Click to set the selected cue. Seek moves playback.")
+                if dj.marking {
                     Picker("Snap",selection:$dj.snapUnit){
                         ForEach(SnapUnit.allCases,id:\.self){v in Text(v.rawValue).tag(v)}
                     }.frame(width:112)
@@ -44,6 +44,7 @@ struct WaveScope:View {
                         let first=dj.liveA==side
                         AnchorLane(dj:dj,track:first ? a:b,first:first,audio:first ? dj.output.live:dj.cueAudio,
                                    bars:bars,endpoint:dj.cueCenter(first),count:dj.cueLength)
+                            .id(first ? a.id:b.id)
                             .frame(height:height)
                     } else if dj.liveA==side {lane(a,true,dj.output.live,pos,dj.manual ? nil:dj.actualStart)}
                     else if let b=dj.next?.track {
@@ -109,7 +110,12 @@ struct ScopePlot:View {
             }
             let anchor=track.downbeat,bar=track.bar
             let start=Int(floor((from-anchor)/bar))
-            if let mark,let finish {rect(x(mark),0,x(finish)-x(mark),h,.orange.opacity(0.12))}
+            if let mark,let finish {
+                let left=x(mark),length=x(finish)-left
+                rect(left,0,length,h,.orange.opacity(0.21))
+                rect(left,0,length,3,.orange)
+                rect(left,h-3,length,3,.orange)
+            }
             for j in start...(start+Int(ceil(span/bar))) {
                 let t=anchor+Double(j)*bar
                 if j%2==0 {rect(x(t),0,w*bar/span,h,.white.opacity(0.026))}

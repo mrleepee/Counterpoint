@@ -76,9 +76,9 @@ struct WindowContent: View {
             Image(systemName:"waveform").font(.system(size:23,weight:.bold)).foregroundStyle(Color.lime)
             Text("Counterpoint").font(.system(size:23,weight:.bold)).tracking(-0.6)
             if dj.ready,!narrow,let track=dj.current {
-                Text(dj.lockedTempo ? String(format:"SYNC LOCK  ·  %.2f BPM",dj.desk.tempo):dj.manual ? "MANUAL":dj.synced ? String(format:"AUTO SYNC  %@ → %@  ·  %.2f BPM",dj.liveName,dj.idleName,dj.bpm(track,dj.liveA)):"FREE FADE")
+                Text(dj.lockedTempo ? String(format:"SYNC LOCK  ·  %.2f BPM",dj.desk.tempo):dj.manual ? "MANUAL":dj.synced ? String(format:"AUTO SYNC  %@ → %@  ·  %.2f BPM",dj.liveName,dj.idleName,dj.bpm(track,dj.liveA)):"MANUAL TIMING")
                     .font(.caption.bold().monospacedDigit()).foregroundStyle(dj.synced ? Color.ice:Color.orange)
-                    .help("Keep sync holds the tempo beyond FULL. Otherwise the incoming deck takes its own speed. Free fades have no beat lock.")
+                    .help("Keep sync holds the tempo beyond FULL. Otherwise the incoming deck takes its own speed. Manual timing uses the outgoing tempo to measure the fade.")
             }
             Spacer()
             if !dj.exporting.isEmpty {

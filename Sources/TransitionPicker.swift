@@ -9,7 +9,7 @@ extension Studio {
         }
     }
     var transitionName:String {
-        if let plan,plan.bars==0 {return "Free fade"}
+        if plan?.manualTiming==true {return points.effect == .classic ? MixStyle.classic.rawValue:MixStyle.clean.rawValue}
         return Self.transitionName(mode,points)
     }
     func mixSummary(_ match:Match)->String {
@@ -17,20 +17,22 @@ extension Studio {
         guard ready else{return transitionName}
         if let bridge {return bridge.routing}
         guard let fx=output.waiting?.effect else{return match.explanation}
-        if cueLength==0 {return "3 seconds · no shared grid"}
+        if plan?.manualTiming==true {return (cueLength==0 ? "3 s":"~"+String(cueLength)+" bars")+" · no sync"}
         return "\(cueLength) bars · "+(transitionName==fx.choice.rawValue ? fx.target:fx.choice.rawValue)
     }
+    func supportsStyle(_ style:MixStyle)->Bool {
+        next?.sync==true || style == .clean || style == .classic
+    }
     func chooseStyle(_ style:MixStyle,amount:Double?=nil,listen:Bool=false) {
-        guard let m=next,m.sync,ready,!blocked else{return}
+        guard let m=next,supportsStyle(style),ready,!blocked else{return}
         var marks=points
         marks.layers=nil
         marks.breakdown=nil
         marks.effect=style
         marks.intensity=amount ?? marks.intensity
         if let p=plan {
-            marks.blendBars=p.bars
-            marks.out=p.out
-            marks.entry=p.entry
+            marks.blendBars=p.bars>0 ? p.bars:nil
+            if !p.manualTiming {marks.out=p.out;marks.entry=p.entry}
         }
         mode = style == .auto ? .auto:.blend
         cue(m,using:marks,compare:listen)
@@ -45,8 +47,8 @@ struct TransitionPicker:View {
                 Button {dj.chooseStyle(style)} label:{
                     if dj.transitionName==style.rawValue {Label(style.rawValue,systemImage:"checkmark")}
                     else {Text(style.rawValue)}
-                }.disabled(dj.next?.sync != true || (style == .carry && !canCarry))
-                .help(style.hint)
+                }.disabled(!dj.supportsStyle(style) || (style == .carry && !canCarry))
+                .help(dj.plan?.manualTiming==true ? "Manual fade without beat lock.":style.hint)
             }
             Divider()
             ForEach([TransitionMode.bridge,.dub,.pulse,.orbit],id:\.self){ mode in
@@ -58,7 +60,7 @@ struct TransitionPicker:View {
         } label:{Text(dj.transitionName)}
         .frame(width:137).disabled(!dj.ready || dj.blocked)
         .accessibilityLabel("Transition "+dj.transitionName)
-        .help(dj.output.waiting?.effect?.choice.hint ?? dj.mode.hint)
+        .help(dj.plan?.manualTiming==true ? "Manual fade without beat lock or bass EQ.":dj.output.waiting?.effect?.choice.hint ?? dj.mode.hint)
     }
     var canCompose:Bool {
         guard let a=dj.current,let b=dj.next?.track else{return false}

@@ -64,7 +64,8 @@ void* prepareIntro(CPClip b,double bpm,int bars,int sync){
  out->sync=sync;
  out->cue=b.anchor;
  double ratio=sync?bpm/b.bpm:1;
- double length=min(sync?bars*240./bpm:3.,(b.frames/b.hz-out->cue)*.7/ratio);
+ // A manual bar window sets the duration independently of time stretching.
+ double length=min(bars>0 && bpm>0?bars*240./bpm:3.,(b.frames/b.hz-out->cue)*.7/ratio);
  out->pcm.resize(max(1,int(round(clockHz*length))));
  stretch(*out,b,ratio);
  return out;

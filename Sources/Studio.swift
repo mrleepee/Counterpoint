@@ -13,6 +13,7 @@ import UniformTypeIdentifiers
     @Published var drive=CPDrive()
     @Published var assist=Assist(){didSet{assist.apply();updateAssist()}}
     @Published var draft:CueDraft?
+    @Published var drawnViews=[Bool:DrawnView]()
     @Published var preparingAudio:Audio?
     @Published var waveTool=WaveTool.anchors
     @Published var snapUnit=SnapUnit.bar
@@ -239,6 +240,7 @@ import UniformTypeIdentifiers
         if auditionSide == !liveA {stopCue()}
         suggestion=""
         let style=mode
+        if next?.id != m.id {drawnViews.removeAll()}
         var requested=edits ?? (next?.id==m.id ? points:PairCues())
         if !style.canCompose(a,m.track) {requested.breakdown=nil}
         if style == .blend && edits==nil && m.id != next?.id {requested.effect=points.effect}
