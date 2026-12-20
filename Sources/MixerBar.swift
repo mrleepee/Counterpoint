@@ -26,12 +26,12 @@ struct MixerBar:View {
                 .toggleStyle(.checkbox).tint(.lime).controlSize(.regular)
                 .disabled(dj.previewing || dj.mixing || (!dj.synced && !dj.lockedTempo))
                 .help("Lock both decks to the live tempo, including after FULL. Key lock preserves pitch. Keeps this pair instead of auto-queuing a third track.")
-            AssistControls(dj:dj)
+            AssistControls(dj:dj).fixedSize()
             Divider().frame(height:18)
             if let left=dj.auditionSide {
                 Text((left ? "A  ":"B  ")+clock(dj.phonePosition)).foregroundStyle(.pink).monospacedDigit()
                 Button(dj.manual ? "Seek deck":dj.anchoring ? (left==dj.liveA ? "Set OFF":"Set FULL"):left==dj.liveA ? "Set OUT":"Set IN"){dj.markCue()}
-                    .disabled(!dj.ready || dj.previewing || dj.mixing)
+                    .disabled((!dj.ready && dj.draft==nil) || dj.previewing || dj.mixing)
                     .help("Stop cueing and apply the headphone position to this deck.")
             }
             Button {routing.toggle()} label:{Label("Outputs",systemImage:"headphones")}
@@ -63,11 +63,11 @@ struct OutputPanel:View {
                 ForEach(choices){speaker in Text(speaker.name).tag(speaker.id)}
             }
             HStack {
-                Text("Cue level")
+                Text("Headphone level")
                 Slider(value:$dj.headphoneLevel,in:0...1).tint(.pink)
                 Text("\(Int(dj.headphoneLevel*100))%").monospacedDigit()
             }
-            Text(choices.isEmpty ? "No separate stereo output detected. Connect one and refresh.":"Press Cue on A or B. Drag that overview to listen privately. Press Cue again to stop.")
+            Text(choices.isEmpty ? "No separate stereo output detected. Connect one and refresh.":"Press Phones on A or B. Drag the overview to listen privately. Press Phones again to stop.")
                 .fixedSize(horizontal:false,vertical:true)
         }.padding(18).frame(width:345).onAppear(perform:refresh)
     }

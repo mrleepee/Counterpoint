@@ -58,14 +58,21 @@ struct TransitionMap:View {
                         ctx.draw(Text(report?.name ?? "Bridge").font(.caption.bold()).foregroundColor(.orange),at:CGPoint(x:w-5,y:9),anchor:.trailing)
                         return
                     }
-                    if style != .clean {
+                    if style != .clean && style != .classic {
                         let label=Text(style.rawValue.uppercased()).font(.system(size:10,weight:.bold)).foregroundColor(.orange)
                         ctx.draw(label,at:CGPoint(x:w-7,y:9),anchor:.trailing)
                         return
                     }
                     var line=Path()
-                    line.move(to:CGPoint(x:0,y:23));line.addLine(to:CGPoint(x:left,y:65))
-                    line.move(to:CGPoint(x:w-right,y:116));line.addLine(to:CGPoint(x:w,y:75))
+                    for row in 0...1 {
+                        for j in 0...64 {
+                            let t=Double(j)/64
+                            let f=style == .classic ? 1-t:cos(t * .pi/2)
+                            let g=style == .classic ? max(0.5,t):sin(t * .pi/2)
+                            let pt=CGPoint(x:t*w,y:row==0 ? 65-42*f:116-41*g)
+                            if j==0 {line.move(to:pt)} else {line.addLine(to:pt)}
+                        }
+                    }
                     ctx.stroke(line,with:.color(.white.opacity(0.9)),lineWidth:1.5)
                 }
                 if preview {Rectangle().fill(.white).frame(width:2).offset(x:w*progress)}

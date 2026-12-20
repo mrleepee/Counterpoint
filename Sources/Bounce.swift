@@ -119,12 +119,12 @@ enum Bounce {
     static func excerpt(_ a:Track,_ b:Track,_ source:Audio,_ item:Prepared,to url:URL,lead:Double=32,tail:Double=46,format:MixFormat = .wav)throws {
         let writer=try WaveWriter(url,format:format)
         try writer.track(source,a,max(0,item.start-lead),item.start,fadeIn:true)
-        if item.bridge != nil || item.effect?.choice != .clean {
+        if item.bridge != nil || item.effect?.choice != .clean && item.effect?.choice != .classic {
             try writer.bridge(item)
         } else {
             // Flatten only a private render. The queued intro remains reusable.
             let match=Match(a,b,.hold,[])
-            let settings=PairCues(out:item.start,entry:item.entry,blendBars:item.bars,effect:.clean)
+            let settings=PairCues(out:item.start,entry:item.entry,blendBars:item.bars,effect:item.effect?.choice ?? .clean)
             let copy=try Prepared(a,match,source,mode:.blend,loaded:item.audio,settings:settings)
             _=flattenBlend(source.clip(a),copy.audio.clip(b),copy.start,copy.ptr)
             try writer.bridge(copy)

@@ -15,9 +15,10 @@ struct Deck:View {
         dj.deckTime(sideA)
     }
     var arrangement:Arrangement? {a ? dj.liveMap:dj.idleMap}
-    var marker:Double? {a ? dj.actualStart:dj.plan?.entry}
+    var marker:Double? {dj.startCue(a)}
     var finish:Double? {
         guard let p=dj.plan else{return nil}
+        if let d=dj.draft,let track {return marker.map{$0+(d.bars>0 ? Double(d.bars)*track.bar:3)}}
         if a {return (marker ?? p.out)+(p.clear-p.out)}
         return dj.output.waiting.map{cueEnd($0.ptr)} ?? p.full
     }
@@ -26,6 +27,7 @@ struct Deck:View {
         if !a && dj.desk.following != 0 {return "Linked"}
         if dj.previewing {return "Preview"}
         if a {return dj.working ? "Opening":dj.playing ? "Playing":"Loaded"}
+        if dj.draft != nil {return "Set cues"}
         if !dj.ready {return "Preparing"}
         if dj.mixing && (dj.bridge==nil || pos>(marker ?? 0)) {return "In the mix"}
         return dj.held ? "On hold":"Up next"
@@ -39,6 +41,7 @@ struct Deck:View {
                 if let t=track {
                     Text(String(format:"%.2f BPM",dj.bpm(t,sideA))).font(.system(size:18,weight:.semibold,design:.rounded)).foregroundStyle(color)
                     Text(t.key).fontWeight(.bold)
+                    EjectButton(dj:dj,left:sideA)
                 }
             }
             HStack{
@@ -52,7 +55,7 @@ struct Deck:View {
                     SectionStrip(map:map,track:t,position:pos,live:a){time,edit in
                         if dj.manual || dj.auditionSide==sideA {dj.scrub(sideA,time,true);return}
                         guard !dj.blocked else{return}
-                        if dj.anchoring {dj.anchor(a,time)} else if a && !edit {seekTo(time);dj.tick()} else {dj.setPoint(a,time:time)}
+                        if dj.marking {dj.markWave(a,time)} else if a && !edit {seekTo(time);dj.tick()} else {dj.setPoint(a,time:time)}
                     }
                 }
                 waveform(t)
@@ -97,7 +100,7 @@ struct Deck:View {
                 if bars>0 {
                     let span=Double(bars)*t.bar*w/t.duration
                     let center=dj.auditionSide==sideA ? w*dj.phonePosition/t.duration:
-                        dj.anchoring ? w*(finish ?? pos)/t.duration:x
+                        dj.marking ? w*dj.cueCenter(a)/t.duration:x
                     Rectangle().fill(color.opacity(0.11))
                         .overlay(Rectangle().stroke(color.opacity(0.8),lineWidth:1))
                         .frame(width:span,height:58).offset(x:center-span/2)
@@ -135,13 +138,13 @@ struct Deck:View {
                 }){fraction,edit in
                     if dj.manual || dj.auditionSide==sideA {dj.scrub(sideA,fraction*t.duration,true);return}
                     guard !dj.blocked || dj.pausedMix else{return}
-                    if dj.anchoring {dj.anchor(a,fraction*t.duration);return}
+                    if dj.marking {dj.markWave(a,fraction*t.duration);return}
                     if a && !edit {seekTo(fraction*t.duration);dj.tick()}
                     else {dj.setPoint(a,time:fraction*t.duration)}
                 }
             }
         }.frame(height:60)
-        .help(dj.anchoring ? "Click to place OFF or FULL. Drag to scrub.":a ? "Click to seek. Option-click to set the exit cue.":"Click to set where this track enters.")
+        .help(dj.marking ? "Click to place the selected cue. Drag to scrub.":a ? "Click to seek. Option-click to set the exit cue.":"Click to set where this track enters.")
     }
     func footer(_ t:Track)->some View {
         HStack(spacing:7){
@@ -158,7 +161,7 @@ struct Deck:View {
                         .disabled((dj.blocked && !dj.pausedMix) || (a && dj.playing && !dj.held))
                         .help("Pause and place the handoff at the playhead using the selected snap setting.")
                 }
-            } else if !dj.manual,let marker,let finish {
+            } else if !dj.manual,dj.draft==nil,let marker,let finish {
                 nudge(-1,t,marker)
                 Text((a ? "OUT ":"IN ")+clock(marker)+" → "+(a ? "OFF ":"FULL ")+clock(finish)).foregroundStyle(.orange).fontWeight(.semibold)
                 nudge(1,t,marker)
@@ -176,11 +179,11 @@ struct Deck:View {
         Menu {
             ForEach(map.cues){s in
                 Button(s.label+"   "+clock(s.start)){
-                    if dj.anchoring {dj.anchor(a,s.start,snap:false)} else {dj.setPoint(a,time:s.start)}
+                    if dj.marking {dj.markWave(a,s.start,snap:false)} else {dj.setPoint(a,time:s.start)}
                 }
             }
         } label:{Text(dj.anchoring ? (a ? "OFF cue":"FULL cue"):a ? "Smart OUT":"Smart IN")}
-        .fixedSize().disabled(dj.blocked || !dj.ready || map.cues.isEmpty)
+        .fixedSize().disabled(dj.blocked || !dj.canMark || map.cues.isEmpty)
         .help("Set a suggested transition point. Saved pads stay untouched.")
     }
 }

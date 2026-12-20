@@ -47,7 +47,8 @@ final class Prepared {
             let parts=StemCache.parts(a,seconds:a.duration)
             let fx=EffectPlan(a,b,plan,marks,parts:parts != nil)
             effect=fx
-            if fx.choice != .clean {
+            if fx.choice == .classic {setClassic(raw)}
+            else if fx.choice != .clean {
                 StemCache.withParts(parts) { x in
                     styleBlend(raw,source.clip(a),clip,x,plan.out,fx.choice.code,fx.layer,Float(fx.amount))
                 }

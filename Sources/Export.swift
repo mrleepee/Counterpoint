@@ -3,8 +3,13 @@ import UniformTypeIdentifiers
 extension Studio {
     func selectMode(_ value:TransitionMode) {
         guard !blocked else{return}
+        guard let next,let p=plan else{return}
+        var marks=points
+        marks.layers=nil;marks.effect=nil
+        marks.out=p.out;marks.entry=p.entry
+        if p.bars>0 {marks.bridgeBars=p.bars;marks.blendBars=p.bars}
         mode=value
-        if let next {var marks=points;marks.layers=nil;cue(next,using:marks)}
+        cue(next,using:marks)
     }
     func showSet(){
         guard let a=current,let b=next else{return}

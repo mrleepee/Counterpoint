@@ -25,7 +25,7 @@ struct Browser:View {
                         Button("Find best"){dj.chooseBest()}.accessibilityLabel("Find best").help("Compare unplayed tracks and choose a future phrase, landing and mix treatment.").disabled(dj.blocked || dj.choices.isEmpty)
                     }
                 }.frame(height:32)
-                if solco {catalogue} else {matches}
+                if solco {catalogue} else if dj.current==nil {unloaded} else {matches}
             }
         }
     }
@@ -85,6 +85,30 @@ struct Browser:View {
         }
         return reverse ? list.reversed():list
     }
+    var available:[Track] {
+        dj.crate.tracks.filter { track in
+            let group=["All tracks","Unplayed","Beatmatched"].contains(dj.scope) || dj.scope==track.crateName ||
+                (dj.scope=="Stem analysed" && track.stems != nil)
+            return group && (query.isEmpty || track.name.localizedCaseInsensitiveContains(query))
+        }
+    }
+    var unloaded:some View {
+        ScrollView {
+            LazyVStack(spacing:3){
+                if available.isEmpty {Text("Add music or select All tracks.").foregroundStyle(Color.dim)}
+                ForEach(available){ t in
+                    HStack {
+                        Strip(track:t,start:0,span:t.duration,color:.ice).frame(width:85,height:26)
+                        names(t.title,t.artist).frame(maxWidth:.infinity,alignment:.leading)
+                            .overlay(LibraryDrag(dj:dj,url:t.id,title:t.title))
+                        Text(String(format:"%.1f BPM",t.bpm)).foregroundStyle(Color.dim)
+                        Button("Load A"){dj.dropTrack(t.id,onA:true)}
+                        Button("Load B"){dj.dropTrack(t.id,onA:false)}
+                    }.padding(8).background(Color.card,in:RoundedRectangle(cornerRadius:6))
+                }
+            }
+        }
+    }
     var matches:some View {
         VStack(spacing:4){
             HStack(spacing:10){
@@ -104,6 +128,16 @@ struct Browser:View {
         guard let a=dj.current else{return false}
         return dj.mode.canCompose(a,m.track)
     }
+    func transition(_ m:Match)->String {
+        if dj.next?.id==m.id {
+            if dj.draft != nil {return "Set cues"}
+            if dj.cueLength==0 {return "Free fade · 3 s"}
+            return "\(dj.cueLength) bars · "+dj.transitionName
+        }
+        if dj.history.contains(m.id) {return "Played"}
+        if isBridge(m) {return "Stem bridge"}
+        return m.sync ? m.plan.label+String(format:"  ·  %+.1f%%",m.delta):"Short fade"
+    }
     func row(_ m:Match)->some View {
         let selected=dj.next?.id==m.id
         let t=m.track
@@ -115,14 +149,14 @@ struct Browser:View {
             }.frame(maxWidth:.infinity,alignment:.leading)
             .contentShape(Rectangle())
             .overlay(LibraryDrag(dj:dj,url:t.id,title:t.title))
-            .help("Drag to A to load, or B to cue")
+            .help("Drag onto either paused deck")
             Text(String(format:"%.1f",t.bpm)).monospacedDigit().frame(width:57)
             Text(t.key).frame(width:41)
             Text("\(Int(t.energy*100))").foregroundStyle(Color.ice).frame(width:57)
-            Text(dj.history.contains(m.id) ? "Played" : isBridge(m) ? "Stem bridge" : m.sync ? m.plan.label+String(format:"  ·  %+.1f%%",m.delta) : "Short fade").font(.caption).foregroundStyle(Color.dim).frame(width:144,alignment:.leading).help(m.explanation)
+            Text(transition(m)).font(.caption).foregroundStyle(Color.dim).frame(width:144,alignment:.leading).help(m.explanation)
             HStack {
                 Button("Load "+dj.liveName){dj.dropTrack(t.id,onA:dj.liveA)}.buttonStyle(.plain).disabled(dj.blocked || dj.playing)
-                Button(selected ? "Cued":"Cue "+dj.idleName){dj.cue(m,hold:false)}.disabled(dj.blocked).tint(selected ? Color.ice:nil)
+                Button(selected ? "Loaded":"Cue "+dj.idleName){dj.cue(m,hold:false)}.disabled(dj.blocked || selected).tint(selected ? Color.ice:nil)
             }.frame(width:105)
         }.lineLimit(1).padding(.horizontal,8).frame(height:45)
         .background(selected ? Color.ice.opacity(0.13):Color.card,in:RoundedRectangle(cornerRadius:6))

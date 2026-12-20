@@ -26,6 +26,7 @@ extension Studio {
         }
         if manual || auditionSide==left {scrub(left,time,true);return}
         if isA {seekTo(time);tick()}
+        else if draft != nil {markWave(false,time,snap:false)}
         else if let m=next {
             var marks=points
             marks.entry=time
@@ -65,7 +66,7 @@ struct PadRow:View {
         }.buttonStyle(.plain)
         .accessibilityLabel("Deck "+(isA ? dj.liveName:dj.idleName)+" hot cue \(i+1), "+name)
         .help(saved==nil ? "Store "+clock(position):"Recall "+name+" · Right-click to replace or clear")
-        .disabled((dj.blocked && !dj.manual) || (!isA && !dj.ready))
+        .disabled((dj.blocked && !dj.manual) || (!isA && !dj.ready && dj.draft==nil))
         .contextMenu{
             Button("Store "+clock(position)){dj.storeHot(track,i,position)}
             if saved != nil {Button("Clear cue"){dj.storeHot(track,i,nil)}}

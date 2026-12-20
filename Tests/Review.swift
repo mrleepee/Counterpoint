@@ -30,7 +30,7 @@ import Foundation
             if style != .auto {
                 let key=buf[800000..<1000000].withUnsafeBytes{Data($0)}
                 precondition(distinct.insert(key).inserted)
-                let name="At-Night-to-Big-Fun-"+style.rawValue.replacingOccurrences(of:" ",with:"-")+".m4a"
+                let name="At-Night-to-Big-Fun-"+style.rawValue.replacingOccurrences(of:" ",with:"-").replacingOccurrences(of:"/",with:"-")+".m4a"
                 let writer=try WaveWriter(dir.appendingPathComponent(name),format:.aac)
                 try writer.append(buf)
                 try writer.close()

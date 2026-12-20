@@ -34,7 +34,7 @@ extension Studio {
                 DispatchQueue.main.async {
                     guard self.stemGeneration==generation else {return}
                     self.scanning=""
-                    if let id=self.next?.id,!self.mixing,!self.playing,let fresh=self.choices.first(where:{$0.id==id}){self.cue(fresh)}
+                    if let id=self.next?.id,self.draft==nil,!self.mixing,!self.playing,let fresh=self.choices.first(where:{$0.id==id}){self.cue(fresh)}
                 }
             } catch {
                 DispatchQueue.main.async {

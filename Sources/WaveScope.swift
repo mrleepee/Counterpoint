@@ -8,7 +8,7 @@ struct WaveScope:View {
     static let scales=[1,2,4,8,12,16,24,32]
     var body:some View {
         VStack(spacing:3) {
-            HStack(spacing:10){
+            HStack(spacing:6){
                 if dj.manual {
                     Label("Manual mix",systemImage:"slider.horizontal.3").foregroundStyle(Color.lime)
                     Text("Click a waveform to seek  ·  Scheduled mix on hold").foregroundStyle(Color.dim)
@@ -16,43 +16,38 @@ struct WaveScope:View {
                 BarSwitch(dj:dj)
                 Picker("Wave action",selection:$dj.waveTool){
                     ForEach(WaveTool.allCases,id:\.self){v in Text(v.rawValue).tag(v)}
-                }.labelsHidden().pickerStyle(.segmented).frame(width:216)
-                .help("Anchors fixes OFF and FULL. Set bars places the starts of the blend. Seek moves playback.")
-                if dj.anchoring {
+                }.labelsHidden().pickerStyle(.segmented).frame(width:220).disabled(dj.draft != nil)
+                .help("End cues sets OFF and FULL. Start cues sets OUT and IN. Seek moves playback.")
+                if dj.marking,dj.cueLength>0 {
                     Picker("Snap",selection:$dj.snapUnit){
                         ForEach(SnapUnit.allCases,id:\.self){v in Text(v.rawValue).tag(v)}
-                    }.frame(width:121)
+                    }.frame(width:112)
                 }
                 }
                 Divider().frame(height:17)
-                if !dj.manual {
-                    if dj.anchoring {
-                        Text(dj.suggestion.isEmpty ? "Click or drag each track to the handoff line":dj.suggestion)
-                            .foregroundStyle(dj.suggestion.isEmpty ? Color.dim:Color.lime).lineLimit(1)
-                            .help(dj.suggestion.isEmpty ? "Pick where the old track is OFF and the new one reaches FULL. Drag either lane or nudge a beat.":dj.suggestion)
-                    }else if let fx=dj.output.waiting?.effect {
-                        Text(fx.choice.rawValue+" · "+fx.target).foregroundStyle(Color.lime).lineLimit(1)
-                    }
+                if !dj.manual,dj.next != nil {CueTools(dj:dj)}
+                if !dj.suggestion.isEmpty && dj.draft==nil {
+                    Text(dj.suggestion).font(.caption).foregroundStyle(Color.lime).lineLimit(1).help(dj.suggestion)
                 }
-                Spacer()
+                Spacer(minLength:0)
                 Button{zoom(1)}label:{Image(systemName:"minus.magnifyingglass")}.disabled(bars>=32).help("Zoom out")
                 Menu {
                     ForEach(Self.scales,id:\.self){n in Button("\(n) "+(n==1 ? "bar":"bars")){bars=n}}
-                }label:{Text("\(bars) "+(bars==1 ? "bar":"bars")).monospacedDigit()}.frame(width:85)
+                }label:{Text("\(bars) "+(bars==1 ? "bar":"bars")).monospacedDigit()}.frame(width:78)
                 Button{zoom(-1)}label:{Image(systemName:"plus.magnifyingglass")}.disabled(bars<=1).help("Zoom in")
-                Button("Reset"){bars=12}.help("Six bars either side of the playhead")
+                Button{bars=12}label:{Image(systemName:"arrow.counterclockwise")}.help("Six bars either side of the playhead")
             }.font(.callout).padding(.bottom,3)
             if let a=dj.current {
                 ForEach([true,false],id:\.self){side in
                     let pos=dj.auditionSide==side ? dj.phonePosition:dj.deckTime(side)
-                    if dj.anchoring,let p=dj.plan,let b=dj.next?.track,dj.auditionSide != side {
+                    if dj.marking,let b=dj.next?.track,dj.auditionSide != side {
                         let first=dj.liveA==side
-                        AnchorLane(dj:dj,track:first ? a:b,first:first,audio:first ? dj.output.live:dj.output.waiting?.audio,
-                                   bars:bars,endpoint:first ? p.clear:p.full,count:p.bars)
+                        AnchorLane(dj:dj,track:first ? a:b,first:first,audio:first ? dj.output.live:dj.cueAudio,
+                                   bars:bars,endpoint:dj.cueCenter(first),count:dj.cueLength)
                             .frame(height:height)
                     } else if dj.liveA==side {lane(a,true,dj.output.live,pos,dj.manual ? nil:dj.actualStart)}
                     else if let b=dj.next?.track {
-                        lane(b,false,dj.output.waiting?.audio,pos,dj.manual ? nil:dj.plan?.entry)
+                        lane(b,false,dj.cueAudio,pos,dj.manual ? nil:dj.plan?.entry)
                     }
                 }
             }
@@ -76,17 +71,12 @@ struct WaveScope:View {
             }
             Text((first ? dj.liveName:dj.idleName)+(cued ? "   CUE":"")).font(.caption.bold()).padding(.horizontal,6).padding(.vertical,2)
                 .foregroundStyle(Color.stage).background(cued ? Color.pink:color,in:RoundedRectangle(cornerRadius:4)).padding(4)
-            if !cued && !dj.manual && (dj.waveTool == .start || !first) && (dj.plan?.bars ?? 0)>0 {
-                BarBrush(dj:dj,track:t,first:first,from:from,span:span)
-                    .id(t.id).allowsHitTesting(dj.ready && !dj.blocked)
-            } else {
             WaveformInput(isA:first){fraction,edit in
                 let at=from+fraction*span
                 if cued || dj.manual {dj.scrub(first==dj.liveA,max(0,min(at,t.duration)),true);return}
                 guard !dj.blocked else{return}
                 guard at>=0,at<t.duration else{return}
                 if first && !edit {seekTo(at);dj.tick()} else {dj.setPoint(first,time:at)}
-            }
             }
         }.frame(height:height).clipped().background(Color.card.opacity(0.46))
     }

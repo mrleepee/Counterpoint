@@ -36,7 +36,7 @@ extension Studio {
         // downbeat cannot invalidate the active and queued owners.
         setPlaying(0);tick()
         guard !mixing else {setPlaying(1);return}
-        stopCue();cancelPreparation()
+        stopCue();cancelPreparation();draft=nil;preparingAudio=nil
         pool.reset()
         output.current(p.a,p.source)
         liveA=p.liveA;selectLiveSide(liveA ? 0:1)

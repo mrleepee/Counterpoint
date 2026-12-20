@@ -99,6 +99,6 @@ struct WaveformInput:NSViewRepresentable {
     func makeNSView(context:Context)->Input {Input()}
     func updateNSView(_ v:Input,context:Context) {
         v.choose=action;v.scrub=scrub
-        v.toolTip=scrub != nil ? "Drag to scrub. Hold Shift for fine movement. With Cue on, only the headphones move." : isA ? "Click to seek. Option-click to set OUT.":"Click to set IN."
+        v.toolTip=scrub != nil ? "Drag to scrub. Hold Shift for fine movement. With Phones on, only the headphones move." : isA ? "Click to seek. Option-click to set OUT.":"Click to set IN."
     }
 }

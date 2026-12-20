@@ -22,11 +22,7 @@ struct TransitionEditor:View {
                 Text("Edit transition").font(.title2.bold())
                 if TransitionMode.bridge.canCompose(a,b),a.stems != nil,b.stems != nil,(dj.bridge?.separated ?? 2)==2 {BreakdownButton(dj:dj)}
                 Spacer()
-                Picker("Method",selection:Binding(get:{dj.mode},set:changeMode)){
-                    ForEach(TransitionMode.allCases,id:\.self){v in
-                        Text(v.label).tag(v).disabled(v != .auto && v != .blend && !TransitionMode.bridge.canCompose(a,b))
-                    }
-                }.frame(width:194)
+                TransitionPicker(dj:dj)
             }
             lane(true,a)
             lane(false,b)
@@ -35,7 +31,7 @@ struct TransitionEditor:View {
                     Picker(layout.composed ? "Bridge length":"Crossfade",selection:Binding(get:{layout.bars},set:changeBars)){
                         ForEach([2,4,6,8,16],id:\.self){n in
                             Text("\(n) bars").tag(n)
-                                .disabled(Double(n)*a.bar+0.3>=a.duration || Double(n)*b.bar/(layout.composed ? 1:0.7)+0.1>=b.duration)
+                                .disabled(!dj.canChangeOverlap(n)).help(dj.lengthHint(n))
                         }
                     }.pickerStyle(.segmented).frame(width:450)
                 } else {Text("Short fade · 3 seconds")}
@@ -117,25 +113,7 @@ struct TransitionEditor:View {
         if first {marks.out=snapped} else {marks.entry=snapped}
         if done {dragging=nil;apply(marks)} else {dragging=marks}
     }
-    func changeMode(_ style:TransitionMode) {
-        guard !dj.previewing else{return}
-        dj.mode=style
-        var marks=dj.points;marks.layers=nil
-        apply(marks)
-    }
-    func changeBars(_ bars:Int){
-        if dj.anchoring {
-            guard let marks=dj.anchorMarks(layout.clear,layout.full,bars) else{
-                dj.issue="Leave more room before both anchors for that length.";return
-            }
-            dj.applyAnchors(marks)
-            return
-        }
-        var marks=dj.points
-        marks.bridgeBars=bars
-        marks.blendBars=bars
-        apply(marks)
-    }
+    func changeBars(_ bars:Int){dj.changeOverlap(bars)}
     func apply(_ marks:PairCues){
         guard !dj.previewing else{return}
         dj.cue(m,using:marks)

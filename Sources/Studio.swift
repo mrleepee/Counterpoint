@@ -12,6 +12,8 @@ import UniformTypeIdentifiers
     @Published var desk=CPDesk()
     @Published var drive=CPDrive()
     @Published var assist=Assist(){didSet{assist.apply();updateAssist()}}
+    @Published var draft:CueDraft?
+    @Published var preparingAudio:Audio?
     @Published var waveTool=WaveTool.anchors
     @Published var snapUnit=SnapUnit.bar
     @Published var suggestion=""
@@ -92,7 +94,7 @@ import UniformTypeIdentifiers
             load(a,restore:b.id,using:PairCues(blendBars:2))
             return
         }
-        if current == nil, !working, let start = crate.tracks.first(where:{$0.id == crate.last}) ?? crate.tracks.first {
+        if current == nil, crate.emptyDecks != true, !working, let start = crate.tracks.first(where:{$0.id == crate.last}) ?? crate.tracks.first {
             if start.id==crate.last {mode=TransitionMode(rawValue:crate.method ?? "") ?? .auto}
             liveA=crate.liveOnB != true
             load(start,hold:crate.returnHeld==true,restore:start.id==crate.last ? crate.queued:nil,using:crate.lastCues)
@@ -203,7 +205,7 @@ import UniformTypeIdentifiers
     }
     func load(_ t: Track, play: Bool=false, hold:Bool=false,restore:URL?=nil,using edits:PairCues?=nil) {
         guard !manual,!previewing,!mixing,!playing else{return}
-        stopCue();dragTime=nil;suggestion=""
+        stopCue();dragTime=nil;suggestion="";draft=nil;preparingAudio=nil;crate.emptyDecks=false
         held=false;crate.liveOnB = !liveA;crate.returnHeld=false
         let request = UUID()
         token=request;working=true;issue=""
@@ -239,16 +241,17 @@ import UniformTypeIdentifiers
         let style=mode
         var requested=edits ?? (next?.id==m.id ? points:PairCues())
         if !style.canCompose(a,m.track) {requested.breakdown=nil}
+        if style == .blend && edits==nil && m.id != next?.id {requested.effect=points.effect}
         if hold != true && playing && m.sync && requested.out==nil && m.plan.start<state.time+2,
            let upcoming=QuickMix.plan(a,m.track,after:state.time+2) {
             requested.out=upcoming.start
         }
         let marks=requested
         let cached=pool.lookup(source,m.id)
-        let retained=reuse ?? (next?.id==m.id ? output.waiting?.audio:nil) ?? cached?.audio
+        let retained=reuse ?? (next?.id==m.id ? cueAudio:nil) ?? cached?.audio
         let request=UUID()
         guard output.clearNext() else {tick();return}
-        token=request;ready=false;issue=""
+        token=request;ready=false;issue="";preparingAudio=retained;draft=nil
 
         held=hold ?? (held && next?.id==m.id && !live)
         points=marks;bridge=nil;next=m
@@ -288,13 +291,14 @@ import UniformTypeIdentifiers
             } catch {DispatchQueue.main.async {
                 guard self.token==request else{return}
                 self.issue="Could not prepare \(m.track.title). "+error.localizedDescription
-                self.next=nil
+                self.next=nil;self.preparingAudio=nil
             }}
         }
     }
     func install(_ item:Prepared,_ match:Match,_ style:TransitionMode,_ marks:PairCues) {
         if playing && !held && state.time>item.start {held=true;issue="OUT has passed. Choose another bar and schedule it."}
         output.queue(match,item,hold:held)
+        preparingAudio=nil;draft=nil
         crate.returnHeld=held
         bridge=item.bridge
         if bridge?.chosen==3 {
@@ -331,7 +335,7 @@ import UniformTypeIdentifiers
         if playing,bridge != nil,let m=next {bridgeNow(m);return}
         if !playing {toggle()}
         if playing && ready {
-            if let a=current,let m=next,let prepared=output.waiting,let fx=prepared.effect,fx.choice != .clean {
+            if let a=current,let m=next,let prepared=output.waiting,let fx=prepared.effect,fx.choice != .clean,fx.choice != .classic {
                 let t=a.downbeat+ceil((state.time+0.45-a.downbeat)/a.bar)*a.bar
                 if t+Double(prepared.bars)*a.bar+0.22<a.duration {
                     var updated=points
@@ -386,13 +390,13 @@ import UniformTypeIdentifiers
     }
     func remove(_ t: Track){
         guard !blocked, t.id != current?.id else{return}
-        if next?.id==t.id {stopCue();guard output.clearNext() else {tick();return};token=UUID();bridge=nil;next=nil;ready=false}
+        if next?.id==t.id {stopCue();guard output.clearNext() else {tick();return};token=UUID();draft=nil;preparingAudio=nil;bridge=nil;next=nil;ready=false}
         if lastPass?.a.id==t.id || lastPass?.m.id==t.id {lastPass=nil}
         crate.tracks.removeAll{$0.id==t.id};rank();persist()
     }
     func clear(){
         stopCue();dragTime=nil;stopScan();token=UUID();stemGeneration=UUID();scanning="";scope="All tracks";pool.reset();output.reset()
-        lastPass=nil;held=false;liveA=true;bridge=nil;current=nil;next=nil;working=false;ready=false;history=[];choices=[]
+        lastPass=nil;draft=nil;preparingAudio=nil;held=false;liveA=true;bridge=nil;current=nil;next=nil;working=false;ready=false;history=[];choices=[]
         crate=Crate();issue="";state=CPState();persist()
     }
 }

@@ -11,7 +11,7 @@ extension Studio {
         if let dragTime{return dragTime}
         if mixing || previewing {return state.other}
         if manual || desk.following != 0 {return desk.other}
-        return plan?.entry ?? 0
+        return draft?.entry ?? draft?.oldEntry ?? plan?.entry ?? 0
     }
     func toggleManual(){
         tick()
@@ -40,9 +40,9 @@ extension Studio {
                 held=true;crate.returnHeld=true;persist()
             }
             scrubDeck(left==liveA ? 1:0,seconds);tick()
-        } else if ready {
+        } else if ready || draft != nil {
             if done {
-                if anchoring {anchor(false,seconds)} else {setPoint(false,time:seconds)}
+                if marking {markWave(false,seconds)} else {setPoint(false,time:seconds)}
             } else {dragTime=seconds}
         }
     }
@@ -59,7 +59,7 @@ extension Studio {
     func listen(_ left:Bool){
         if auditionSide==left {stopCue();return}
         let live=left==liveA
-        guard let audio=live ? output.live:output.waiting?.audio,let t=live ? current:next?.track else{return}
+        guard let audio=live ? output.live:cueAudio,let t=live ? current:next?.track else{return}
         guard canMonitor(cueDevice) else {
             issue="Choose separate headphones in Outputs. Set speakers as the Mac sound output."
             return
@@ -92,6 +92,6 @@ extension Studio {
         guard let left=auditionSide else{return}
         let at=monitorTime()
         stopCue()
-        if manual {scrub(left,at,true)} else if anchoring {anchor(left==liveA,at)} else {setPoint(left==liveA,time:at)}
+        if manual {scrub(left,at,true)} else if marking {markWave(left==liveA,at)} else {setPoint(left==liveA,time:at)}
     }
 }

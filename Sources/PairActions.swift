@@ -29,7 +29,7 @@ extension Studio {
     var outgoing:DeckSetting {liveA ? leftDeck:rightDeck}
     var incoming:DeckSetting {liveA ? rightDeck:leftDeck}
     var savedHere:Bool {
-        guard let a=current,let b=next,let item=output.waiting else{return false}
+        guard ready,let a=current,let b=next,let item=output.waiting else{return false}
         return saved.contains{$0.from==a.id && $0.to==b.id && $0.method==mode.rawValue &&
             $0.points==savedSettings(item) && ($0.outgoing ?? outgoing)==outgoing && ($0.incoming ?? incoming)==incoming && ($0.assist ?? assist)==assist}
     }
@@ -48,7 +48,7 @@ extension Studio {
         if let settings=pair.assist {assist=settings}
         if let setting=pair.outgoing {adjust(liveA,setting)}
         if let setting=pair.incoming {adjust(!liveA,setting)}
-        load(track,restore:pair.to,using:pair.points)
+        load(track,hold:true,restore:pair.to,using:pair.points)
     }
     func setPoint(_ isA:Bool,time:Double) {
         guard !blocked,ready,let a=current,let m=next,let p=plan else{return}

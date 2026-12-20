@@ -67,6 +67,12 @@ static float split(float x,float &low,float cut){
 static Stereo cross(Stereo x,Stereo y,float gain,const Intro& data,int cursor,Stereo& leftLow,Stereo& rightLow){
   float t=float(cursor)/data.pcm.size();
   float f=cosf(t*float(M_PI_2)),g=sinf(t*float(M_PI_2))*gain;
+  // Classic holds the new channel at half level through the first half.
+  // A short entry ramp prevents a step at nonzero samples.
+  if(data.classic){
+    f=1-t;
+    g=gain*max(.5f,t)*ramp(cursor,0,240);
+  }
   float trade=clamp((t-.39f)*4.55f,0.f,1.f);
   float cut=data.sync?.94f:0;
   x={f*split(x.l,leftLow.l,cut*trade)+g*split(y.l,rightLow.l,cut*(1-trade)),
@@ -376,6 +382,7 @@ int startComparison(){
 };
 Transport master;
 }
+void setClassic(void* raw){((Intro*)raw)->classic=true;}
 void setLocalTrim(void* raw,double gain){((Intro*)raw)->trim=gain;}
 void setAssist(int key,int gain,int bars){return master.setAssist(key,gain,bars);}
 CPDrive driveState(){return master.driveState();}
@@ -491,6 +498,7 @@ void prepareComparison(void *raw,CPClip from,CPClip to,double startAt){
  float gain=clamp(.112*sqrt(2.*count/(energy+1e-10)),.35,2.0);
  for(auto& v:data.review)v=v*gain;
 }
+int comparisonLead(void *raw){return ((Intro*)raw)->reviewLead;}
 int comparisonFrames(void *raw){return ((Intro*)raw)->review.size();}
 void comparisonStereo(void *raw,float *dest) {
  for(auto s:((Intro*)raw)->review){*dest++=s.l;*dest++=s.r;}

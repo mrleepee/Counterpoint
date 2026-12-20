@@ -163,6 +163,67 @@ import SwiftUI
         precondition(dj.plan!.out>dj.state.time && !dj.suggestion.isEmpty)
         try capture("find-best14")
         print("PASS future suggestion",dj.suggestion)
+        dj.editing=true
+        dj.chooseStyle(.clean);wait{dj.ready}
+        precondition(dj.transitionName=="Clean" && dj.output.waiting?.effect?.choice == .clean)
+        wait{dj.comparisons.picks.count==3}
+        let picks=dj.comparisons.picks
+        precondition(Set(picks).count==3 && picks.contains(.clean) && picks.contains(.classic))
+        print("PASS rendered and ranked",picks.map{$0.rawValue})
+        dj.editing=false
+        dj.chooseStyle(.classic);wait{dj.ready}
+        precondition(dj.transitionName=="Classic 50/50")
+        let library=dj.crate.tracks.map{$0.id}
+        let loaded=dj.next!.track
+        dj.storeHot(loaded,1,36)
+        dj.clearMixCues()
+        precondition(!dj.ready && dj.draft != nil && dj.state.queued==0 && dj.hot(loaded,1)==36)
+        dj.changeOverlap(6)
+        dj.snapUnit = .free
+        dj.markWave(false,42.12)
+        precondition(dj.startCue(false)==42.12 && dj.startCue(true)==nil && !dj.ready)
+        try capture("blank15")
+        dj.markWave(true,60.123)
+        dj.markWave(false,45.25)
+        wait{dj.ready}
+        precondition(dj.held && dj.plan!.bars==6 && dj.plan!.out==60.123 && dj.plan!.entry==45.25)
+        dj.savePair()
+        let saved=dj.saved.first!
+        precondition(dj.savedHere && saved.points.effect == .classic)
+        try capture("manual15")
+        let small=NSHostingView(rootView:WindowContent(dj:dj).frame(width:1080,height:700))
+        small.frame=NSRect(x:0,y:0,width:1080,height:700)
+        let smallWindow=NSWindow(contentRect:small.frame,styleMask:[.borderless],backing:.buffered,defer:false)
+        smallWindow.contentView=small
+        small.layoutSubtreeIfNeeded()
+        let compact=small.bitmapImageRepForCachingDisplay(in:small.bounds)!
+        small.cacheDisplay(in:small.bounds,to:compact)
+        try compact.representation(using:.png,properties:[:])!.write(to:URL(fileURLWithPath:"build/small15.png"))
+        window.contentView=host
+        dj.resetMixCues();wait{dj.ready}
+        precondition(dj.points.entry==nil && dj.points.out==nil && !dj.savedHere)
+        dj.recall(saved);wait{dj.ready}
+        precondition(dj.savedHere && dj.held && dj.plan!.bars==6 && dj.plan!.out==60.123 && dj.plan!.entry==45.25)
+        dj.clearPads()
+        precondition(dj.hot(loaded,1)==nil && dj.savedHere)
+        print("PASS Clean and Classic, clear, reverse-order wave clicks, rapid edit, reset and recall")
+        setPlaying(1);dj.tick()
+        let live=dj.liveA
+        dj.eject(live)
+        precondition(dj.playing && dj.current?.id==saved.from)
+        dj.eject(!live)
+        precondition(dj.playing && dj.current?.id==saved.from && dj.next==nil)
+        setPlaying(0);dj.tick()
+        dj.dropTrack(saved.to,onA:!live);wait{dj.ready}
+        let pos=dj.deckTime(!live)
+        dj.eject(live)
+        precondition(!dj.playing && dj.liveA != live && dj.current?.id==saved.to && abs(dj.state.time-pos)<0.001)
+        dj.eject(!live)
+        precondition(dj.current==nil && dj.next==nil && dj.crate.emptyDecks==true && dj.crate.tracks.map{$0.id}==library)
+        try capture("empty15")
+        dj.dropTrack(saved.from,onA:false);wait{!dj.working}
+        precondition(!dj.liveA && dj.current?.id==saved.from && dj.crate.emptyDecks==false)
+        print("PASS protected live deck, idle eject, parked position, both empty and reload")
         dj.output.reset()
         print("PASS bar selection, six bars, alignment, layers, saved four-bar FX stack, cancellation, sample-accurate schedule and handoff")
     }

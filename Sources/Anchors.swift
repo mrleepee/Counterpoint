@@ -10,11 +10,11 @@ enum SnapUnit:String,CaseIterable {
     }
 }
 enum WaveTool:String,CaseIterable {
-    case anchors="Anchors",start="Set bars",seek="Seek"
+    case anchors="End cues",start="Start cues",seek="Seek"
 }
 
 extension Studio {
-    var anchoring:Bool { waveTool == .anchors && !manual && (plan?.bars ?? 0)>0 }
+    var anchoring:Bool { waveTool == .anchors && draft==nil && !manual && (plan?.bars ?? 0)>0 }
     var pausedMix:Bool {mixing && !playing && !previewing}
     func unwind(){
         if pausedMix && resetOverlap() != 0 {held=false;tick()}
@@ -31,7 +31,7 @@ extension Studio {
         return marks
     }
     func anchor(_ first:Bool,_ seconds:Double,snap:Bool=true){
-        guard let p=plan,let a=current,let m=next,ready,!blocked || pausedMix else{return}
+        guard let p=plan,let a=current,let m=next,canMark else{return}
         let t=first ? a:m.track
         let target=snap ? snapUnit.snap(seconds,t,first ? liveMap:idleMap):seconds
         guard let marks=anchorMarks(first ? target:p.clear,first ? p.full:target,p.bars) else{
@@ -72,27 +72,34 @@ struct AnchorLane:View {
     let count:Int
     @State private var offset=0.0
     @State private var hover:Double?
+    @State private var brush:BarBrush?
     var tint:Color {first==dj.liveA ? .lime:.ice}
     var map:Arrangement? {first ? dj.liveMap:dj.idleMap}
-    var tag:String {(first ? dj.liveName:dj.idleName)+(first ? "  OFF":"  FULL")}
+    var tag:String {
+        let name=first ? dj.liveName:dj.idleName
+        return name+"  "+(dj.anchoring ? (first ? "OFF":"FULL"):(first ? "OUT":"IN"))
+    }
+    var marked:Bool {dj.startCue(first) != nil}
     var body:some View {
         GeometryReader { geo in
             let w=max(1,geo.size.width),span=track.bar*Double(bars)
             let center=endpoint+offset
             let from=center-span/2
-            let start=endpoint-Double(count)*track.bar
+            let length=count>0 ? Double(count)*track.bar:3
+            let start=dj.anchoring ? endpoint-length:endpoint
             let active=dj.playing || dj.previewing || dj.mixing
             let position=first ? dj.state.time:dj.state.other
             ZStack(alignment:.topLeading){
                 if let audio {
                     ScopePlot(data:audio.detail,track:track,tint:tint,from:from,span:span,
-                              first:first,mark:start,finish:endpoint,pads:dj.crate.pads?[track.id.path] ?? [:],arrangement:map)
+                              first:first,mark:marked ? start:nil,finish:marked ? start+length:nil,pads:dj.crate.pads?[track.id.path] ?? [:],arrangement:map)
                 }
                 if active && (first || dj.previewing || dj.mixing) && position>=from && position<=from+span {
                     Rectangle().fill(tint).frame(width:3).offset(x:(position-from)/span*w)
                 }
-                if let hover,offset==0 {
-                    let at=dj.snapUnit.snap(from+span*hover/w,track,map)
+                if let brush {brush.overlay(track,from,span,w)}
+                else if let hover,offset==0 {
+                    let at=count>0 ? dj.snapUnit.snap(from+span*hover/w,track,map):from+span*hover/w
                     let x=(at-from)/span*w
                     Rectangle().fill(.orange).frame(width:1).offset(x:x)
                     Text(stamp(at)).monospacedDigit().foregroundStyle(.orange).padding(4).background(.black,in:Capsule()).offset(x:min(w-90,max(0,x+5)),y:21)
@@ -100,7 +107,7 @@ struct AnchorLane:View {
                 Rectangle().fill(.white).frame(width:2).offset(x:w/2-1)
                 HStack(spacing:6){
                     Text(tag).bold().foregroundStyle(tint)
-                    Text(stamp(center)).monospacedDigit()
+                    Text(marked ? stamp(center):"Click to set").monospacedDigit()
                 }.padding(5).background(.black.opacity(0.9),in:RoundedRectangle(cornerRadius:5)).padding(4)
                 beatControls.frame(maxWidth:.infinity,alignment:.trailing).padding(.top,3)
             }.clipped().contentShape(Rectangle())
@@ -108,20 +115,28 @@ struct AnchorLane:View {
                 if case let .active(p)=phase {hover=p.x} else{hover=nil}
             }
             .gesture(DragGesture(minimumDistance:0).onChanged{v in
-                if abs(v.translation.width)>4 {offset = -v.translation.width/w*span}
+                if brush != nil || (dj.waveTool == .start && count>0 && dj.ready && NSEvent.modifierFlags.contains(.shift)) {
+                    brush=BarBrush(track,from+span*v.startLocation.x/w,from+span*v.location.x/w)
+                } else {offset=abs(v.translation.width)>4 ? -v.translation.width/w*span:0}
             }.onEnded{v in
+                if let range=brush {
+                    brush=nil;offset=0;hover=nil
+                    if geo.frame(in:.local).contains(v.location) {dj.drawBars(first,range.start,range.count)}
+                    return
+                }
                 let seconds=abs(v.translation.width)>4 ? endpoint-v.translation.width/w*span:endpoint+(v.location.x/w-0.5)*span
                 offset=0;hover=nil
                 if v.location.y<32 && v.location.x>w-146 {return}
-                dj.anchor(first,seconds)
+                dj.markWave(first,seconds)
             })
-            .allowsHitTesting(dj.ready && (!dj.blocked || dj.pausedMix))
+            .allowsHitTesting(dj.canMark)
+            .help("Click to set "+tag+". Drag the audio to the line. In Start cues, Shift-drag across bars to set the length.")
         }.clipped().background(Color.card.opacity(0.46))
     }
     var beatControls:some View {
         HStack(spacing:5) {
             ForEach([-1,1],id:\.self){ sign in
-                Button(sign<0 ? "−1 beat":"+1 beat"){dj.anchor(first,endpoint+Double(sign)*track.bar/4,snap:false)}
+                Button(sign<0 ? "−1 beat":"+1 beat"){dj.markWave(first,endpoint+Double(sign)*track.bar/4,snap:false)}
                     .buttonStyle(.bordered).controlSize(.small)
                     .accessibilityLabel(tag+(sign<0 ? " earlier":" later")+" by one beat")
             }

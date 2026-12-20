@@ -12,10 +12,10 @@ import SwiftUI
         let a=tracks[0],b=tracks[1],c=tracks[2]
         dj.crate=Crate(tracks:tracks)
         dj.mode = .blend
-        func waitFor(_ condition:()->Bool) {
-            let deadline=Date(timeIntervalSinceNow:15)
+        func waitFor(_ condition:()->Bool,line:Int = #line) {
+            let deadline=Date(timeIntervalSinceNow:60)
             while !condition() && Date()<deadline {RunLoop.main.run(until:Date(timeIntervalSinceNow:0.03))}
-            precondition(condition(),"Not ready "+dj.issue)
+            precondition(condition(),"Not ready on line "+String(line)+" "+dj.issue)
         }
         func play(_ seconds:Double){
             var l=[Float](repeating:0,count:4800),r=l

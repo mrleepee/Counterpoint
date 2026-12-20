@@ -3,6 +3,7 @@ import Foundation
 struct Crate: Codable {
     var tracks: [Track] = []
     var votes: [Vote] = []
+    var emptyDecks:Bool?
     var liveOnB:Bool?
     var returnHeld:Bool?
     var last: URL?

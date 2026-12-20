@@ -1,14 +1,15 @@
 import SwiftUI
 struct PairMenu:View {
     @ObservedObject var dj:Studio
+    @State private var confirm=false
     var body:some View {
         Menu {
             Button(dj.savedHere ? "Pair saved":"Save current pair"){dj.savePair()}.disabled(!dj.ready || dj.savedHere)
-            Button("Use two-bar mix") {
-                if let m=dj.next {dj.mode = .blend;dj.cue(m,using:PairCues(blendBars:2))}
-            }.disabled(dj.next?.sync != true)
-            Button("Reset cue points"){if let m=dj.next {dj.cue(m,using:PairCues())}}
-                .disabled(!dj.points.changed || dj.playing)
+            Button("Use two-bar mix"){dj.changeOverlap(2)}.disabled(!dj.canChangeOverlap(2))
+            Button("Clear mix cues"){dj.clearMixCues()}.disabled(!dj.canMark)
+            Button("Clear all hot cues on loaded decks…"){confirm=true}.disabled(dj.current==nil)
+            Button("Reset cue points"){dj.resetMixCues()}
+                .disabled(!dj.canMark)
             if !dj.saved.isEmpty {
                 Divider()
                 SwiftUI.Section("Load a saved pair") {
@@ -22,11 +23,15 @@ struct PairMenu:View {
                     }
                 }
             }
-        }label:{Text(dj.savedHere ? "Saved ✓":"Pairs")}.frame(width:84)
+        }label:{Text("Pairs")}.frame(width:84)
+        .alert("Clear hot cues on loaded decks?",isPresented:$confirm){
+            Button("Cancel",role:.cancel){}
+            Button("Clear hot cues",role:.destructive){dj.clearPads()}
+        }message:{Text("Removes numbered pads from these tracks. Mix points and saved pairs are kept.")}
         .disabled(dj.blocked).help("Save these cues and method, recall a pair or reset the markers")
     }
     func title(_ pair:SavedPair)->String {
         func name(_ url:URL)->String {dj.crate.tracks.first{$0.id==url}?.title ?? url.lastPathComponent}
-        return name(pair.from)+" → "+name(pair.to)+"  ·  "+(TransitionMode(rawValue:pair.method)?.label ?? pair.method)
+        return name(pair.from)+" → "+name(pair.to)+"  ·  "+Studio.transitionName(TransitionMode(rawValue:pair.method) ?? .auto,pair.points)
     }
 }

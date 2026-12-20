@@ -5,12 +5,13 @@ enum EffectSource:String,Codable,CaseIterable {
 }
 
 enum MixStyle:String, Codable, CaseIterable {
-    case auto="Auto", clean="Clean", echo="Echo Out", wash="Wash", sweep="Sweep"
+    case auto="Auto", clean="Clean", classic="Classic 50/50", echo="Echo Out", wash="Wash", sweep="Sweep"
     case carry="Vocal Carry", drop="Drop", roll="Roll"
     var hint:String {
         switch self {
         case .auto: return "Choose from the activity at these cues."
-        case .clean: return "Trade bass and level without a tail."
+        case .clean: return "Equal-power fade with a bass swap. Both faders reach 71% halfway."
+        case .classic: return "Start at 100/50, meet at 50/50, finish at 0/100. Bass swaps in the middle."
         case .echo: return "Repeat a short piece of the phrase every half beat."
         case .wash: return "Let the phrase dissolve into a filtered stereo room."
         case .sweep: return "Thin the outgoing track and open the incoming highs."
@@ -50,6 +51,7 @@ struct EffectPlan {
             }
         case .carry:return "Vocal stem"
         case .clean:return "EQ + faders"
+        case .classic:return "50/50 + bass swap"
         case .sweep:return "Both decks"
         case .drop:return "Bass cut"
         default:return ""

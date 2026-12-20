@@ -9,7 +9,7 @@ struct Intro {
  int reviewLead=0;
  double cue,end;
  bool sync;
- bool printed=false;
+ bool printed=false, classic=false;
  double trim=1;
  double start=0, pickup=0, dry=0;
 };

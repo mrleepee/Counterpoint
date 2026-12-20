@@ -9,35 +9,37 @@ struct WindowContent: View {
     let timer = Timer.publish(every:1.0/30.0,on:.main,in:.common).autoconnect()
     var body:some View {
         GeometryReader { geo in
-        VStack(spacing:9){
-            header
+        let compact=geo.size.height<800
+        VStack(spacing:compact ? 4:9){
+            header(narrow:geo.size.width<1280)
             HStack(spacing:14) {
                 Deck(dj:dj,sideA:true,bars:detail ? zoom:0)
                 Deck(dj:dj,sideA:false,bars:detail ? zoom:0)
             }
             MixerBar(dj:dj)
             if detail,dj.current != nil {
-                let budget=geo.size.height-(dj.prefetch && !dj.anchoring ? 748:690)-(dj.issue.isEmpty ? 0:32)
-                let laneHeight=min(220,max(65,budget/2))
-                WaveScope(dj:dj,bars:$zoom,height:dj.manual || dj.anchoring || dj.bridge==nil ? laneHeight:max(57,laneHeight-60))
-                if !dj.manual,!dj.anchoring,let report=dj.bridge,let a=dj.current,let m=dj.next {
+                let budget=geo.size.height-(dj.prefetch && !dj.marking ? 748:690)-(dj.issue.isEmpty ? 0:32)
+                let laneHeight=min(220,max(compact ? 57:65,budget/2))
+                WaveScope(dj:dj,bars:$zoom,height:dj.manual || dj.marking || dj.bridge==nil ? laneHeight:max(57,laneHeight-60))
+                if !dj.manual,!dj.marking,let report=dj.bridge,let a=dj.current,let m=dj.next {
                     BridgeView(liveA:dj.liveA,report:report,a:a,b:m.track,progress:dj.state.progress,choose:dj.selectMode)
-                } else if !dj.ready,dj.plan?.composed==true {
+                } else if dj.draft==nil,!dj.ready,dj.plan?.composed==true {
                     HStack {ProgressView().controlSize(.small);Text("Preparing bridge…").foregroundStyle(Color.dim)}.frame(height:28)
                 }
             }
             if !dj.manual {
-                if dj.next != nil {LiveMix(dj:dj)}
+                if let draft=dj.draft {Text(draft.prompt+"  ·  Mix on hold").foregroundStyle(Color.orange).frame(height:32)}
+                else if dj.next != nil {LiveMix(dj:dj)}
                 transport
             }
-            if !detail && !dj.manual {BarSwitch(dj:dj)}
-            if !dj.manual,!dj.anchoring,dj.prefetch,dj.current != nil,(dj.bridge==nil || geo.size.height>=835 || !detail) {BridgeShelf(dj:dj,pool:dj.pool)}
+            if !detail && !dj.manual {HStack{BarSwitch(dj:dj);CueTools(dj:dj)}}
+            if !dj.manual,!dj.marking,(!compact || !detail),dj.prefetch,dj.current != nil,(dj.bridge==nil || geo.size.height>=835 || !detail) {BridgeShelf(dj:dj,pool:dj.pool)}
             if !dj.issue.isEmpty {
                 HStack{Text(dj.issue).lineLimit(2);Spacer();Button("Dismiss"){dj.issue=""}}.foregroundStyle(.orange)
             }
             Divider()
             Browser(dj:dj)
-        }.padding(.horizontal,18).padding(.vertical,12)
+        }.padding(.horizontal,18).padding(.vertical,compact ? 5:12)
         }
         .frame(minWidth:1080,minHeight:700).background(Color.stage)
         .preferredColorScheme(.dark).onAppear {dj.resume()}
@@ -69,11 +71,11 @@ struct WindowContent: View {
             Button("Clear",role:.destructive){dj.clear()}
         }message:{Text("Playback will stop. Your music files stay on disk.")}
     }
-    var header:some View {
-        HStack(spacing:12) {
+    func header(narrow:Bool)->some View {
+        HStack(spacing:narrow ? 7:12) {
             Image(systemName:"waveform").font(.system(size:23,weight:.bold)).foregroundStyle(Color.lime)
             Text("Counterpoint").font(.system(size:23,weight:.bold)).tracking(-0.6)
-            if dj.ready,let track=dj.current {
+            if dj.ready,!narrow,let track=dj.current {
                 Text(dj.lockedTempo ? String(format:"SYNC LOCK  ·  %.2f BPM",dj.desk.tempo):dj.manual ? "MANUAL":dj.synced ? String(format:"AUTO SYNC  %@ → %@  ·  %.2f BPM",dj.liveName,dj.idleName,dj.bpm(track,dj.liveA)):"FREE FADE")
                     .font(.caption.bold().monospacedDigit()).foregroundStyle(dj.synced ? Color.ice:Color.orange)
                     .help("Keep sync holds the tempo beyond FULL. Otherwise the incoming deck takes its own speed. Free fades have no beat lock.")
@@ -90,7 +92,7 @@ struct WindowContent: View {
                 Text("Stems · "+dj.scanning).lineLimit(1).frame(maxWidth:170)
             } else if let a=dj.current,let m=dj.next {
                 if a.stems != nil && m.track.stems != nil && (dj.bridge?.separated ?? 2)==2 && (dj.output.waiting?.effect?.hasParts ?? true) {
-                    Label("Stems analysed",systemImage:"waveform.badge.checkmark").foregroundStyle(Color.lime)
+                    Label(narrow ? "Stems":"Stems analysed",systemImage:"waveform.badge.checkmark").foregroundStyle(Color.lime)
                 } else if StemScan.enabled {
                     Button("Separate stems"){dj.scanVoices()}.disabled(dj.blocked)
                         .help("Run local Demucs on both tracks. This can take several minutes.")
@@ -105,7 +107,7 @@ struct WindowContent: View {
                 }
                 Button("Build a set…"){dj.showSet()}
             }label:{Label("Export",systemImage:"square.and.arrow.up")}.frame(width:98).disabled(dj.manual || !dj.ready || !dj.exporting.isEmpty)
-            Button {detail.toggle()}label:{Label(detail ? "Hide waves":"Show waves",systemImage:"waveform.path").foregroundStyle(detail ? Color.ice:.white)}.help("Show or hide the scrolling waveforms")
+            Button {detail.toggle()}label:{Label(detail ? "Hide waves":"Show waves",systemImage:"waveform.path").fixedSize().foregroundStyle(detail ? Color.ice:.white)}.help("Show or hide the scrolling waveforms")
             if !dj.progress.isEmpty {
                 ProgressView().controlSize(.small)
                 Text(dj.progress).foregroundStyle(Color.dim)
@@ -122,7 +124,7 @@ struct WindowContent: View {
                 Button("Reset learned preferences"){StyleMemory.reset();dj.crate.votes=[];dj.rank();dj.persist()}
                 Button("Clear crate…"){confirm=true}
             }label:{Text("Library")}.frame(width:85).help("Play history, ratings and crate controls")
-        }
+        }.lineLimit(1)
     }
     var transport:some View {
         VStack(spacing:12) {
@@ -138,29 +140,27 @@ struct WindowContent: View {
                     .help("During playback, mix on the next bar or prepare a new bridge a few seconds ahead")
                 Button(dj.pausedMix ? "Reset mix":"Go to mix"){dj.unwind();dj.jump()}.buttonStyle(Pill()).disabled(!dj.ready || (dj.blocked && !dj.pausedMix))
                     .help("Move the live deck to four seconds before the transition")
-                Picker("Method",selection:Binding(get:{dj.mode},set:dj.selectMode)){
-                    ForEach(TransitionMode.allCases,id:\.self){v in Text(v.label).tag(v).help(v.hint)}
-                }.labelsHidden().frame(width:95).disabled(dj.blocked).help(dj.mode.hint)
+                TransitionPicker(dj:dj)
                 Button("Edit mix"){dj.editing=true}
                     .disabled(dj.blocked || dj.playing || !dj.ready)
                     .help("Pause to edit the transition, move cues and adjust the overlap")
                 PairMenu(dj:dj)
                 if let m=dj.next {
                     VStack(alignment:.leading,spacing:3){
-                        Text(dj.previewing ? "Previewing mix" : dj.mixing ? "Transition   \(Int(dj.state.progress*100))%" : (dj.held && dj.ready ? "On hold" : dj.ready ? (dj.bridge.map{$0.name+" · "+String($0.bars)+" bars"} ?? dj.activeBlend?.label ?? m.plan.label)+"   ·   Mix in "+clock(dj.state.wait) : "Preparing transition…")).fontWeight(.semibold)
-                        Text(dj.bridge == nil ? (dj.mode != .auto && dj.mode != .blend ? "Bridge unavailable · "+m.plan.label:m.explanation) : (dj.bridge?.routing ?? dj.mode.hint)).font(.caption).foregroundStyle(Color.dim)
+                        Text(dj.previewing ? "Previewing mix" : dj.mixing ? "Transition   \(Int(dj.state.progress*100))%" : (dj.held && dj.ready ? "On hold" : dj.ready ? (dj.bridge.map{$0.name+" · "+String($0.bars)+" bars"} ?? dj.activeBlend?.label ?? m.plan.label)+"   ·   Mix in "+clock(dj.state.wait) : dj.draft != nil ? "Waiting for cues":"Preparing transition…")).fontWeight(.semibold)
+                        Text(dj.mixSummary(m)).font(.caption).foregroundStyle(Color.dim)
                     }.lineLimit(1).frame(minWidth:110,maxWidth:260,alignment:.leading)
                     if dj.mixing { ProgressView(value:dj.state.progress).tint(.ice).frame(maxWidth:100) }
                     else {
                         ForEach([true,false],id:\.self){like in
                             let selected = dj.crate.votes.contains{$0.pair == [dj.current?.id,m.id].compactMap{$0} && $0.like == like}
                             Button{dj.vote(like)}label:{Image(systemName:(like ? "hand.thumbsup":"hand.thumbsdown")+(selected ? ".fill":""))}
-                            .buttonStyle(.plain).disabled(dj.previewing).foregroundStyle(selected ? Color.lime:Color.dim).help(like ? "Prefer similar transitions":"Learn from this and try another match")
+                            .buttonStyle(.plain).disabled(!dj.ready || dj.previewing).foregroundStyle(selected ? Color.lime:Color.dim).help(like ? "Prefer similar transitions":"Learn from this and try another match")
                         }
                     }
                 }
                 Spacer()
-                Toggle("Auto queue",isOn:$dj.automatic).toggleStyle(.switch).controlSize(.small).onChange(of:dj.automatic){_,on in if on {dj.chooseBest()}}
+                Toggle("Auto queue",isOn:$dj.automatic).toggleStyle(.switch).controlSize(.small).fixedSize().onChange(of:dj.automatic){_,on in if on {dj.chooseBest()}}
                     .help("Queue the highest-ranked unplayed track after each handoff. Turning this off keeps the current cue.")
             }
         }

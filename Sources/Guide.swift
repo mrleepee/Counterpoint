@@ -4,7 +4,7 @@ extension TransitionMode {
     var hint:String {
         switch self {
         case .auto:return "Select a style at the break. Weak grids use a short fade."
-        case .blend:return "Start clean. Edit mix offers more styles and longer overlaps."
+        case .blend:return "Use the same transition menu beside Rehearse and inside Edit mix."
         case .bridge:return "Auto stems chooses layers from the vocal and drum activity at your cues."
         case .dub:return "Repeat one beat of the outgoing vocal with the hats."
         case .pulse:return "Keep outgoing high percussion without singing."
@@ -24,20 +24,25 @@ struct QuickGuide:View {
                 Button("Done"){dismiss()}.keyboardShortcut(.cancelAction)
             }
             ScrollView { VStack(alignment:.leading,spacing:14) {
-            step("1","Pick a pair","Load a track and click Find best to choose a partner and a transition. Already have both tracks? Click Suggest mix in Anchors. Both buttons schedule the result. Pause first to experiment.")
-            step("2","Choose the handoff","Click the OFF waveform where the old track should end. Click FULL where the new track should take over. Or drag the music under the white line. Use Snap or the ±1 beat buttons for precision.")
-            step("3","Choose the length","Start with two bars. Four starts the mix two bars earlier, with the same landing. Grey lengths need more music before the anchors. Set bars edits the beginnings instead.")
-            step("4","Listen and play","Rehearse plays through the handoff and returns. When happy, make sure Scheduled ✓ is showing, then Go to mix and Play. Retry restores the pair. Save favourites under Pairs. Mix now overrides the exit.")
+            step("1","Pick a pair","Load a track and click Find best to choose a partner and a transition. Already have both tracks? Use End cues and click Suggest mix. Both buttons schedule the result. Pause first to experiment.")
+            step("2","Set your own points","Clear cues holds the mix. Click each large wave in either order to set OUT and IN. Drag the audio under the white line to adjust. Snap to a bar or beat, or use Free. Reset restores suggestions.")
+            step("3","Set the length","Choose 2, 4, 6, 8 or 16 under Mix bars. Start cues keeps OUT and IN fixed. End cues lets you click where the outgoing track goes silent (OFF) and the incoming one reaches full level (FULL).")
+            step("4","Choose your fade","The menu beside Edit mix also appears inside it. Clean meets at 71% on each deck. Classic 50/50 starts the new track at half level, meets at 50% each and swaps the bass halfway.")
+            step("5","Listen and save","Rehearse plays the mix and returns. Save stores it in Pairs. To play it live, click Schedule if on hold, then Go to mix and Play. Mix now overrides OUT. Retry restores the pair.")
+            step("6","Hot cues and eject","A numbered pad stores a position. Right-click to replace or clear it. Pairs can clear all pads on the loaded decks. Pause a deck and click ⏏ beside its key to unload it.")
             Divider()
             Text("When you want more control").font(.headline)
             step("♪","Shape the sound","Separate both tracks, then Suggest mix again. Use the Voice, Loop and Hats switches over the incoming Drums and Bass. Breakdown FX lets you combine stutters, risers and other effects.")
             step("↔","Tempo and level","Key lock keeps pitch steady. Auto gain matches the level around the handoff. Return eases back to the new track’s original tempo after FULL. Keep sync holds the beat until you release it.")
             step("A","Manual mix","Start one deck, click Manual mix, start the other and slide the crossfader. Finish selects the nearer deck. Outside Manual mix, Play A or B switches directly. Leave Auto queue off to keep both records.")
-            step("B","Find a cue","Drag the overview to scrub. Shift slows it down. For private listening, set the Mac to speakers, choose separate headphones in Outputs and press Cue. Set OFF or Set FULL applies the pink playhead.")
+            step("B","Find a cue","Drag the overview to scrub. Shift slows it down. For private listening, set the Mac to speakers, choose separate headphones in Outputs and press Phones. Set OFF or Set FULL applies the pink playhead.")
             Divider()
             Text("Transition methods").font(.headline)
             SwiftUI.Grid(alignment:.leading,horizontalSpacing:20,verticalSpacing:7){
-                ForEach(TransitionMode.allCases,id:\.self){mode in
+                ForEach(MixStyle.allCases,id:\.self){style in
+                    GridRow {Text(style.rawValue).bold().foregroundStyle(Color.ice);Text(style.hint)}
+                }
+                ForEach([TransitionMode.bridge,.dub,.pulse,.orbit],id:\.self){mode in
                     GridRow {
                         Text(mode.label).bold().foregroundStyle(Color.ice)
                         Text(mode.hint)

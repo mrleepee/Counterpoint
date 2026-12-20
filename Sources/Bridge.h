@@ -20,6 +20,7 @@ typedef struct {
 CPMixSettings mixSettings(void);
 int mixExcerpt(CPClip a,CPClip b,void* raw,double start,CPMixSettings settings,int review,float* dst,int capacity);
 void setAssist(int key,int gain,int bars);
+void setClassic(void* raw);
 void setLocalTrim(void* raw,double gain);
 double localTrim(CPClip a,CPClip b,double out,double full);
 int returnTempo(int bars);
@@ -80,6 +81,7 @@ void render(float *left,float *right,int frames);
 void styleBlend(void *raw,CPClip a,CPClip b,CPParts parts,double start,int style,int layer,float amount);
 void prepareComparison(void *raw,CPClip a,CPClip b,double start);
 int startComparison(void);
+int comparisonLead(void *raw);
 int comparisonFrames(void *raw);
 void comparisonStereo(void *raw,float *dest);
 void waveDetail(CPClip audio,float *out,int bins);
