@@ -12,6 +12,7 @@ import UniformTypeIdentifiers
     @Published var desk=CPDesk()
     @Published var drive=CPDrive()
     @Published var assist=Assist(){didSet{assist.apply();updateAssist()}}
+    @Published var repeatRehearsal=false
     @Published var draft:CueDraft?
     @Published var drawnViews=[Bool:DrawnView]()
     @Published var preparingAudio:Audio?

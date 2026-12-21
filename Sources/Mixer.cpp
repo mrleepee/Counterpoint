@@ -37,7 +37,7 @@ bool held=false,playing=false,swapped=false;
 Stereo bassA={},bassB={};
 struct Audition {
  double frame=-1;int lead=0,tail=0;
- bool comparing=false;
+ bool comparing=false,repeatMix=false;
  Elastic song,transition;
  TempoReturn motion;
  bool tailStarted=false;
@@ -168,14 +168,24 @@ Stereo previewFrame(){
  }
  float fade=clamp(min(preview.frame/960.,(n+preview.tail-i)/4800.),0.,1.);
  preview.frame+=rate;
- if(preview.frame>=preview.lead+n+preview.tail)preview.frame=-1;
+ if(preview.frame>=preview.lead+n+preview.tail){
+    if(preview.repeatMix){
+        const int lead=preview.lead,tail=preview.tail;
+        preview={};
+        preview.frame=0;
+        preview.lead=lead;
+        preview.tail=tail;
+        preview.repeatMix=true;
+    }else preview.frame=-1;
+ }
  return {limit(x.l*fade),limit(x.r*fade)};
 }
-int audition(bool context){
+int audition(bool context,bool repeatMix=false){
  lock_guard<mutex> l(gate);
  if(desk.active || !intro || playing || cursor || swapped || planned<0 || !b.hz)return 0;
  preview={};
  preview.frame=0;
+ preview.repeatMix=repeatMix;
  if(context || !intro->printed){
     preview.lead=int(min(4.,planned)*clockHz);
     preview.tail=int(clamp(b.frames/b.hz-intro->end,0.,6.)*clockHz);
@@ -283,6 +293,7 @@ void scrubDeck(int live,double seconds){
 }
 int startPreview(){return audition(false);}
 int startRehearsal(){return audition(true);}
+int loopRehearsal(){return audition(true,true);}
 void selectLiveSide(int value){
  lock_guard<mutex> l(gate);
  side=value?1:0;
@@ -396,6 +407,7 @@ void playManual(int live,int play){return master.playManual(live,play);}
 void scrubDeck(int live,double seconds){return master.scrubDeck(live,seconds);}
 int startPreview(){return master.startPreview();}
 int startRehearsal(){return master.startRehearsal();}
+int loopRehearsal(){return master.loopRehearsal();}
 void selectLiveSide(int value){return master.selectLiveSide(value);}
 void setDeckControls(int which,float level,double rate){return master.setDeckControls(which,level,rate);}
 int takeQueuedDeck(){return master.takeQueuedDeck();}

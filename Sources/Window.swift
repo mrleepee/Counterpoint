@@ -131,7 +131,12 @@ struct WindowContent: View {
             HStack(spacing:10) {
                 Button {dj.toggle()}label:{Label(dj.playing ? "Pause":"Play",systemImage:dj.playing ? "pause.fill":"play.fill").lineLimit(1).frame(width:71)}
                     .buttonStyle(Pill(fill:.lime,ink:.stage)).keyboardShortcut(.space,modifiers:[]).disabled(dj.current==nil || dj.working || dj.previewing)
-                Button(dj.previewing ? "Stop":"Rehearse"){dj.rehearse()}
+                Toggle(isOn:$dj.repeatRehearsal){
+                    Image(systemName:"repeat").foregroundStyle(dj.repeatRehearsal ? Color.lime:Color.white)
+                }.toggleStyle(.button).disabled(dj.previewing)
+                    .accessibilityLabel("Repeat rehearsal")
+                    .help("Repeat the approach, mix and landing until Stop. Only affects Rehearse.")
+                Button(dj.previewing ? "Stop":"Rehearse"){dj.rehearse(loop:dj.repeatRehearsal)}
                     .buttonStyle(Pill(fill:dj.previewing ? .orange:.ice,ink:.stage))
                     .disabled(!dj.previewing && (!dj.ready || dj.working || (dj.mixing && !dj.pausedMix)))
                     .help("Pause playback, hear the approach, mix and landing, then return to the same position")

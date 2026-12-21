@@ -112,7 +112,6 @@ struct AnchorLane:View {
                     Text(tag).bold().foregroundStyle(tint)
                     Text(marked ? stamp(sliding ? center:endpoint):"Drag to set").monospacedDigit()
                 }.padding(5).background(.black.opacity(0.9),in:RoundedRectangle(cornerRadius:5)).padding(4)
-                beatControls.frame(maxWidth:.infinity,alignment:.trailing).padding(.top,3)
             }.clipped().contentShape(Rectangle())
             .onContinuousHover{phase in
                 if case let .active(p)=phase {hover=p.x} else{hover=nil}
@@ -134,22 +133,15 @@ struct AnchorLane:View {
                     dj.drawBars(first,range.start,range.count,viewCenter:base,zoom:bars)
                     return
                 }
-                if v.location.y<32 && v.location.x>w-146 {return}
                 let seconds=sliding ? visibleCenter-v.translation.width/w*span:visibleCenter+(v.location.x/w-0.5)*span
                 dj.markWave(first,seconds)
             })
             .allowsHitTesting(dj.canMark)
+            .overlay(alignment:.topTrailing){
+                CueNudges(dj:dj,first:first,track:track,endpoint:endpoint,tag:tag).padding(3)
+            }
             .help("Drag across the music to select a window. Click to set "+tag+". Option-drag slides the music under the line.")
         }.clipped().background(Color.card.opacity(0.46))
-    }
-    var beatControls:some View {
-        HStack(spacing:5) {
-            ForEach([-1,1],id:\.self){ sign in
-                Button(sign<0 ? "−1 beat":"+1 beat"){dj.markWave(first,endpoint+Double(sign)*track.bar/4,snap:false)}
-                    .buttonStyle(.bordered).controlSize(.small)
-                    .accessibilityLabel(tag+(sign<0 ? " earlier":" later")+" by one beat")
-            }
-        }.padding(3).background(Color.stage.opacity(0.9),in:RoundedRectangle(cornerRadius:5))
     }
     func stamp(_ t:Double)->String{
         let ms=max(0,Int((t*1000).rounded()))

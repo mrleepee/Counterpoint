@@ -42,6 +42,7 @@ void cpPitch(CPClip audio,double *values);
 typedef struct {double time,other,progress,wait; int playing,swapped,queued,preview; double scheduled; int onHold;} CPState;
 int startPreview(void);
 int startRehearsal(void);
+int loopRehearsal(void);
 void selectLiveSide(int side);
 void setDeckControls(int side,float level,double rate);
 int takeQueuedDeck(void);

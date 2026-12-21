@@ -84,14 +84,14 @@ extension Studio {
         let position=back.sync ? CuePlan.barStart(park,a):park
         cue(back,using:PairCues(entry:position),hold:true,reuse:source)
     }
-    func rehearse() {
+    func rehearse(loop:Bool=false) {
         tick()
         if previewing {stopPreview();tick();return}
         unwind()
         guard !manual,ready,!mixing,!working else{return}
         do {try output.start()} catch {issue=error.localizedDescription;return}
         if playing {setPlaying(0)}
-        if startRehearsal()==0 {issue="Wait for the handoff to finish, then use Retry."}
+        if (loop ? loopRehearsal():startRehearsal())==0 {issue="Wait for the handoff to finish, then use Retry."}
         tick()
     }
 }

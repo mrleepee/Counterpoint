@@ -2,7 +2,7 @@
 set -eu
 cd "$(dirname "$0")/.."
 mkdir -p build
-for test in Console Faders Elastic Classic; do
+for test in Console Faders Elastic Classic Rehearsal; do
     clang++ -ISources -std=c++17 -Wall -O2 Tests/"$test".cpp build/*.o -framework Accelerate -o "build/test-$test"
     "build/test-$test"
 done

@@ -29,7 +29,7 @@ struct QuickGuide:View {
             step("3","Set the length","Choose 2, 4, 6, 8 or 16 under Mix bars. Start cues keeps OUT and IN fixed. End cues lets you click where the outgoing track goes silent (OFF) and the incoming one reaches full level (FULL).")
             step("≈","No beat lock","Draw either window or choose Mix bars to replace the three-second fade. Both windows use the outgoing track’s estimated tempo. The beats may drift, so check with Rehearse.")
             step("4","Choose your fade","The menu beside Edit mix also appears inside it. Clean meets at 71% on each deck. Classic 50/50 starts the new track at half level, meets at 50% each and, when synced, swaps the bass halfway.")
-            step("5","Listen and save","Rehearse plays the mix and returns. Save stores it in Pairs. To play it live, click Schedule if on hold, then Go to mix and Play. Mix now overrides OUT. Retry restores the pair.")
+            step("5","Listen and save","Enable ↻ beside Rehearse to repeat. Stop, then nudge either wave by a bar, beat or 10 ms. Save stores the pair. To play it live, click Schedule if on hold, then Go to mix and Play. Mix now overrides OUT. Retry restores the pair.")
             step("6","Hot cues and eject","A numbered pad stores a position. Right-click to replace or clear it. Pairs can clear all pads on the loaded decks. Pause a deck and click ⏏ beside its key to unload it.")
             Divider()
             Text("When you want more control").font(.headline)

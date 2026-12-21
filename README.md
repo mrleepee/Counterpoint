@@ -1,6 +1,12 @@
-# Counterpoint 0.15.1 for Mac
+# Counterpoint 0.16.0 for Mac
 
 Two scrolling decks, stem effects, automatic mashups and interactive phrase maps. Requires Apple Silicon and macOS 14 or later. The app is ad hoc signed for development and has no Apple notarisation.
+
+## Fine-tune by ear
+
+Use the repeat icon beside **Rehearse** to loop the approach (up to four seconds), transition and landing (up to six seconds). **Stop** returns to the original position, paused. Repeat stays selected for subsequent rehearsals in this session. It never loops live playback.
+
+In **Start cues** or **End cues**, choose **1 bar**, **1 beat** or **10 ms** on each wave. Stop rehearsal and use the arrows to shift that window earlier or later, independently of Snap. Listen again and **Save** the pair. Beat and bar nudges use that recording’s estimated tempo.
 
 ## Try a two-bar mix
 

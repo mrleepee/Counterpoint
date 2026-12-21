@@ -74,7 +74,19 @@ import SwiftUI
         host.layoutSubtreeIfNeeded()
         let image=host.bitmapImageRepForCachingDisplay(in:rect)!
         host.cacheDisplay(in:rect,to:image)
-        try image.representation(using:.png,properties:[:])!.write(to:URL(fileURLWithPath:"build/windows151.png"))
+        try image.representation(using:.png,properties:[:])!.write(to:URL(fileURLWithPath:"build/windows16.png"))
+        // Check both directions with Bar snap still selected.
+        dj.snapUnit = .bar
+        dj.markWave(false,y+CueStep.fine.duration(incoming),snap:false)
+        wait{dj.ready}
+        precondition(abs(dj.plan!.entry-y-0.01)<1e-7 && dj.plan!.out==x && dj.plan!.bars==4)
+        dj.waveTool = .anchors
+        dj.markWave(true,dj.cueCenter(true)+CueStep.bar.duration(outgoing),snap:false)
+        wait{dj.ready}
+        precondition(abs(dj.plan!.out-x-outgoing.bar)<1e-7 && abs(dj.plan!.entry-y-0.01)<1e-7)
+        dj.waveTool = .start
+        dj.markWave(true,x,snap:false);wait{dj.ready}
+        print("PASS independent 10 ms IN and one-bar OFF with snap enabled")
         dj.snapUnit = .free
         let redo=dj.range(false,381.123,381.123+6*outgoing.bar,incoming)
         precondition(dj.drawBars(false,redo.start,redo.count))
