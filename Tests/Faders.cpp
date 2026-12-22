@@ -14,10 +14,15 @@ static vector<float> exercise(CPClip a,CPClip b,Intro* mix,float levelA,float le
     auto state=readState();
     assert(state.swapped && fabs(state.time-mix->end)<.00003);
     render(left.data(),right.data(),0);
+    auto back=prepareIntro(a,b.bpm,2,1);
+    queueDeck(a,back,7,1);
+    assert(flipDeckSides());
     float x[4800],y[4800];
     render(x,y,4800);
     assert(fabs(readState().time-state.time-.096)<.000001);
     for(float sample:x)assert(abs(sample-.16*levelB)<.00001);
+    assert(flipDeckSides());
+    loadA({});freeIntro(back);
     return left;
 }
 

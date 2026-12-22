@@ -44,6 +44,7 @@ typedef struct {double time,other,progress,wait; int playing,swapped,queued,prev
 int startPreview(void);
 int startRehearsal(void);
 int loopRehearsal(void);
+int flipDeckSides(void);
 void selectLiveSide(int side);
 void setDeckControls(int side,float level,double rate);
 int takeQueuedDeck(void);

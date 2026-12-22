@@ -1,8 +1,12 @@
-# Counterpoint 0.19.0 for Mac
+# Counterpoint 0.20.0 for Mac
 
 Two scrolling decks, stem effects, automatic mashups and interactive phrase maps. Requires Apple Silicon and macOS 14 or later. The app is ad hoc signed for development and has no Apple notarisation.
 
 [Technical description, verification and product roadmap](Docs/Counterpoint-Technical-Description.md)
+
+## Flip decks
+
+Click **Flip** beside **Manual mix** once both decks are ready. If B has taken over, it keeps playing on A and the other record moves to B. Turn off **Auto queue** before the mix to keep the original two records. Flip is unavailable during rehearsal, a handoff or manual mixing. Use **Retry** to go back and practise a previous transition.
 
 ## Scrub first, then set the mix
 

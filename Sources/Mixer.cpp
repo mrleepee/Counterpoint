@@ -295,6 +295,13 @@ void scrubDeck(int live,double seconds){
 int startPreview(){return audition(false);}
 int startRehearsal(){return audition(true);}
 int loopRehearsal(){return audition(true,true);}
+int flipDeckSides(){
+ lock_guard<mutex> l(gate);
+ if(!a.hz || !b.hz || !intro || swapped || cursor || preview.frame>=0 || desk.active)return 0;
+ // Keep each track with its gain ramp and time-stretch history.
+ swap(faders[0],faders[1]);swap(heads[0],heads[1]);side=1-side;
+ return 1;
+}
 void selectLiveSide(int value){
  lock_guard<mutex> l(gate);
  side=value?1:0;
@@ -416,6 +423,7 @@ void scrubDeck(int live,double seconds){return master.scrubDeck(live,seconds);}
 int startPreview(){return master.startPreview();}
 int startRehearsal(){return master.startRehearsal();}
 int loopRehearsal(){return master.loopRehearsal();}
+int flipDeckSides(){return master.flipDeckSides();}
 void selectLiveSide(int value){return master.selectLiveSide(value);}
 void setDeckControls(int which,float level,double rate){return master.setDeckControls(which,level,rate);}
 int takeQueuedDeck(){return master.takeQueuedDeck(-1);}

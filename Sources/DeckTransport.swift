@@ -7,13 +7,27 @@ struct LastPass {
     let m:Match
     let source:Audio
     let item:Prepared
-    let liveA:Bool
+    var liveA:Bool
     let mode:TransitionMode
     let marks:PairCues
     var direction:String {liveA ? "A → B":"B → A"}
 }
 
 extension Studio {
+    var canFlip:Bool {ready && !blocked && current != nil && next != nil}
+    func flipDecks() {
+        tick()
+        guard canFlip,flipDeckSides() != 0 else{return}
+        let oldLeft=leftDeck
+        leftDeck=rightDeck;rightDeck=oldLeft
+        liveA.toggle()
+        lastPass?.liveA.toggle()
+        jogLeft?.toggle()
+        auditionSide?.toggle()
+        crossfade=liveA ? 0:1
+        crate.liveOnB = !liveA
+        persist()
+    }
     func adjust(_ left:Bool,_ setting:DeckSetting) {
         if left {leftDeck=setting} else {rightDeck=setting}
         setDeckControls(left ? 0:1,Float(setting.volume),1+setting.pitch/100)

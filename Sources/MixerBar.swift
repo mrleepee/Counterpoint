@@ -14,6 +14,9 @@ struct MixerBar:View {
     }
     var body:some View {
         HStack(spacing:13){
+            Button {dj.flipDecks()} label:{Label("Flip",systemImage:"arrow.left.arrow.right")}
+                .disabled(!dj.canFlip)
+                .help("Swap A and B while keeping the same track playing. Available between mixes with both decks ready.")
             Button(dj.manual ? "Finish on "+(dj.finishLeft ? "A":"B"):"Manual mix"){dj.toggleManual()}
                 .buttonStyle(Pill(fill:dj.manual ? .lime:.card,ink:dj.manual ? .stage:.white))
                 .disabled(!dj.manual && (!dj.ready || dj.blocked))

@@ -1,7 +1,7 @@
 # Counterpoint
 ## Technical description and product roadmap
 
-**Version 0.19.0 · 22 December 2026 · Native macOS development build**
+**Version 0.20.0 · 22 December 2026 · Native macOS development build**
 
 Counterpoint helps a DJ decide which record to play next, locate two musically useful moments and audition the transition before committing to it. Its main unit of work is a **directional pair**. A saved transition from one record to another contains creative choices that would make little sense in reverse. The application also supports independent two-deck mixing, offline set rendering and a separate two-to-five-track mashup workflow.
 
@@ -246,6 +246,8 @@ The separate Auto-separate loaded decks preference starts local analysis for mis
 | Overlap | Engine consumes both records | Allow completion or pause and unwind |
 | After FULL | Incoming track owns the live role | Continue, return tempo, retry or choose another partner |
 | Manual | Independent deck controls and crossfader | Mix directly, then leave manual mode |
+
+**Flip** exchanges the left and right deck assignments between transitions. Under the transport lock, flipDeckSides swaps the faders and time-stretch histories and changes the live side. The playback clock, prepared transition, schedule and directional cues stay with their recordings. The UI moves deck settings, headphone selection, jog focus and retry orientation, then saves the live side. Disable Auto queue before the transition to keep the departing track available.
 
 The physical deck and its role are deliberately separate. When A hands off to B, B becomes live. The previous recording may remain available on A. Automatic queueing can choose another record. A one-entry LastPass retains the previous pair for Retry, including the original audio, prepared item, direction and cue settings. It is not a permanent undo history.
 

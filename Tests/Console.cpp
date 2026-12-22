@@ -29,7 +29,11 @@ int main(){
     assert(near(readState().time,1) && near(monitorTime(),5.96));
     monitorSource({},0,1);monitorRender(l.data(),r.data(),44100,44100);
     for(auto s:l)assert(s==0);
+    assert(flipDeckSides());
+    assert(near(readState().time,1) && near(run(clockHz),.08));
+    assert(flipDeckSides() && near(readState().time,2));
     assert(manualMode(1) && latchTempo(1) && !takeQueuedDeck());
+    assert(!flipDeckSides());
     playManual(0,1);
     assert(near(run(clockHz),.08));
     checkGrid(a,b);
