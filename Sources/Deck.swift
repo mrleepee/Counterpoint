@@ -39,7 +39,8 @@ struct Deck:View {
                 Text(track?.title ?? (a ? "Drop a track here":"Choose the next track")).font(.system(size:19,weight:.semibold))
                 Spacer(minLength:4)
                 if let t=track {
-                    Text(String(format:"%.2f BPM",dj.bpm(t,sideA))).font(.system(size:18,weight:.semibold,design:.rounded)).foregroundStyle(color)
+                    Text(String(format:"%.2f BPM",dj.displayedBPM(t,sideA))).font(.system(size:18,weight:.semibold,design:.rounded)).foregroundStyle(color)
+                        .help(String(format:"Original %.2f BPM · displayed speed includes mix sync and tempo return",t.bpm))
                     Text(t.key).fontWeight(.bold)
                     EjectButton(dj:dj,left:sideA)
                 }
@@ -177,13 +178,24 @@ struct Deck:View {
     }
     func cueMenu(_ t:Track,_ map:Arrangement)->some View {
         Menu {
-            ForEach(map.cues){s in
+            if !map.vocalBreaks.isEmpty {
+                SwiftUI.Section {
+                    ForEach(map.vocalBreaks){s in
+                        Button("Vocal break   "+clock(s.start)){
+                            if dj.marking {dj.markWave(a,s.start,snap:false)}
+                            else {dj.setPoint(a,time:s.start)}
+                        }
+                    }
+                } header:{Text(dj.anchoring ? "End mix at vocal break":"Start mix at vocal break")}
+                Divider()
+            }
+            ForEach(map.cues.filter{$0.label != "Vocal break"}){s in
                 Button(s.label+"   "+clock(s.start)){
                     if dj.marking {dj.markWave(a,s.start,snap:false)} else {dj.setPoint(a,time:s.start)}
                 }
             }
         } label:{Text(dj.anchoring ? (a ? "OFF cue":"FULL cue"):a ? "Smart OUT":"Smart IN")}
-        .fixedSize().disabled(dj.blocked || !dj.canMark || map.cues.isEmpty)
+        .fixedSize().disabled(dj.blocked || !dj.canMark || (map.cues.isEmpty && map.vocalBreaks.isEmpty))
         .help("Set a suggested transition point. Saved pads stay untouched.")
     }
 }

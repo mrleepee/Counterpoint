@@ -56,6 +56,14 @@ import UniformTypeIdentifiers
     @Published var catalogue=[SolcoTrack]()
     @Published var solcoIssue=""
     @Published var scanning=""
+    @Published var autoStems=UserDefaults.standard.bool(forKey:"AutoDeckStems") {
+        didSet {
+            UserDefaults.standard.set(autoStems,forKey:"AutoDeckStems")
+            scheduleStemScan()
+        }
+    }
+    var stemRequest=UUID()
+    var attemptedStems=Set<URL>()
     let pool=BridgePool()
     let comparisons=Comparisons()
     @Published var editing=false {
@@ -312,6 +320,7 @@ import UniformTypeIdentifiers
         }
         ready=true
         if editing {warmComparisons();tick();return}
+        scheduleStemScan()
         crate.lastCues=marks
         crate.queued=match.id
         crate.method=style.rawValue
@@ -389,7 +398,7 @@ import UniformTypeIdentifiers
                 return
             }
         }
-        if s.time != state.time || s.playing != state.playing || s.wait != state.wait || s.queued != state.queued || s.progress != state.progress || s.preview != state.preview || s.scheduled != state.scheduled || s.other != state.other {state=s}
+        if s.mixBPM != state.mixBPM || s.time != state.time || s.playing != state.playing || s.wait != state.wait || s.queued != state.queued || s.progress != state.progress || s.preview != state.preview || s.scheduled != state.scheduled || s.other != state.other {state=s}
     }
     func remove(_ t: Track){
         guard !blocked, t.id != current?.id else{return}

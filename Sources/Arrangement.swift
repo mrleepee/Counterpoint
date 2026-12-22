@@ -14,6 +14,7 @@ struct Arrangement {
     let cues:[Section]
     let bassScale,voiceScale:Double
     let estimated:Bool
+    let vocalBreaks:[Section]
 
     init(_ t:Track) {
         let signal=QuickMix.bars(t)
@@ -22,11 +23,29 @@ struct Arrangement {
         let scale=Levels(signal)
         bassScale=scale.bass
         voiceScale=scale.voice
-        let cuts=Self.phrases(signal,scale)
+        var cuts=Self.phrases(signal,scale)
+        // Keep a short sung pickup distinct from the instrumental gap following it.
+        if t.stems != nil {
+            for i in cuts where i+3<signal.count {
+                let hook=scale.mean(signal[i..<i+2])
+                let gap=scale.mean(signal[i+2..<i+4])
+                if hook.bass<0.36 && hook.vocal>0.38 && gap.vocal<0.10 &&
+                   !cuts.contains(where:{ $0>i && $0<i+4 }) {cuts.append(i+2)}
+            }
+            cuts.sort()
+        }
         boundaries=cuts.map{signal[$0].time}+[t.duration]
         let parts=Self.classify(signal,cuts,scale,t.duration)
-        sections=parts
-        cues=Self.suggest(parts,signal,t)
+        sections=t.stems==nil ? parts.map{Section(start:$0.start,end:$0.end,label:$0.label=="Groove" ? "Unanalysed":$0.label)}:parts
+        vocalBreaks=parts.filter { s in
+            guard let stems=t.stems,s.label=="Vocal break",s.start>=t.bar,
+                  s.end-s.start>=1.9*t.bar else{return false}
+            let end=s.start+2*t.bar
+            let voice=stems.level(stems.vocals,s.start,end)
+            let bass=stems.level(stems.bass,s.start,end)
+            return voice>max(0.10,scale.voice*0.32) && bass<scale.bass*0.40
+        }
+        cues=Self.suggest(sections,signal,t)
     }
 
     func remaining(at time:Double,bar:Double)->Int {

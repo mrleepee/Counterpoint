@@ -76,7 +76,7 @@ struct WindowContent: View {
             Image(systemName:"waveform").font(.system(size:23,weight:.bold)).foregroundStyle(Color.lime)
             Text("Counterpoint").font(.system(size:23,weight:.bold)).tracking(-0.6)
             if dj.ready,!narrow,let track=dj.current {
-                Text(dj.lockedTempo ? String(format:"SYNC LOCK  ·  %.2f BPM",dj.desk.tempo):dj.manual ? "MANUAL":dj.synced ? String(format:"AUTO SYNC  %@ → %@  ·  %.2f BPM",dj.liveName,dj.idleName,dj.bpm(track,dj.liveA)):"MANUAL TIMING")
+                Text(dj.lockedTempo ? String(format:"SYNC LOCK  ·  %.2f BPM",dj.desk.tempo):dj.manual ? "MANUAL":dj.synced ? String(format:"AUTO SYNC  %@ → %@  ·  %.2f BPM",dj.liveName,dj.idleName,dj.state.mixBPM>0 ? dj.state.mixBPM:dj.bpm(track,dj.liveA)):"MANUAL TIMING")
                     .font(.caption.bold().monospacedDigit()).foregroundStyle(dj.synced ? Color.ice:Color.orange)
                     .help("Keep sync holds the tempo beyond FULL. Otherwise the incoming deck takes its own speed. Manual timing uses the outgoing tempo to measure the fade.")
             }
@@ -119,6 +119,8 @@ struct WindowContent: View {
             Button("Quick guide"){dj.guide=true}.help("How to mix two tracks")
             Button {dj.pick()}label:{Label("Add music",systemImage:"plus")}.buttonStyle(Pill()).keyboardShortcut("o").disabled(!dj.progress.isEmpty)
             Menu {
+                Toggle("Auto-separate loaded decks",isOn:$dj.autoStems).disabled(!StemScan.enabled)
+                    .help("Run the local model in the background. Each track needs about 32 MB per minute of disk space.")
                 Toggle("Prepare five bridges",isOn:$dj.prefetch)
                 Button("Start a new round"){dj.history.removeAll();dj.refreshPool();dj.chooseBest()}
                 Button("Reset learned preferences"){StyleMemory.reset();dj.crate.votes=[];dj.rank();dj.persist()}

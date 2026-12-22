@@ -18,6 +18,10 @@ extension Studio {
         if left {leftDeck=setting} else {rightDeck=setting}
         setDeckControls(left ? 0:1,Float(setting.volume),1+setting.pitch/100)
     }
+    func displayedBPM(_ t:Track,_ left:Bool)->Double {
+        if state.mixBPM>0 && (left != liveA || state.progress<1) {return state.mixBPM}
+        return bpm(t,left)
+    }
     func bpm(_ t:Track,_ left:Bool)->Double {
         if left==liveA,drive.returning != 0 {return t.bpm*drive.speed}
         return lockedTempo ? desk.tempo:t.bpm*(1+(left ? leftDeck:rightDeck).pitch/100)

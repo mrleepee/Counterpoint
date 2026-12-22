@@ -6,7 +6,9 @@ struct DeckControls:View {
     var live:Bool {left==dj.liveA}
     var name:String {left ? "A":"B"}
     var returning:Bool {live && dj.drive.returning != 0}
+    var syncOverride:Bool {!live && dj.state.mixBPM>0}
     var pitchLabel:String {
+        if syncOverride,let track=dj.next?.track {return String(format:"%+.2f%%",(dj.state.mixBPM/track.bpm-1)*100)}
         if dj.lockedTempo {return "SYNC"}
         return String(format:"%+.1f%%",returning ? (dj.drive.speed-1)*100:setting.pitch)
     }
@@ -40,13 +42,13 @@ struct DeckControls:View {
             Button(String(format:"%.0f%%",setting.volume*100)){knob(\.volume).wrappedValue=1}
                 .frame(width:40).help("Reset volume to 100%")
             Text(dj.assist.key ? "TEMPO":"PITCH").foregroundStyle(Color.dim)
-            Slider(value:knob(\.pitch),in:-8...8,step:0.1).disabled(dj.lockedTempo).accessibilityLabel("Deck "+name+" pitch")
+            Slider(value:syncOverride ? .constant((dj.state.mixBPM/(dj.next?.track.bpm ?? dj.state.mixBPM)-1)*100):knob(\.pitch),in:-8...8,step:0.1).disabled(dj.lockedTempo || syncOverride).accessibilityLabel("Deck "+name+" pitch")
                 .help("Enable Key lock to preserve pitch while changing speed. The outgoing deck sets the speed during a mix.")
             Button(pitchLabel){
                 if returning { _=returnTempo(-1);dj.tick() }
                 knob(\.pitch).wrappedValue=0
             }
-                .disabled(dj.lockedTempo).frame(width:50).help("Reset to original tempo")
+                .disabled(dj.lockedTempo || syncOverride).frame(width:57).help("Reset to original tempo")
         }.controlSize(.small).buttonStyle(.plain).tint(color).font(.caption.monospacedDigit())
     }
 }

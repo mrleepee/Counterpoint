@@ -9,10 +9,25 @@ extension Studio {
     func rebuild(_ urls:[URL]) {
         add(urls,group:nil)
     }
-    func scanVoices() {
+    func scheduleStemScan(){
+        guard autoStems,StemScan.enabled else{return}
+        let request=UUID()
+        stemRequest=request
+        DispatchQueue.main.asyncAfter(deadline:.now()+2){
+            guard self.stemRequest==request,self.autoStems,self.ready,!self.editing,
+                  self.scanning.isEmpty,!self.mashing else{return}
+            if self.blocked {self.scheduleStemScan();return}
+            self.scanVoices(automatic:true)
+        }
+    }
+    func scanVoices(automatic:Bool=false) {
         guard let a=current,let b=next,!mixing,scanning.isEmpty else{return}
-        let tracks=[a,b.track].filter{$0.stems == nil || StemCache.file($0,"stems")==nil}
+        let tracks=[a,b.track].filter{t in
+            if automatic {return t.stems==nil && !attemptedStems.contains(t.id)}
+            return t.stems == nil || StemCache.file(t,"stems")==nil
+        }
         guard !tracks.isEmpty else{return}
+        if automatic {attemptedStems.formUnion(tracks.map{$0.id})}
         scanning=tracks[0].title
         issue=""
         let generation=stemGeneration
@@ -21,20 +36,30 @@ extension Studio {
                 for t in tracks {
                     guard DispatchQueue.main.sync(execute:{self.stemGeneration==generation}) else {return}
                     DispatchQueue.main.async {self.scanning=t.title}
-                    let curves=try StemScan.analyse(t)
+                    let curves:Stems
+                    if let cached=StemScan.precomputed(t),StemCache.file(t,"stems") != nil {curves=cached}
+                    else {curves=try StemScan.analyse(t)}
                     DispatchQueue.main.async {
                         guard self.stemGeneration==generation,let i=self.crate.tracks.firstIndex(where:{$0.id==t.id}),
                               self.crate.tracks[i].modified==t.modified else{return}
                         self.crate.tracks[i].stems=curves
                         if self.current?.id==t.id {self.current=self.crate.tracks[i]}
                         self.persist()
-                        self.pool.reset();self.rank()
+                        self.pool.reset();self.rank(allowAuto:false)
+                        if let fresh=self.choices.first(where:{$0.id==self.next?.id}) {self.next=fresh}
                     }
                 }
                 DispatchQueue.main.async {
                     guard self.stemGeneration==generation else {return}
                     self.scanning=""
-                    if let id=self.next?.id,self.draft==nil,!self.mixing,!self.playing,let fresh=self.choices.first(where:{$0.id==id}){self.cue(fresh)}
+                    if let fresh=self.next,self.ready,self.draft==nil,!self.blocked,!self.playing,!self.editing,
+                       tracks.contains(where:{$0.id==fresh.id || $0.id==self.current?.id}){
+                        var kept=self.points
+                        kept.out=self.output.waiting?.start
+                        kept.entry=self.output.waiting?.entry
+                        self.cue(fresh,using:kept)
+                    }
+                    self.scheduleStemScan()
                 }
             } catch {
                 DispatchQueue.main.async {

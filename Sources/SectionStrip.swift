@@ -3,7 +3,7 @@ import SwiftUI
 extension Section {
     var tint:Color {
         switch label {
-        case "Intro","Outro":return .dim
+        case "Unanalysed","Intro","Outro":return .dim
         case "Vocal break":return .pink
         case "Vocal":return Color(red:0.79,green:0.66,blue:1)
         case "Build":return .yellow
@@ -90,6 +90,7 @@ struct PhraseStatus:View {
         let here=map.sections.last{$0.start<=position}
         let next=map.sections.first{$0.start>position}
         HStack(spacing:5){
+            if track.stems==nil {Text("No stems").foregroundStyle(Color.orange)}
             Text(here?.label ?? "Lead-in").bold().foregroundStyle(here?.tint ?? .dim)
             Text((map.estimated ? "≈":"")+"\(n) "+(n==1 ? "bar":"bars")).monospacedDigit().foregroundStyle(.white)
             if let next,let end=map.boundaries.first(where:{$0>position+0.00001}),abs(next.start-end)<0.001 {

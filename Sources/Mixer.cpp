@@ -36,7 +36,7 @@ Stereo switchTail[switchFrames]{};
 bool held=false,playing=false,swapped=false;
 Stereo bassA={},bassB={};
 struct Audition {
- double frame=-1;int lead=0,tail=0;
+ double frame=-1,tailRate=0;int lead=0,tail=0;
  bool comparing=false,repeatMix=false;
  Elastic song,transition;
  TempoReturn motion;
@@ -161,6 +161,7 @@ Stereo previewFrame(){
         if(intro->sync && !desk.tempo)startReturn(preview.motion,rate*a.bpm/b.bpm);
     }
     rate=preview.motion.active()?preview.motion.step():(intro->sync && !desk.tempo && recovery>=0 ? 1:desk.rate(b,faders[1-side]));
+    preview.tailRate=rate;
     x=preview.song.track(b,intro->end+(i-n)/clockHz,rate,keyLock)*(b.gain*faders[1-side].gain*nextTrim());
  }else{
     x=preview.song.track(a,t,rate,keyLock)*(a.gain*faders[side].gain*trim);
@@ -369,8 +370,15 @@ CPState readState(){
      display=min(display,when+intro->dry);
    }
  }
+ // The queued audio has already been stretched to A. Once the preview
+ // reaches the landing, report the actual recovery speed of B instead.
+ double mixBPM=0;
+ if(intro && intro->sync && !desk.active && (listen || cursor>0)){
+    mixBPM=listen ? a.bpm*desk.rate(a,faders[side]):a.bpm*liveRate();
+    if(listen && preview.tailStarted)mixBPM=b.bpm*preview.tailRate;
+ }
  CPState s={min(display,duration()),incoming,progress,intro?max(0.,when-display):0,
-            playing,swapped,intro!=nullptr,listen,when,held};
+            playing,swapped,intro!=nullptr,listen,when,held,mixBPM};
  swapped=false;return s;
 }
 void render(float* left,float* right,int frames){

@@ -22,6 +22,7 @@ struct Handoff {
         let drum=max(0.001,bars.map{$0.drums}.sorted()[bars.count*3/4])
         let typical=max(0.001,bars.map{$0.level}.sorted()[bars.count*3/4])
         let boundaries=Set(map.boundaries.map{Int((($0-t.downbeat)/beat).rounded())})
+        let vocalStarts=Set(map.vocalBreaks.map{Int((($0.start-t.downbeat)/beat).rounded())})
         let drops=Set(map.sections.filter{$0.label=="Drop"}.map{Int((($0.start-t.downbeat)/beat).rounded())})
         func mean(_ k:KeyPath<QuickMix.Window,Double>,_ lo:Int,_ hi:Int,_ norm:Double)->Double{
             let s=bars[max(0,lo)..<min(bars.count,hi)]
@@ -50,7 +51,7 @@ struct Handoff {
                 let edge=(phrase ? 0.78:0)+(boundaries.contains(i) ? 0.55:0)
                 let hook=min(1,voice)*(low<0.6 ? 1.65:0.87)
                 let silence=mean(\.level,i-2,i,typical)<0.27 ? 1.7:0
-                strength=edge+1.6*change+hook+0.3*rhythm-wait-silence
+                strength=edge+1.6*change+hook+0.3*rhythm-wait-silence+(vocalStarts.contains(i) ? 1.8:0)
                 label=voice>0.36 ? (low<0.6 ? "Vocal break":"Vocal tail"):change>0.45 ? "Bass break":"Phrase end"
             }else{
                 let pickup=mean(\.level,i,j,typical)

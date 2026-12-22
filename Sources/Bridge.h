@@ -39,7 +39,7 @@ double monitorTime(void);
 void monitorRender(float *left,float *right,int frames,double sampleRate);
 void inspectClip(CPClip audio, double *stats, float *wave, int count, unsigned char *bands);
 void cpPitch(CPClip audio,double *values);
-typedef struct {double time,other,progress,wait; int playing,swapped,queued,preview; double scheduled; int onHold;} CPState;
+typedef struct {double time,other,progress,wait; int playing,swapped,queued,preview; double scheduled; int onHold; double mixBPM;} CPState;
 int startPreview(void);
 int startRehearsal(void);
 int loopRehearsal(void);

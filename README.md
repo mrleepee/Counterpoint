@@ -1,6 +1,12 @@
-# Counterpoint 0.16.0 for Mac
+# Counterpoint 0.17.0 for Mac
 
 Two scrolling decks, stem effects, automatic mashups and interactive phrase maps. Requires Apple Silicon and macOS 14 or later. The app is ad hoc signed for development and has no Apple notarisation.
+
+## Hear the vocal at the handoff
+
+The deck BPMs show the mix clock during synced rehearsal and overlap. After FULL the incoming BPM follows tempo return. Hover for the original tempo. Manual timing leaves the decks independent.
+
+Enable **Library → Auto-separate loaded decks** to analyse missing stems locally after loading a pair. This is opt-in because it uses the local StemDeck model and around 32 MB per minute of audio. **No stems** means vocal activity is unknown. A vocal break needs a strong vocal over reduced bass. The deck cue menus suggest these points without changing hot cues. Choose **Start cues** to begin the fade there or **End cues** to land there. **Suggest mix** favours outgoing vocal breaks and penalises competing vocals.
 
 ## Fine-tune by ear
 
