@@ -426,6 +426,42 @@ The following sequence is proposed for discussion. Version numbers identify pote
 | 0.25 — Assisted arrangement | Let the DJ state musical intent | Translate constrained natural language to validated layer choices, anchors and FX envelopes | Present an editable plan, rehearse it and require an explicit live action before performing |
 | Later — Metre and set planning | Work across genres and longer sets | Piecewise beat maps, metre annotations, local warp markers and whole-set optimisation | Demonstrate a 3/4 to 4/4 bar-aligned transition on real recordings and compare drift across multiple phrases |
 
+### Proposed default cues and saved feedback
+
+Give each recording **one IN and one OUT**. IN is the first source sample used when the record arrives. OUT begins its departure. FULL and OFF follow from the overlap length and the respective beat grids. Keep section annotations available for exploration without promoting every plausible section to a cue. A pair-specific saved mix takes precedence over track defaults.
+
+For *Risky* at 120.73 BPM, the following two-bar defaults are analysis-based suggestions, pending listening with the adjacent records. They describe the two ends of *Risky* in a set. They do not form one 131-second crossfade.
+
+| Marker | Grid | Evidence and action |
+|---|---|---|
+| IN 0:47.953 | Bar 25 | Piano and drums are present, bass and vocal are very low. Bring the record up over two bars. The sustained voice enters at FULL 0:51.929. |
+| OUT 2:59.155 | Bar 91 | Bass and drums fall together. The vocal remains audible and other sounds continue. Let the next record supply the beat immediately. Fade or isolate the departing vocal and release by OFF 3:03.130. |
+
+The drum gap is strongest in the first bar. Some drums return during the second. A stem transition should suppress the returning outgoing drums if the incoming kick is already established. The four-bar example in section 1 lands on the same vocal but needs an earlier start. A saved IN should stay fixed in Start cues. End cues deliberately recalculates IN to preserve FULL.
+
+**Candidate detection.** Compare per-stem energy before and after each downbeat using levels relative to that stem's own strong passages. Require a minimum absolute activity floor so quiet separation residue does not win. Check persistence at beat resolution, then evaluate the whole overlap. Reward the disappearance of competing parts and the survival of a useful musical element. Penalise a second lead voice, simultaneous bass lines, silence, brief fills masquerading as structural changes and unstable timing. Rank sections together with the neighbouring record when available. Choose the top viable time per role, leave insufficiently supported choices unconfirmed and explain the main reason in the UI.
+
+| Pattern | Possible DJ response |
+|---|---|
+| Vocal and piano end, percussion continues | Introduce the next hook over the old rhythm. |
+| Bass leaves, hats and kick persist | Swap bass lines before changing drums. |
+| Lead vocal ends, bass and kick remain | Bring in an a cappella or spoken phrase. |
+| Drums stop, piano or strings sustain | Introduce a clean beat and protect the harmonic tail. |
+| Several layers stop together | Use a deliberate short gap and land on the next downbeat. |
+| A full groove returns after a build | Treat the drop as FULL and work backwards by the requested number of bars. |
+
+**Save cues** should commit the current track's approved IN and OUT together. **Save pair** should retain the two-record arrangement. Neither should overwrite the other silently. Keep the existing eight hot pads independent. The Inspector and waveform edits should remain drafts until explicitly approved. Session restoration may preserve an experiment without treating it as a vote.
+
+Proposed local feedback record, using camelCase field names:
+
+- Record a unique eventId, savedAt, trackId, optional partnerId, cueRole, scope and analysisVersion. Use a content identifier in place of a personal file path.
+- Store suggestedSeconds, previousSavedSeconds, savedSeconds, deltaBeats, barCount, sourceBpm, gridConfidence, stem changes around the point and the reason for the suggestion. Compute deltaBeats as (savedSeconds − suggestedSeconds) × sourceBpm / 60. Leave it empty if there was no suggestion.
+- Keep the original suggestion frozen throughout the edit. Emit an event only after the save succeeds. An explicit first acceptance is useful even with zero displacement. An identical repeat save is a no-op. Log only changed roles on subsequent saves. Do not count drags, auditions, cancellations, auto-restoration or engine-driven anchor shifts as independent preferences.
+- Keep a revision history for diagnosis, but use the latest approved version per track, role and context for learning. Keep general track choices separate from pair-specific exceptions. Support inspecting and clearing feedback. Avoid exporting the history by default.
+- Begin with reporting acceptance rate, median signed and absolute timing corrections, and the breakdown types the DJ consistently prefers. Compare predictions on held-out tracks before enabling personalisation. Repeated edits to one song must not dominate the learner.
+
+In 0.18 the existing Save action replaces the saved directional pair. The crate can also restore edited marks. Neither operation currently records suggestion-versus-final training examples. The track defaults and feedback log above are proposed for 0.19.
+
 ### Recommended next experiment
 
 Prioritise the first two milestones before adding another effect. Annotate a small reference set with the DJ's preferred OUT, OFF, IN and FULL positions, acceptable alternatives, vocal start, bass withdrawal and first clean kick. Include examples with no usable vocal break so the system can learn to abstain.
