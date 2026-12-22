@@ -1,6 +1,12 @@
-# Counterpoint 0.17.0 for Mac
+# Counterpoint 0.18.0 for Mac
 
 Two scrolling decks, stem effects, automatic mashups and interactive phrase maps. Requires Apple Silicon and macOS 14 or later. The app is ad hoc signed for development and has no Apple notarisation.
+
+[Technical description, verification and product roadmap](Docs/Counterpoint-Technical-Description.md)
+
+## Stem Inspector
+
+Pause and click **Stems** beside a deck's BPM. Existing three-part audio opens immediately. Choose **Add piano, guitar & other** for six lanes or **Separate six stems** for an unanalysed track. Allow about 64 MB/minute for the full cache. Listen through the Mac default output. Combine **S** solos, use **M** to mute, or reset the mix. Click a lane to seek, drag to loop and press **Play**. **Set OUT** or **Set IN** copies only the start to your mix. The inspector does not change the live stem routing or save the loop.
 
 ## Hear the vocal at the handoff
 

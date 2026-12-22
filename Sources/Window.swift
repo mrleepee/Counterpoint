@@ -47,6 +47,7 @@ struct WindowContent: View {
             if let a=dj.current,let m=dj.next {TransitionEditor(dj,a,m)}
         }
         .sheet(isPresented:$dj.mashing){MashSheet(dj)}
+        .sheet(item:$dj.inspecting){t in StemInspector(dj:dj,track:t,first:t.id==dj.current?.id)}
         .sheet(isPresented:$dj.guide){QuickGuide()}
         .sheet(isPresented:$dj.presenting){SetSheet(dj:dj)}
         .onReceive(timer){_ in dj.tick()}

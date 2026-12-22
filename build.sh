@@ -93,7 +93,7 @@ mkdir -p "$profiles"
 shopt -s nullglob
 for f in build/Analysis/*.json; do cp "$f" "$profiles/"; done
 if [[ ${DISTRIBUTION:-0} != 1 ]]; then
- for f in build/Analysis/*.stems; do
+ for f in build/Analysis/*.stems build/Analysis/*.music; do
   dest="$profiles/$(basename "$f")"
   if [[ ! -f "$dest" || "$f" -nt "$dest" ]]; then cp -cp "$f" "$dest" || cp -p "$f" "$dest"; fi
  done

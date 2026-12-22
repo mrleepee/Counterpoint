@@ -2,6 +2,7 @@
 /build/
 *.app/
 *.stems
+*.music
 *.partial
 *.wav
 *.aif

@@ -1,4 +1,5 @@
 #pragma once
+#include <stdint.h>
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -85,6 +86,12 @@ int startComparison(void);
 int comparisonLead(void *raw);
 int comparisonFrames(void *raw);
 void comparisonStereo(void *raw,float *dest);
+void *inspectorNew(const int16_t*,const int16_t*,int);
+void inspectorFree(void*);
+void inspectorPeaks(void*,float*,int);
+void inspectorSet(void*,int,int,int,int,int,int);
+int inspectorPosition(void*,int*);
+void inspectorRender(void*,float*,float*,int);
 void waveDetail(CPClip audio,float *out,int bins);
 #ifdef __cplusplus
 }

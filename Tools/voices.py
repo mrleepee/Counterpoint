@@ -35,7 +35,7 @@ def decode(path):
 
 
 @torch.inference_mode()
-def curves(model, path, target):
+def curves(model, path, target, extra=None):
     wave = decode(path)
     ref = wave.mean(0)
     scale = ref.std().clamp_min(1e-6)
@@ -52,6 +52,10 @@ def curves(model, path, target):
             pcm = stems[[model.sources.index(k) for k in ("drums", "bass", "vocals")], :, first:first + step * 96]
             pcm = pcm.permute(2, 0, 1).contiguous().numpy()
             target.write(np.clip(pcm * (scale.item() * 32768), -32768, 32767).astype("<i2").tobytes())
+        if extra:
+            music = stems[[model.sources.index(k) for k in ("piano", "guitar", "other")], :, first:first + step * 96]
+            music = music.permute(2, 0, 1).contiguous().numpy()
+            extra.write(np.clip(music * (scale.item() * 32768), -32768, 32767).astype("<i2").tobytes())
         for name in result:
             data = stems[model.sources.index(name), :, first:first + step * 96]
             n = data.shape[-1] // step
@@ -66,7 +70,11 @@ if __name__ == "__main__":
         temp = dest.with_suffix(".partial")
         try:
             with temp.open("wb") as output:
-                profile = curves(local_model(), sys.argv[1], output)
+                if len(sys.argv) > 3:
+                    with Path(sys.argv[3]).open("xb") as extra:
+                        profile = curves(local_model(), sys.argv[1], output, extra)
+                else:
+                    profile = curves(local_model(), sys.argv[1], output)
             temp.replace(dest)
         finally:
             temp.unlink(missing_ok=True)

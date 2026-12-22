@@ -18,7 +18,7 @@ enum StemScan {
         }
         return result
     }
-    static func analyse(_ track:Track,stop:()->Bool = {false})throws->Stems {
+    static func analyse(_ track:Track,six:Bool=false,stop:()->Bool = {false})throws->Stems {
         guard let tool=Bundle.main.url(forResource:"run-voices",withExtension:"sh") else {throw CocoaError(.fileNoSuchFile)}
         let task=Process(),done=DispatchSemaphore(value:0)
         let fm=FileManager.default
@@ -31,6 +31,10 @@ enum StemScan {
         try FileManager.default.createDirectory(at:StemCache.local,withIntermediateDirectories:true)
         guard let hash=StemCache.digest(track) else{throw CocoaError(.fileReadUnknown)}
         task.arguments=[tool.path,track.id.path,StemCache.local.appendingPathComponent(hash+".stems").path]
+        let music=StemCache.local.appendingPathComponent(hash+".music")
+        let scratch=StemCache.local.appendingPathComponent(UUID().uuidString+".tmp")
+        defer {try? fm.removeItem(at:scratch)}
+        if six {task.arguments?.append(scratch.path)}
         task.standardOutput=file
         task.terminationHandler={_ in done.signal()}
         task.qualityOfService = .utility
@@ -42,6 +46,12 @@ enum StemScan {
         let raw=try Data(contentsOf:log)
         guard task.terminationStatus==0 else {throw CocoaError(.fileReadUnknown)}
         let curves=try validated(raw,track.duration)
+        if six {
+            let bytes=try scratch.resourceValues(forKeys:[.fileSizeKey]).fileSize ?? 0
+            guard bytes%12==0,abs(Double(bytes)/529200-track.duration)<0.1 else{throw CocoaError(.fileReadCorruptFile)}
+            if fm.fileExists(atPath:music.path) {_ = try fm.replaceItemAt(music,withItemAt:scratch)}
+            else {try fm.moveItem(at:scratch,to:music)}
+        }
         try raw.write(to:StemCache.local.appendingPathComponent(hash+".json"),options:.atomic)
         return curves
     }

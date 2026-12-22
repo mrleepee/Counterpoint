@@ -15,7 +15,7 @@ extension Studio {
         stemRequest=request
         DispatchQueue.main.asyncAfter(deadline:.now()+2){
             guard self.stemRequest==request,self.autoStems,self.ready,!self.editing,
-                  self.scanning.isEmpty,!self.mashing else{return}
+                  self.scanning.isEmpty,!self.mashing,self.inspecting==nil else{return}
             if self.blocked {self.scheduleStemScan();return}
             self.scanVoices(automatic:true)
         }

@@ -55,6 +55,7 @@ import UniformTypeIdentifiers
     @Published var lastExport:URL?
     @Published var catalogue=[SolcoTrack]()
     @Published var solcoIssue=""
+    @Published var inspecting:Track?
     @Published var scanning=""
     @Published var autoStems=UserDefaults.standard.bool(forKey:"AutoDeckStems") {
         didSet {

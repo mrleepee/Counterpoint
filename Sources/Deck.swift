@@ -41,6 +41,9 @@ struct Deck:View {
                 if let t=track {
                     Text(String(format:"%.2f BPM",dj.displayedBPM(t,sideA))).font(.system(size:18,weight:.semibold,design:.rounded)).foregroundStyle(color)
                         .help(String(format:"Original %.2f BPM · displayed speed includes mix sync and tempo return",t.bpm))
+                    Button {dj.stopCue();dj.inspecting=t} label:{Label("Stems",systemImage:"waveform")}
+                        .controlSize(.small).disabled(dj.blocked || dj.playing)
+                        .help("Pause to inspect, solo and loop individual stems")
                     Text(t.key).fontWeight(.bold)
                     EjectButton(dj:dj,left:sideA)
                 }
