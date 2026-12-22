@@ -381,6 +381,8 @@ The release script builds and tries to stage the signed application in ~/Applica
 
 If staging is blocked by a restricted development session, first quit Counterpoint. From a normal Terminal in the checkout, run `./install.command`. It installs the existing build, launches in the background and checks the installed bundle. The installation target is the user's Applications folder. The project location and installed app location are independent.
 
+After testing, verify the signed build, update this document and commit the release on main. Run `./publish.sh` to push main and its annotated version tag in one atomic operation. The script checks the clean branch, signature and version metadata, then verifies both remote commit IDs. It does not publish an application bundle. Local installation can be completed independently.
+
 **Distribution warning.** The local developer build can include private split recordings in its application resources. The current distribution branch skips copying raw stem files into a separate distribution target but still copies analysis JSON. Use a clean build directory and audit all resources before any external distribution. Do not commit the crate, generated analyses, private screenshots, source recordings, .stems, .music or app bundles. The local model and external runtime also need a separate distribution and licensing review.
 
 ## 13. Verification and limitations
