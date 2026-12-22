@@ -6,22 +6,15 @@ struct Deck:View {
     let sideA:Bool
     var a:Bool {sideA==dj.liveA}
     var locked:Bool {dj.blocked || (a && dj.playing)}
-    let bars:Int
     @State private var targeted=false
     @State private var hover:Double?
     var track:Track? {a ? dj.current:dj.next?.track}
     var color:Color {sideA ? .lime:.ice}
     var pos:Double {
-        dj.deckTime(sideA)
+        dj.auditionSide==sideA ? dj.phonePosition:dj.deckTime(sideA)
     }
     var arrangement:Arrangement? {a ? dj.liveMap:dj.idleMap}
     var marker:Double? {dj.startCue(a)}
-    var finish:Double? {
-        guard let p=dj.plan else{return nil}
-        if let d=dj.draft {return marker.map{$0+dj.windowDuration(a,d.bars)}}
-        if a {return (marker ?? p.out)+(p.clear-p.out)}
-        return dj.output.waiting.map{cueEnd($0.ptr)} ?? p.full
-    }
     var label:String {
         if dj.manual {return dj.running(sideA) ? "Playing":"Paused"}
         if !a && dj.desk.following != 0 {return "Linked"}
@@ -57,9 +50,7 @@ struct Deck:View {
             if let t=track {
                 if let map=arrangement,!map.sections.isEmpty {
                     SectionStrip(map:map,track:t,position:pos,live:a){time,edit in
-                        if dj.manual || dj.auditionSide==sideA {dj.scrub(sideA,time,true);return}
-                        guard !dj.blocked else{return}
-                        if dj.marking {dj.markWave(a,time)} else if a && !edit {seekTo(time);dj.tick()} else {dj.setPoint(a,time:time)}
+                        dj.browse(sideA,time)
                     }
                 }
                 waveform(t)
@@ -101,25 +92,9 @@ struct Deck:View {
                 Color.black.opacity(0.35)
                 Strip(track:t,start:0,span:t.duration,color:color).frame(height:40).offset(y:-5)
                 Rectangle().fill(Color.black.opacity(0.63)).frame(width:x)
-                if bars>0 {
-                    let span=Double(bars)*t.bar*w/t.duration
-                    let center=dj.auditionSide==sideA ? w*dj.phonePosition/t.duration:
-                        dj.marking ? w*dj.waveCenter(a,bars)/t.duration:x
-                    Rectangle().fill(color.opacity(0.11))
-                        .overlay(Rectangle().stroke(color.opacity(0.8),lineWidth:1))
-                        .frame(width:span,height:58).offset(x:center-span/2)
-                }
                 if let map=arrangement {ActivityStrip(map:map,track:t).offset(y:24)}
                 ForEach(arrangement?.sections ?? []){s in
                     Rectangle().fill(.black.opacity(0.48)).frame(width:1,height:46).offset(x:w*s.start/t.duration)
-                }
-                if !dj.manual,let marker,let finish {
-                    let from=w*marker/t.duration
-                    let to=min(w,w*finish/t.duration)
-                    Rectangle().fill(.orange.opacity(0.35)).frame(width:max(1,to-from),height:50).offset(x:from)
-                    Rectangle().fill(.orange).frame(width:2,height:55).offset(x:from)
-                    Rectangle().fill(.orange).frame(width:2,height:55).offset(x:to-1)
-                    Rectangle().fill(.orange).frame(width:max(2,to-from),height:4).offset(x:from,y:26)
                 }
                 CueFlags(markers:dj.crate.pads?[t.id.path] ?? [:],duration:t.duration)
                 Rectangle().fill(.black.opacity(0.9)).frame(width:6).offset(x:x-3)
@@ -130,54 +105,33 @@ struct Deck:View {
                 }
                 if let hover {
                     Rectangle().fill(.white.opacity(0.55)).frame(width:1).offset(x:hover)
-                    Text(clock(hover/w*t.duration)).font(.caption.bold().monospacedDigit()).padding(4).background(.black,in:Capsule()).offset(x:min(max(hover-22,0),w-46))
+                    Text(preciseClock(hover/w*t.duration)).font(.caption.bold().monospacedDigit()).padding(4).background(.black,in:Capsule()).offset(x:min(max(hover-38,0),w-78))
                 }
             }.clipped().contentShape(Rectangle())
             .onContinuousHover{phase in
                 if case let .active(p)=phase {hover=p.x} else {hover=nil}
             }
             .overlay {
-                WaveformInput(isA:a,scrub:{fraction,done in
-                    dj.scrub(sideA,fraction*t.duration,done)
-                }){fraction,edit in
-                    if dj.manual || dj.auditionSide==sideA {dj.scrub(sideA,fraction*t.duration,true);return}
-                    guard !dj.blocked || dj.pausedMix else{return}
-                    if dj.marking {dj.markWave(a,fraction*t.duration);return}
-                    if a && !edit {seekTo(fraction*t.duration);dj.tick()}
-                    else {dj.setPoint(a,time:fraction*t.duration)}
-                }
+                WaveformInput(isA:a,scrub:{fraction,_ in
+                    dj.browse(sideA,fraction*t.duration)
+                }){fraction,_ in dj.browse(sideA,fraction*t.duration)}
             }
         }.frame(height:60)
-        .help(dj.marking ? "Click to place the selected cue. Drag to scrub.":a ? "Click to seek. Option-click to set the exit cue.":"Click to set where this track enters.")
+        .overlay(RoundedRectangle(cornerRadius:4).stroke(dj.jogLeft==sideA && !dj.jogCue ? color:.clear,lineWidth:1))
+        .help("Drag to scrub. Shift-drag for precision. Mix points are edited in Waves.")
     }
     func footer(_ t:Track)->some View {
-        HStack(spacing:7){
-            Text(clock(pos)).font(.system(size:15,weight:.bold)).foregroundStyle(.white)
-            Text("−"+clock(t.duration-pos)).foregroundStyle(Color.dim)
-            if dj.manual {
-                Text(dj.lockedTempo ? "Bar sync":"Free tempo").foregroundStyle(Color.dim)
-            } else if let map=arrangement {cueMenu(t,map)}
+        let time=dj.auditionSide==sideA ? dj.phonePosition:pos
+        return HStack(spacing:7){
+            Text(preciseClock(time)).font(.system(size:15,weight:.bold)).foregroundStyle(.white)
+            Text("−"+clock(t.duration-time)).foregroundStyle(Color.dim)
+            if dj.manual {Text(dj.lockedTempo ? "Bar sync":"Free tempo").foregroundStyle(Color.dim)}
+            else if let map=arrangement {cueMenu(t,map)}
             Spacer(minLength:2)
-            if dj.anchoring,let finish {
-                Text((a ? "OFF ":"FULL ")+clock(finish)).foregroundStyle(.orange).fontWeight(.semibold)
-                if a || dj.pausedMix || dj.desk.following != 0 {
-                    Button(a ? "Set OFF here":"Set FULL here"){dj.anchor(a,pos)}
-                        .disabled((dj.blocked && !dj.pausedMix) || (a && dj.playing && !dj.held))
-                        .help("Pause and place the handoff at the playhead using the selected snap setting.")
-                }
-            } else if !dj.manual,dj.draft==nil,let marker,let finish {
-                nudge(-1,t,marker)
-                Text((a ? "OUT ":"IN ")+clock(marker)+" → "+(a ? "OFF ":"FULL ")+clock(finish)).foregroundStyle(.orange).fontWeight(.semibold)
-                nudge(1,t,marker)
+            if dj.jogLeft==sideA && !dj.jogCue {
+                Text("← → beat   ⇧ bar   ⌥ 10 ms").foregroundStyle(color)
             }
         }.font(.caption).monospacedDigit().frame(height:23)
-    }
-    func nudge(_ sign:Double,_ t:Track,_ value:Double)->some View {
-        let bar=dj.plan?.composed==true || dj.next?.sync==true
-        return Button{dj.setPoint(a,time:value+sign*(bar ? t.bar:1))}label:{
-            Image(systemName:sign<0 ? "chevron.left":"chevron.right").frame(width:18,height:20).background(.white.opacity(0.08),in:RoundedRectangle(cornerRadius:4))
-        }.buttonStyle(.plain).disabled(dj.blocked || !dj.ready)
-        .help("Move the cue by one "+(bar ? "bar":"second"))
     }
     func cueMenu(_ t:Track,_ map:Arrangement)->some View {
         Menu {

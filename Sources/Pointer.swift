@@ -80,6 +80,10 @@ struct WaveformInput:NSViewRepresentable {
             origin=convert(event.locationInWindow,from:nil).x
             scale=event.modifierFlags.contains(.shift) ? 0.1:1
             dragging=false
+            if let scrub,bounds.width>0 {
+                option=false;dragging=true
+                scrub(min(1,max(0,origin/bounds.width)),false)
+            }
         }
         func drag(_ event:NSEvent,_ done:Bool){
             guard let scrub,!option,bounds.width>0 else{return}

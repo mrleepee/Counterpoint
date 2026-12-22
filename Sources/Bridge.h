@@ -47,6 +47,7 @@ int loopRehearsal(void);
 void selectLiveSide(int side);
 void setDeckControls(int side,float level,double rate);
 int takeQueuedDeck(void);
+int takeQueuedDeckAt(double);
 void stopPreview(void);
 double cueEnd(void *p);
 void loadA(CPClip a);

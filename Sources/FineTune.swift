@@ -32,6 +32,7 @@ struct CueNudges:View {
     }
     func arrow(_ sign:Int)->some View {
         Button {
+            dj.focusJog(first==dj.liveA,edit:true)
             dj.markWave(first,endpoint+Double(sign)*step.duration(track),snap:false)
         } label:{
             Image(systemName:sign<0 ? "chevron.left":"chevron.right").frame(width:15,height:15)

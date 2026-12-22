@@ -71,6 +71,7 @@ struct AnchorLane:View {
     let bars:Int
     let endpoint:Double
     let count:Int
+    var peaks:WavePeaks?=nil
     @State private var offset=0.0
     @State private var hover:Double?
     @State private var brush:BarBrush?
@@ -95,7 +96,7 @@ struct AnchorLane:View {
             ZStack(alignment:.topLeading){
                 if let audio {
                     ScopePlot(data:audio.detail,track:track,tint:tint,from:from,span:span,
-                              first:first,mark:marked ? start:nil,finish:marked ? start+length:nil,pads:dj.crate.pads?[track.id.path] ?? [:],arrangement:map)
+                              first:first,mark:marked ? start:nil,finish:marked ? start+length:nil,pads:dj.crate.pads?[track.id.path] ?? [:],arrangement:map,peaks:peaks)
                 }
                 if active && (first || dj.previewing || dj.mixing) && position>=from && position<=from+span {
                     Rectangle().fill(tint).frame(width:3).offset(x:(position-from)/span*w)
@@ -109,6 +110,7 @@ struct AnchorLane:View {
                 }
                 Rectangle().fill(.white).frame(width:2).offset(x:w/2-1)
                 HStack(spacing:6){
+                    if dj.showStemDetail && peaks==nil {Text("Full mix").foregroundStyle(Color.dim)}
                     Text(tag).bold().foregroundStyle(tint)
                     Text(marked ? stamp(sliding ? center:endpoint):"Drag to set").monospacedDigit()
                 }.padding(5).background(.black.opacity(0.9),in:RoundedRectangle(cornerRadius:5)).padding(4)
@@ -127,6 +129,7 @@ struct AnchorLane:View {
                 }
             }.onEnded{v in
                 defer {brush=nil;sliding=false;offset=0;hover=nil}
+                dj.focusJog(first==dj.liveA,edit:true)
                 if brush != nil {
                     let base=visibleCenter,left=base-span/2
                     let range=dj.range(first,left+span*v.startLocation.x/w,left+span*v.location.x/w,track)
@@ -136,9 +139,17 @@ struct AnchorLane:View {
                 let seconds=sliding ? visibleCenter-v.translation.width/w*span:visibleCenter+(v.location.x/w-0.5)*span
                 dj.markWave(first,seconds)
             })
+            .overlay(Rectangle().stroke(dj.jogCue && dj.jogLeft==(first==dj.liveA) ? tint:.clear,lineWidth:2).allowsHitTesting(false))
             .allowsHitTesting(dj.canMark)
             .overlay(alignment:.topTrailing){
-                CueNudges(dj:dj,first:first,track:track,endpoint:endpoint,tag:tag).padding(3)
+                HStack(spacing:4){
+                    if first ? dj.browsingLive:dj.dragTime != nil {
+                        Button("Set "+tag+" here"){dj.placeBrowsedCue(first)}
+                            .controlSize(.small).disabled(!dj.canMark)
+                            .help("Use the exact overview position without snapping. Return sets the focused deck.")
+                    }
+                    CueNudges(dj:dj,first:first,track:track,endpoint:endpoint,tag:tag)
+                }.padding(3)
             }
             .help("Drag across the music to select a window. Click to set "+tag+". Option-drag slides the music under the line.")
         }.clipped().background(Color.card.opacity(0.46))

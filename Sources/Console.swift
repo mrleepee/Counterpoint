@@ -8,8 +8,8 @@ extension Studio {
     func running(_ left:Bool)->Bool {left==liveA ? playing : manual && desk.secondPlaying != 0}
     func deckTime(_ left:Bool)->Double {
         if left==liveA {return state.time}
-        if let dragTime{return dragTime}
         if mixing || previewing {return state.other}
+        if !manual,let dragTime{return dragTime}
         if manual || desk.following != 0 {return desk.other}
         return draft?.entry ?? draft?.oldEntry ?? plan?.entry ?? 0
     }
@@ -17,6 +17,7 @@ extension Studio {
         tick()
         let entering = !manual
         guard manual || (ready && !blocked),manualMode(entering ? 1:0) != 0 else{return}
+        clearBrowse()
         if entering {
             held=true;crate.returnHeld=true;crossfade=liveA ? 0:1
             persist()

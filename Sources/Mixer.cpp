@@ -309,12 +309,12 @@ void setDeckControls(int which,float level,double rate){
 }
 // An explicit deck Play is a direct take from IN, never a scheduled mix.
 // Copy a short tail before the old Swift audio owner can be released.
-int takeQueuedDeck(){
+int takeQueuedDeck(double at){
  lock_guard<mutex> l(gate);
  if(desk.active || !intro || cursor || swapped || preview.frame>=0 || !b.hz)return 0;
  switchLeft=playing?switchFrames:0;
  for(int i=0;i<switchLeft;i++)switchTail[i]=sample(a,pos+i*faders[side].rate/clockHz)*(a.gain*faders[side].gain);
- const double entry=desk.follow ? desk.second:intro->cue;
+ const double entry=at>=0 ? clamp(at,0.,max(0.,b.frames/b.hz-.01)):(desk.follow ? desk.second:intro->cue);
  trim=nextTrim();returning={};resetHeads();
  desk.park(a,pos,playing);pos=entry;a=b;b={};intro=nullptr;side=1-side;
  planned=-1;held=false;playing=true;start=0;
@@ -418,7 +418,8 @@ int startRehearsal(){return master.startRehearsal();}
 int loopRehearsal(){return master.loopRehearsal();}
 void selectLiveSide(int value){return master.selectLiveSide(value);}
 void setDeckControls(int which,float level,double rate){return master.setDeckControls(which,level,rate);}
-int takeQueuedDeck(){return master.takeQueuedDeck();}
+int takeQueuedDeck(){return master.takeQueuedDeck(-1);}
+int takeQueuedDeckAt(double at){return master.takeQueuedDeck(at);}
 void stopPreview(){return master.stopPreview();}
 void loadA(CPClip c){return master.loadA(c);}
 void queueDeck(CPClip c,void* p,double at,int hold){return master.queueDeck(c,p,at,hold);}

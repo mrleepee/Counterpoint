@@ -5,6 +5,21 @@ struct WaveScope:View {
     @Binding var bars:Int
     let height:CGFloat
 
+    @State private var leftPeaks:WavePeaks?
+    @State private var rightPeaks:WavePeaks?
+    func source(_ t:Track)->WavePeakSource {
+        WavePeakSource(first:t.id==dj.current?.id,url:t.id,modified:t.modified,enabled:dj.showStemDetail,analysed:t.stems != nil,refreshing:!dj.scanning.isEmpty)
+    }
+    func loadPeaks(_ track:Track,_ first:Bool)async{
+        if first {leftPeaks=nil} else {rightPeaks=nil}
+        guard dj.showStemDetail else{return}
+        let peaks=await Task.detached(priority:.utility){ ()->WavePeaks? in
+            guard let audio=try? InspectorAudio.cached(track) else{return nil}
+            return WavePeaks(rows:audio.peaks)
+        }.value
+        guard !Task.isCancelled else{return}
+        if first {leftPeaks=peaks} else {rightPeaks=peaks}
+    }
     static let scales=[1,2,4,8,12,16,24,32]
     var body:some View {
         VStack(spacing:3) {
@@ -26,6 +41,9 @@ struct WaveScope:View {
                 }
                 Divider().frame(height:17)
                 if !dj.manual,dj.next != nil {CueTools(dj:dj)}
+                Button{dj.showStemDetail.toggle()}label:{
+                    Text(dj.showStemDetail ? "Full mix":"Stems").foregroundStyle(dj.showStemDetail ? Color.lime:.white)
+                }.accessibilityLabel("Show stem lanes").help("Switch between full waveform and cached stem lanes. Open Stems on a deck to separate it.")
                 if !dj.suggestion.isEmpty && dj.draft==nil {
                     Text(dj.suggestion).font(.caption).foregroundStyle(Color.lime).lineLimit(1).help(dj.suggestion)
                 }
@@ -40,15 +58,19 @@ struct WaveScope:View {
             if let a=dj.current {
                 ForEach([true,false],id:\.self){side in
                     let pos=dj.auditionSide==side ? dj.phonePosition:dj.deckTime(side)
+                    Group {
                     if dj.marking,let b=dj.next?.track,dj.auditionSide != side {
                         let first=dj.liveA==side
                         AnchorLane(dj:dj,track:first ? a:b,first:first,audio:first ? dj.output.live:dj.cueAudio,
-                                   bars:bars,endpoint:dj.cueCenter(first),count:dj.cueLength)
+                                   bars:bars,endpoint:dj.cueCenter(first),count:dj.cueLength,peaks:first ? leftPeaks:rightPeaks)
                             .id(first ? a.id:b.id)
                             .frame(height:height)
                     } else if dj.liveA==side {lane(a,true,dj.output.live,pos,dj.manual ? nil:dj.actualStart)}
                     else if let b=dj.next?.track {
                         lane(b,false,dj.cueAudio,pos,dj.manual ? nil:dj.plan?.entry)
+                    }
+                    }.task(id:source(side==dj.liveA ? a:dj.next?.track ?? a)){
+                        if let t=side==dj.liveA ? a:dj.next?.track {await loadPeaks(t,side==dj.liveA)}
                     }
                 }
             }
@@ -68,7 +90,7 @@ struct WaveScope:View {
         return ZStack(alignment:.topLeading){
             if let audio {
                 ScopePlot(data:audio.detail,track:t,tint:color,from:from,span:span,
-                          first:first,mark:mark,finish:finish,pads:dj.crate.pads?[t.id.path] ?? [:],arrangement:first ? dj.liveMap:dj.idleMap)
+                          first:first,mark:mark,finish:finish,pads:dj.crate.pads?[t.id.path] ?? [:],arrangement:first ? dj.liveMap:dj.idleMap,peaks:first ? leftPeaks:rightPeaks)
             }
             Text((first ? dj.liveName:dj.idleName)+(cued ? "   CUE":"")).font(.caption.bold()).padding(.horizontal,6).padding(.vertical,2)
                 .foregroundStyle(Color.stage).background(cued ? Color.pink:color,in:RoundedRectangle(cornerRadius:4)).padding(4)
@@ -77,7 +99,7 @@ struct WaveScope:View {
                 if cued || dj.manual {dj.scrub(first==dj.liveA,max(0,min(at,t.duration)),true);return}
                 guard !dj.blocked else{return}
                 guard at>=0,at<t.duration else{return}
-                if first && !edit {seekTo(at);dj.tick()} else {dj.setPoint(first,time:at)}
+                dj.browse(first==dj.liveA,at)
             }
         }.frame(height:height).clipped().background(Color.card.opacity(0.46))
     }
@@ -92,6 +114,7 @@ struct ScopePlot:View {
     let mark,finish:Double?
     let pads:[Int:Double]
     var arrangement:Arrangement?=nil
+    var peaks:WavePeaks?=nil
     var audioOnly=false
     var body:some View {
         Canvas {ctx,size in
@@ -129,7 +152,8 @@ struct ScopePlot:View {
                     }
                 }
             }
-            plot(&ctx,size)
+            if let peaks {peaks.paint(&ctx,size,from:from,span:span,duration:track.duration)}
+            else {plot(&ctx,size)}
             rect(0,0,w/2,h,.black.opacity(0.20))
             for (index,time) in pads where (0..<8).contains(index) {
                 let c=HotCues.color(index)

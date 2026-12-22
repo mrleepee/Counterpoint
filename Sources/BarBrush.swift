@@ -30,6 +30,10 @@ struct DrawnView {
 extension Studio {
     // Keep the selected audio under the pointer when the mix is prepared.
     func waveCenter(_ first:Bool,_ zoom:Int)->Double {
+        if !previewing && !mixing {
+            if first && browsingLive {return state.time}
+            if !first,let dragTime {return dragTime}
+        }
         if first,draft==nil,plan?.manualTiming==true,points.out==nil,!playing,!previewing,!mixing {
             return state.time
         }
@@ -53,6 +57,7 @@ extension Studio {
             issue="Leave room on both tracks for the whole window. During playback, choose a future OUT or hold the mix."
             return false
         }
+        finishBrowse(first)
         if let center=viewCenter {
             drawnViews[first]=DrawnView(start:start,center:center,zoom:zoom)
             if anchoring,let other=startCue(!first) {

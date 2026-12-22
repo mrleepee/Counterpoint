@@ -40,7 +40,7 @@ extension Studio {
         guard output.clearNext() else{tick();return}
         cancelPreparation()
         stopCue()
-        drawnViews.removeAll()
+        clearBrowse();drawnViews.removeAll()
         draft=CueDraft(audio:audio,oldStart:state.time,oldEntry:entry,bars:cueLength)
         preparingAudio=nil
         waveTool = .start
@@ -52,7 +52,7 @@ extension Studio {
     func resetMixCues(){
         guard canMark,let a=current,let m=next else{return}
         unwind()
-        drawnViews.removeAll()
+        clearBrowse();drawnViews.removeAll()
         var marks=points
         marks.out=nil;marks.entry=nil
         marks.bridgeBars=nil;marks.blendBars=nil
@@ -60,7 +60,12 @@ extension Studio {
         if !playing && p.out<state.time {seekTo(max(0,p.out-4))}
         cue(m,using:marks,hold:true)
     }
+    func finishBrowse(_ first:Bool){
+        if first {browsingLive=false} else {dragTime=nil}
+    }
     func markWave(_ first:Bool,_ seconds:Double,snap:Bool=true){
+        guard canMark else{return}
+        finishBrowse(first)
         if anchoring {anchor(first,seconds,snap:snap);return}
         guard canMark,let a=current,let m=next else{return}
         let t=first ? a:m.track

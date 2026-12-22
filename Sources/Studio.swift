@@ -6,8 +6,8 @@ import UniformTypeIdentifiers
     @Published var crate = Crate.read()
     private(set) var liveMap:Arrangement?
     private(set) var idleMap:Arrangement?
-    @Published var current: Track? {didSet { liveMap=current.map(Arrangement.init) }}
-    @Published var next: Match? {didSet { idleMap=next.map{Arrangement($0.track)} }}
+    @Published var current: Track? {didSet { if current?.id != oldValue?.id {clearBrowse()};liveMap=current.map(Arrangement.init) }}
+    @Published var next: Match? {didSet { if next?.id != oldValue?.id {dragTime=nil};idleMap=next.map{Arrangement($0.track)} }}
     @Published var state = CPState()
     @Published var desk=CPDesk()
     @Published var drive=CPDrive()
@@ -21,6 +21,11 @@ import UniformTypeIdentifiers
     @Published var suggestion=""
     init(){assist.apply();updateAssist()}
     @Published var crossfade=0.0
+    weak var jogResponder:NSView?
+    @Published var jogLeft:Bool?
+    @Published var jogCue=false
+    @Published var browsingLive=false
+    @Published var showStemDetail=false
     @Published var dragTime:Double?
     @Published var auditionSide:Bool?
     @Published var phonePosition=0.0

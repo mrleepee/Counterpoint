@@ -31,7 +31,7 @@ struct DeckControls:View {
                     .foregroundStyle(live ? Color.stage:color)
             }.buttonStyle(.plain)
              .disabled(dj.previewing || dj.working || (!live && (!dj.ready || dj.mixing)))
-             .help(dj.manual ? "Start or pause this deck independently":live ? "Play or pause this deck":"Switch directly to "+name+" at IN. The other deck stays loaded on hold.")
+             .help(dj.manual ? "Start or pause this deck independently":live ? "Play or pause this deck":"Switch directly to "+name+" at the browsed time or IN. The other deck stays loaded on hold.")
             Button {dj.listen(left)} label:{
                 Label("Phones",systemImage:"headphones").frame(width:72,height:26)
                     .foregroundStyle(dj.auditionSide==left ? Color.stage:.pink)

@@ -25,6 +25,7 @@ struct QuickGuide:View {
             }
             ScrollView { VStack(alignment:.leading,spacing:14) {
             step("1","Pick a pair","Load a track and click Find best to choose a partner and a transition. Already have both tracks? Use End cues and click Suggest mix. Both buttons schedule the result. Pause first to experiment.")
+            step("↔","Jog","Click or drag a deck overview to browse. Shift-drag for precision. Arrows move a beat, Shift a bar, Option 10 ms. Click a detail wave to target the cue instead. The waveform button shows cached stems.")
             step("2","Set your own points","Clear cues holds the mix. Click each large wave in either order to set OUT and IN. Drag across a wave to draw its window. Option-drag slides the music. Snap to a bar or beat, or use Free. Reset restores suggestions.")
             step("3","Set the length","Choose 2, 4, 6, 8 or 16 under Mix bars. Start cues keeps OUT and IN fixed. End cues lets you click where the outgoing track goes silent (OFF) and the incoming one reaches full level (FULL).")
             step("S","Stem Inspector","Pause and open Stems beside a deck’s key. Solo or mute parts, click to seek, drag to loop, then Play. Set OUT or IN uses the selection start. The loop stays in the inspector.")

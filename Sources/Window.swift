@@ -13,13 +13,13 @@ struct WindowContent: View {
         VStack(spacing:compact ? 4:9){
             header(narrow:geo.size.width<1280)
             HStack(spacing:14) {
-                Deck(dj:dj,sideA:true,bars:detail ? zoom:0)
-                Deck(dj:dj,sideA:false,bars:detail ? zoom:0)
+                Deck(dj:dj,sideA:true)
+                Deck(dj:dj,sideA:false)
             }
             MixerBar(dj:dj)
             if detail,dj.current != nil {
                 let budget=geo.size.height-(dj.prefetch && !dj.marking ? 748:690)-(dj.issue.isEmpty ? 0:32)
-                let laneHeight=min(220,max(compact ? 57:65,budget/2))
+                let laneHeight=min(220,max(dj.showStemDetail ? (compact ? 86:114):(compact ? 57:65),budget/2))
                 WaveScope(dj:dj,bars:$zoom,height:dj.manual || dj.marking || dj.bridge==nil ? laneHeight:max(57,laneHeight-60))
                 if !dj.manual,!dj.marking,let report=dj.bridge,let a=dj.current,let m=dj.next {
                     BridgeView(liveA:dj.liveA,report:report,a:a,b:m.track,progress:dj.state.progress,choose:dj.selectMode)
@@ -42,6 +42,7 @@ struct WindowContent: View {
         }.padding(.horizontal,18).padding(.vertical,compact ? 5:12)
         }
         .frame(minWidth:1080,minHeight:700).background(Color.stage)
+        .background(JogResponder(dj:dj))
         .preferredColorScheme(.dark).onAppear {dj.resume()}
         .sheet(isPresented:$dj.editing) {
             if let a=dj.current,let m=dj.next {TransitionEditor(dj,a,m)}

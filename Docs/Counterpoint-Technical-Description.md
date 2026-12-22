@@ -1,7 +1,7 @@
 # Counterpoint
 ## Technical description and product roadmap
 
-**Version 0.18.0 · 22 December 2026 · Native macOS development build**
+**Version 0.19.0 · 22 December 2026 · Native macOS development build**
 
 Counterpoint helps a DJ decide which record to play next, locate two musically useful moments and audition the transition before committing to it. Its main unit of work is a **directional pair**. A saved transition from one record to another contains creative choices that would make little sense in reverse. The application also supports independent two-deck mixing, offline set rendering and a separate two-to-five-track mashup workflow.
 
@@ -249,6 +249,16 @@ The separate Auto-separate loaded decks preference starts local analysis for mis
 
 The physical deck and its role are deliberately separate. When A hands off to B, B becomes live. The previous recording may remain available on A. Automatic queueing can choose another record. A one-entry LastPass retains the previous pair for Retry, including the original audio, prepared item, direction and cue settings. It is not a permanent undo history.
 
+### Overview navigation and detail editing (0.19)
+
+The upper waveform is a transport surface. Mouse-down immediately maps horizontal position to source seconds. Subsequent drag movement uses full scale or one-tenth scale with Shift. The clock reads minutes, seconds and milliseconds. This is a coordinate display, not a guarantee of millisecond audio-device latency. The coloured section strip jumps to the beginning of the selected section. Mix shading and endpoint lines appear in Waves only.
+
+For the live deck the command seeks the native cursor and holds an armed transition. For the queued deck a separate browse position drives the visible clock, detail centre and direct Play command. It does not rebuild Prepared. Go to mix and Rehearse clear browse positions. Direct Play can take the queued deck from the browsed time, whereas an automatic transition still uses the prepared IN. Phones moves the separate monitor and manual mode works on independent deck positions.
+
+An AppKit responder takes focus after interaction with an overview or detail lane. Left and right move one beat. Shift moves one bar and Option moves 10 ms. A coloured outline indicates the target. In a cue tool, Return on a browsed overview transfers the current source coordinate without snapping. Clicking the centre in Waves uses the selected snap setting. After placing a point, arrows nudge that point and preserve overlap length. Text entry and other windows retain their own key handling.
+
+The Waves Stems toggle reads the cached three or six channel peak arrays on a utility task. It draws all lanes using the same source-time interval and the same grid, orange boundaries and pointer geometry as the summed waveform. Missing cache data falls back to the full mix. Open the deck Inspector to separate, solo and audition. The detail lanes do not change audio routing. The three-channel and six-channel layouts use the same order as the Inspector.
+
 ### Editing invariants
 
 - Start cues hold OUT and IN when the bar count changes. End cues try to hold OFF and FULL. If there is insufficient earlier material, the app may keep the starts and explain the shift.
@@ -392,6 +402,7 @@ After testing, verify the signed build, update this document and commit the rele
 | Test | What it establishes | Dependency |
 |---|---|---|
 | Tests/console.sh | Cue isolation, crossfade, deck swap, key lock, recovery, Classic levels, repeat and tempo reporting | Native objects from a current build |
+| Tests/walkthrough.sh JogTests | Browsing, key focus, independent cues, direct Play and offscreen Waves | Local Move Your Body and Risky fixtures |
 | Tests/walkthrough.sh HouseSync | The two deck readouts agree during the real four-bar rehearsal and restore after Stop | Local crate, named recordings and cached profiles |
 | Tests/vocalmap.sh | Expected vocal cues and no fictitious vocals without stems | Same two recordings and profiles |
 | Tests/walkthrough.sh ManualWindows | Weak-grid lengths, drag direction, independent nudges, saved points and end guards | Local library fixture |
@@ -419,7 +430,7 @@ The following sequence is proposed for discussion. Version numbers identify pote
 
 | Proposed milestone | Product outcome | Engineering work | Acceptance test |
 |---|---|---|---|
-| 0.19 — Cue confidence | Trust the section map and fix it quickly | Named suggested markers separate from personal pads, confidence and reason, correction storage, per-track rescan | Review all available House Party tracks, measure missed breaks and false positives, preserve every existing pad |
+| Next — Cue confidence | Trust the section map and fix it quickly | Named suggested markers separate from personal pads, confidence and reason, correction storage, per-track rescan | Review all available House Party tracks, measure missed breaks and false positives, preserve every existing pad |
 | 0.20 — Phrase audition | Hear one selected phrase against another record | Store sample-accurate loop ranges, map to shared beat clock, pre-roll and elastic playback, headphone destination | Loop A's singer over B's drums for eight bars, stop and return to the exact original pair |
 | 0.21 — Editable stem transitions | Control when individual parts enter and leave | Per-layer gain envelopes, bass ownership, optional vocal extension, audition snapshots | Keep the old hook two bars longer without extending the bass overlap or truncating the new lyric |
 | 0.22 — Compare takes | Make better decisions with fewer controls | Generate three level-matched alternatives at identical anchors, explain differences and remember feedback by reason | Blind comparison of Clean, a stem blend and a breakdown in about a minute |
@@ -432,14 +443,14 @@ The following sequence is proposed for discussion. Version numbers identify pote
 
 Give each recording **one IN and one OUT**. IN is the first source sample used when the record arrives. OUT begins its departure. FULL and OFF follow from the overlap length and the respective beat grids. Keep section annotations available for exploration without promoting every plausible section to a cue. A pair-specific saved mix takes precedence over track defaults.
 
-For *Risky* at 120.73 BPM, the following two-bar defaults are analysis-based suggestions, pending listening with the adjacent records. They describe the two ends of *Risky* in a set. They do not form one 131-second crossfade.
+For *Risky* at 120.73 BPM, the IN follows listening feedback and the OUT remains a suggestion. These two separate two-bar transitions leave about 2 minutes 17 seconds between IN and OUT. The OUT can be moved later to play more of the track.
 
 | Marker | Grid | Evidence and action |
 |---|---|---|
-| IN 0:47.953 | Bar 25 | Piano and drums are present, bass and vocal are very low. Bring the record up over two bars. The sustained voice enters at FULL 0:51.929. |
+| IN 0:41.989 | Bar 22 | DJ correction after listening. Enter as bass falls away and the short vocal remains. The previous 0:47.953 suggestion missed this change by three bars. A two-bar blend reaches FULL at 0:45.965. |
 | OUT 2:59.155 | Bar 91 | Bass and drums fall together. The vocal remains audible and other sounds continue. Let the next record supply the beat immediately. Fade or isolate the departing vocal and release by OFF 3:03.130. |
 
-The drum gap is strongest in the first bar. Some drums return during the second. A stem transition should suppress the returning outgoing drums if the incoming kick is already established. The four-bar example in section 1 lands on the same vocal but needs an earlier start. A saved IN should stay fixed in Start cues. End cues deliberately recalculates IN to preserve FULL.
+The drum gap is strongest in the first bar. Some drums return during the second. A stem transition should suppress the returning outgoing drums if the incoming kick is already established. The four-bar example in section 1 targets a different landing. At this corrected IN, five bars would reach the sustained voice at 0:51.929. Five is outside the current preset lengths. A saved IN should stay fixed in Start cues. End cues deliberately recalculates IN to preserve FULL.
 
 **Candidate detection.** Compare per-stem energy before and after each downbeat using levels relative to that stem's own strong passages. Require a minimum absolute activity floor so quiet separation residue does not win. Check persistence at beat resolution, then evaluate the whole overlap. Reward the disappearance of competing parts and the survival of a useful musical element. Penalise a second lead voice, simultaneous bass lines, silence, brief fills masquerading as structural changes and unstable timing. Rank sections together with the neighbouring record when available. Choose the top viable time per role, leave insufficiently supported choices unconfirmed and explain the main reason in the UI.
 
@@ -462,7 +473,7 @@ Proposed local feedback record, using camelCase field names:
 - Keep a revision history for diagnosis, but use the latest approved version per track, role and context for learning. Keep general track choices separate from pair-specific exceptions. Support inspecting and clearing feedback. Avoid exporting the history by default.
 - Begin with reporting acceptance rate, median signed and absolute timing corrections, and the breakdown types the DJ consistently prefers. Compare predictions on held-out tracks before enabling personalisation. Repeated edits to one song must not dominate the learner.
 
-In 0.18 the existing Save action replaces the saved directional pair. The crate can also restore edited marks. Neither operation currently records suggestion-versus-final training examples. The track defaults and feedback log above are proposed for 0.19.
+In 0.19 the existing Save action replaces the saved directional pair. The crate can also restore edited marks. Neither operation currently records suggestion-versus-final training examples. The track defaults and feedback log above remain proposed. Version 0.19 prioritised browsing and precision editing.
 
 ### Recommended next experiment
 

@@ -74,7 +74,7 @@ extension Studio {
     }
     func switchToQueued() {
         guard ready,!blocked,let a=current,let m=next,let source=output.live,
-              takeQueuedDeck() != 0 else{tick();return}
+              takeQueuedDeckAt(dragTime ?? -1) != 0 else{tick();return}
         stopCue()
         let park=state.time
         rememberPass()
@@ -95,6 +95,7 @@ extension Studio {
         guard !manual,ready,!mixing,!working else{return}
         do {try output.start()} catch {issue=error.localizedDescription;return}
         if playing {setPlaying(0)}
+        clearBrowse()
         if (loop ? loopRehearsal():startRehearsal())==0 {issue="Wait for the handoff to finish, then use Retry."}
         tick()
     }
