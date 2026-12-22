@@ -1,7 +1,7 @@
 # Counterpoint
 ## Technical description and product roadmap
 
-**Version 0.20.0 · 22 December 2026 · Native macOS development build**
+**Version 0.20.1 · 22 December 2026 · Native macOS development build**
 
 Counterpoint helps a DJ decide which record to play next, locate two musically useful moments and audition the transition before committing to it. Its main unit of work is a **directional pair**. A saved transition from one record to another contains creative choices that would make little sense in reverse. The application also supports independent two-deck mixing, offline set rendering and a separate two-to-five-track mashup workflow.
 
@@ -263,7 +263,7 @@ The Waves Stems toggle reads the cached three or six channel peak arrays on a ut
 
 ### Editing invariants
 
-- Start cues hold OUT and IN when the bar count changes. End cues try to hold OFF and FULL. If there is insufficient earlier material, the app may keep the starts and explain the shift.
+- Waves opens in Start cues and returns there after a suggested handoff. Clicks place the snapped start of each window and the selected bars extend forward. Start cues hold OUT and IN when the bar count changes. End cues try to hold OFF and FULL. If there is insufficient earlier material, the app may keep the starts and explain the shift.
 - A drag spans boundaries. Dragging from the first line to the fifth selects four bars. Dragging backwards uses the earlier edge. The app chooses the nearest supported length among 2, 4, 6, 8 and 16. The length is shared, but the two starting points are independent.
 - Phrase, Bar, Beat and Free determine click placement. Option-drag slides the music under the line. The per-lane controls bypass snap for one-bar, one-beat or 10 ms changes.
 - Clear cues removes the active scheduled pair and begins a draft. Reset returns to suggestions. Neither clears saved pairs or numbered hot pads. Save persists the current direction, deck settings, assist options, effects and marks.

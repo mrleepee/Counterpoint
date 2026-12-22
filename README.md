@@ -1,4 +1,4 @@
-# Counterpoint 0.20.0 for Mac
+# Counterpoint 0.20.1 for Mac
 
 Two scrolling decks, stem effects, automatic mashups and interactive phrase maps. Requires Apple Silicon and macOS 14 or later. The app is ad hoc signed for development and has no Apple notarisation.
 
@@ -9,6 +9,8 @@ Two scrolling decks, stem effects, automatic mashups and interactive phrase maps
 Click **Flip** beside **Manual mix** once both decks are ready. If B has taken over, it keeps playing on A and the other record moves to B. Turn off **Auto queue** before the mix to keep the original two records. Flip is unavailable during rehearsal, a handoff or manual mixing. Use **Retry** to go back and practise a previous transition.
 
 ## Scrub first, then set the mix
+
+Waves defaults to **Start cues** on launch and after **Find best** or **Suggest mix**. Each click sets the beginning of the selected bars on that track, using Snap. The window extends right. Choose **End cues** to place the end instead.
 
 Click or drag a top waveform to browse. Shift-drag for one-tenth movement. The deck time and Waves centre follow the pointer. Browsing the live deck seeks it and holds its schedule. Browsing the waiting deck leaves the prepared entry alone. Direct Play uses the browsed time. **Go to mix** or **Rehearse** returns to the prepared points.
 

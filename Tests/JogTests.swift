@@ -18,13 +18,23 @@ import SwiftUI
         dj.current=a
         dj.rank()
         dj.mode = .blend
-        dj.waveTool = .anchors
+        precondition(dj.waveTool == .start)
         let full=Arrangement(b).vocalBreaks.first{$0.start>50}!.start
         let out=Arrangement(a).vocalBreaks.first!.start
         dj.cue(m,using:PairCues(out:out,entry:full-4*b.bar,blendBars:4),hold:true,reuse:try Audio(b.id))
         let deadline=Date().addingTimeInterval(30)
         while !dj.ready && Date()<deadline {RunLoop.main.run(until:Date().addingTimeInterval(0.02))}
         precondition(dj.ready && abs(dj.plan!.full-51.929)<0.001)
+        dj.snapUnit = .free
+        dj.markWave(true,300)
+        waitReady()
+        dj.markWave(false,41.989)
+        waitReady()
+        let p=dj.plan!
+        precondition(p.out==300 && p.entry==41.989 && p.bars==4)
+        precondition(abs(p.clear-300-4*a.bar)<0.0001 && abs(p.full-41.989-4*b.bar)<0.0001)
+        dj.snapUnit = .bar
+        print("PASS default click sets OUT and IN and extends four bars forward")
         let before=dj.points
         let rect=NSRect(x:0,y:0,width:1420,height:955)
         NSApp.appearance=NSAppearance(named:.darkAqua)
@@ -55,7 +65,7 @@ import SwiftUI
         waitReady()
         precondition(dj.jog(1,.option))
         waitReady()
-        precondition(abs(dj.plan!.entry-41.999)<0.00001 && dj.plan!.out==out)
+        precondition(abs(dj.plan!.entry-41.999)<0.00001 && dj.plan!.out==300)
         RunLoop.main.run(until:Date().addingTimeInterval(1))
         host.layoutSubtreeIfNeeded()
         let image=host.bitmapImageRepForCachingDisplay(in:rect)!

@@ -10,7 +10,7 @@ enum SnapUnit:String,CaseIterable {
     }
 }
 enum WaveTool:String,CaseIterable {
-    case anchors="End cues",start="Start cues",seek="Seek"
+    case start="Start cues",anchors="End cues",seek="Seek"
 }
 
 extension Studio {
@@ -56,7 +56,7 @@ extension Studio {
         useHandoff(h)
     }
     func useHandoff(_ h:Handoff){
-        waveTool = .anchors
+        waveTool = .start
         mode=h.mode
         cue(h.match,using:h.cues,hold:false)
         suggestion=h.reason

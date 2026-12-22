@@ -16,7 +16,7 @@ import UniformTypeIdentifiers
     @Published var draft:CueDraft?
     @Published var drawnViews=[Bool:DrawnView]()
     @Published var preparingAudio:Audio?
-    @Published var waveTool=WaveTool.anchors
+    @Published var waveTool=WaveTool.start
     @Published var snapUnit=SnapUnit.bar
     @Published var suggestion=""
     init(){assist.apply();updateAssist()}
