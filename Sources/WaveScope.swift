@@ -116,6 +116,8 @@ struct ScopePlot:View {
     var arrangement:Arrangement?=nil
     var peaks:WavePeaks?=nil
     var audioOnly=false
+    // Where the playhead sits across the plot.
+    var now=0.5
     var body:some View {
         Canvas {ctx,size in
             if audioOnly {plot(&ctx,size);return}
@@ -154,7 +156,7 @@ struct ScopePlot:View {
             }
             if let peaks {peaks.paint(&ctx,size,from:from,span:span,duration:track.duration)}
             else {plot(&ctx,size)}
-            rect(0,0,w/2,h,.black.opacity(0.20))
+            rect(0,0,w*now,h,.black.opacity(0.20))
             for (index,time) in pads where (0..<8).contains(index) {
                 let c=HotCues.color(index)
                 rect(x(time),h-12,2,12,c)
@@ -167,8 +169,8 @@ struct ScopePlot:View {
                              at:CGPoint(x:x(time)+5,y:h-8),anchor:.leading)
                 }
             }
-            rect(w/2-2,0,4,h,.black.opacity(0.6))
-            rect(w/2-0.8,0,1.6,h,.white)
+            rect(w*now-2,0,4,h,.black.opacity(0.6))
+            rect(w*now-0.8,0,1.6,h,.white)
         }
     }
 

@@ -35,6 +35,9 @@ int switchLeft=0;
 Stereo switchTail[switchFrames]{};
 bool held=false,playing=false,swapped=false;
 bool jumped=false;
+// Counts down while an abandoned mix fades back to the outgoing deck.
+static constexpr int leaveFrames=clockHz/4;
+int leaving=0;
 Stereo bassA={},bassB={};
 struct Audition {
  double frame=-1,tailRate=0;int lead=0,tail=0;
@@ -47,7 +50,7 @@ struct Audition {
 double duration(){return a.hz?a.frames/a.hz:0;}
 double length(){return intro?intro->pcm.size()/double(clockHz):0;}
 void schedule(bool now){
- cursor=0;bassA=bassB={};
+ cursor=0;leaving=0;bassA=bassB={};
  if(!intro)return;
  double last=duration()-(intro->printed?intro->dry:length())-.18;
  double bar=240./a.bpm;
@@ -125,9 +128,14 @@ Stereo frame(){
  pos+=speed/clockHz;
  if(returning.active())returning.step();
  if(mix){
+  const Stereo dry=x;
   x=overlap(x,cursor,abs(start-intro->start)<.0001,bassA,bassB);
   cursor+=speed;
-  if(cursor>=intro->pcm.size()){
+  if(leaving>0){
+   const float w=ramp(leaving,0,leaveFrames);
+   x=x*w+dry*(1-w);
+   if(--leaving==0){cursor=0;held=true;bassA=bassB={};blendHead.reset();}
+  }else if(cursor>=intro->pcm.size()){
    if(!intro->sync)desk.tempo=0;
    trim=nextTrim();
    returning={};
@@ -254,6 +262,33 @@ int manualMode(int on){
         desk.running=false;schedule(false);
     }
  }
+ return 1;
+}
+// Position of the incoming record while its prepared overlap is playing.
+double arriving(){
+ const double elapsed=max(0.,cursor/double(clockHz));
+ if(intro->printed && intro->pickup>0)return intro->cue+max(0.,elapsed-intro->pickup);
+ return intro->cue+(intro->end-intro->cue)*min(1.,elapsed/length());
+}
+// Hand a running mix to the crossfader. Both records keep their place.
+int takeOverMix(){
+ lock_guard<mutex> l(gate);
+ if(!intro || !cursor || leaving || swapped || !playing || preview.frame>=0 || desk.active)return 0;
+ const double progress=min(1.,cursor/double(intro->pcm.size()));
+ desk.second=arriving();
+ if(intro->sync || intro->printed){desk.tempo=a.bpm*liveRate();returning={};}
+ desk.align(a,b,pos);
+ desk.active=desk.running=true;desk.follow=false;
+ desk.fader=desk.goal=side ? 1-progress:progress;
+ cursor=0;held=true;bassA=bassB={};jumped=true;resetHeads();
+ return 1;
+}
+// Return to the outgoing record and keep the incoming one loaded on hold.
+int leaveMix(){
+ lock_guard<mutex> l(gate);
+ if(!intro || !cursor || leaving || swapped || !playing || preview.frame>=0 || desk.active)return 0;
+ if(pos+.5>=duration())return 0;
+ leaving=leaveFrames;
  return 1;
 }
 void moveFader(double position){
@@ -448,6 +483,8 @@ CPDesk deskState(){return master.deskState();}
 int latchTempo(int on){return master.latchTempo(on);}
 int manualMode(int on){return master.manualMode(on);}
 void moveFader(double position){return master.moveFader(position);}
+int takeOverMix(){return master.takeOverMix();}
+int leaveMix(){return master.leaveMix();}
 void playManual(int live,int play){return master.playManual(live,play);}
 void scrubDeck(int live,double seconds){return master.scrubDeck(live,seconds);}
 int startPreview(){return master.startPreview();}

@@ -25,6 +25,7 @@ struct QuickGuide:View {
             }
             ScrollView { VStack(alignment:.leading,spacing:14) {
             step("1","Pick a pair","Load a track and click Find best to choose a partner and a transition. Already have both tracks? Use End cues and click Suggest mix. Both buttons schedule the result. Pause first to experiment.")
+            step("P","Prepare and Perform","Prepare has every tool. Perform keeps the two waveforms, one status line, one main button and a short list of what could come next. Switch at any time with ⇧⌘P. Press ? in Perform for the keyboard shortcuts. ⌘Z undoes cue, pair and hot cue changes in both views.")
             step("⌘","The live deck is locked","While a record plays, clicks on its waveform and hot cues, Rehearse, Retry and Go to mix do nothing. Hold ⌘ for one action, or open the lock beside Pause. It locks again after the next handoff. Orange warnings appear when a record has a minute left and nothing is scheduled. Turn on Safety fade to mix into the other deck automatically.")
             step("⇄","Flip","After B takes over, click Flip to move it to A while it keeps playing. The other track moves to B. Turn off Auto queue to retain the original pair.")
             step("↔","Jog","Click or drag a deck overview to browse. Shift-drag for precision. Arrows move a beat, Shift a bar, Option 10 ms. Click a detail wave to target the cue instead. The waveform button shows cached stems.")

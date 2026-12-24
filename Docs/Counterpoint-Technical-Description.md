@@ -1,7 +1,7 @@
 # Counterpoint
 ## Technical description and product roadmap
 
-**Version 0.21.0 · 24 December 2026 · Native macOS development build**
+**Version 0.22.0 · 24 December 2026 · Native macOS development build**
 
 Counterpoint helps a DJ decide which record to play next, locate two musically useful moments and audition the transition before committing to it. Its main unit of work is a **directional pair**. A saved transition from one record to another contains creative choices that would make little sense in reverse. The application also supports independent two-deck mixing, offline set rendering and a separate two-to-five-track mashup workflow.
 
@@ -261,6 +261,16 @@ An AppKit responder takes focus after interaction with an overview or detail lan
 
 The Waves Stems toggle reads the cached three or six channel peak arrays on a utility task. It draws all lanes using the same source-time interval and the same grid, orange boundaries and pointer geometry as the summed waveform. Missing cache data falls back to the full mix. Open the deck Inspector to separate, solo and audition. The detail lanes do not change audio routing. The three-channel and six-channel layouts use the same order as the Inspector.
 
+### Perform view (0.22)
+
+Prepare is the original interface. Perform reads the same Studio state through `StageMoment`, which reduces it to one of nine moments and gives each a headline, a main action and a way back. Loading a record from Perform always holds it, so only the main button commits to a mix. If OUT has passed, Schedule keeps IN and moves OUT to the next phrase boundary with room for the whole overlap, or the next bar if there is none.
+
+The two waveforms use 24 bars of their own track across the same width. The incoming lane is placed at IN minus the wait, measured in bars, so equal distances mean equal bars and both windows reach the playhead together.
+
+`leaveMix` abandons a running overlap over a quarter of a second and leaves the incoming deck loaded on hold. `takeOverMix` moves a running overlap to the manual desk at the same crossfader position, locks both decks to the live tempo and aligns their bars. Rendered stem and effect layers stop at that point, because the crossfader works on the original recordings. After Finish the shared tempo returns according to the Return setting.
+
+A local key monitor handles single-key shortcuts in Perform. It ignores open sheets and text fields. Undo keeps up to 60 snapshots of the queued record, its cues and method, the pads and the saved pairs. Automatic refreshes are not recorded. If the live record has changed since, undo restores pads and pairs and leaves the queued mix alone.
+
 ### Live deck lock (0.21)
 
 Seeks, scrubs, hot cues, Rehearse, Retry and Go to mix check `allowLive` before they touch a playing deck. It refuses unless Command is held or the DJ has opened the lock. Every handoff closes it. Pause, Mix now, a direct take and Manual mix are deliberate live controls and do not check it. Editing the queued deck is unaffected.
@@ -415,6 +425,7 @@ After testing, verify the signed build, update this document and commit the rele
 | Test | What it establishes | Dependency |
 |---|---|---|
 | Tests/console.sh | Cue isolation, crossfade, deck swap, key lock, recovery, Classic levels, repeat, tempo reporting and click-free transport moves | Native objects from a current build |
+| Tests/walkthrough.sh Stage | Perform view states, keyboard, undo and redo, leaving a mix, taking over and offscreen layouts | None. It generates its own recordings |
 | Tests/walkthrough.sh Safety | Offline tracks, backups, a damaged crate, live lock, stable cues, end warnings and safety fade | None. It generates its own recordings |
 | Tests/walkthrough.sh JogTests | Browsing, key focus, independent cues, direct Play and offscreen Waves | Local Move Your Body and Risky fixtures |
 | Tests/walkthrough.sh HouseSync | The two deck readouts agree during the real four-bar rehearsal and restore after Stop | Local crate, named recordings and cached profiles |

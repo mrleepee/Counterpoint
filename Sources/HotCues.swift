@@ -11,6 +11,7 @@ extension Studio {
     }
     func storeHot(_ t:Track,_ index:Int,_ position:Double?) {
         guard (!blocked || manual),(0..<8).contains(index) else{return}
+        remember(position==nil ? "clearing hot cue \(index+1)":"hot cue \(index+1)")
         var pads=crate.pads ?? [:]
         pads[t.id.path,default:[:]][index]=position.map{min(t.duration-0.01,max(0,$0))}
         crate.pads=pads

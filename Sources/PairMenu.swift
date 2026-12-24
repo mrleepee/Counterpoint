@@ -19,7 +19,7 @@ struct PairMenu:View {
                 }
                 Menu("Forget a saved pair"){
                     ForEach(dj.saved){pair in
-                        Button(title(pair)){dj.crate.pairs=dj.crate.pairs?.filter{$0.id != pair.id};dj.persist()}
+                        Button(title(pair)){dj.remember("forgetting a pair");dj.crate.pairs=dj.crate.pairs?.filter{$0.id != pair.id};dj.persist()}
                     }
                 }
             }

@@ -57,7 +57,10 @@ extension Studio {
                         var kept=self.points
                         kept.out=self.output.waiting?.start
                         kept.entry=self.output.waiting?.entry
+                        // New stems refresh the same cues. Nothing for the DJ to undo.
+                        self.restoring=true
                         self.cue(fresh,using:kept)
+                        self.restoring=false
                     }
                     self.scheduleStemScan()
                 }

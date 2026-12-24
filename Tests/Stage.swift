@@ -1,0 +1,154 @@
+import SwiftUI
+
+// Run with: bash Tests/walkthrough.sh Stage
+@main struct Stage {
+    @MainActor static func main()throws {
+        _=NSApplication.shared
+        NSApp.setActivationPolicy(.prohibited)
+        NSApp.appearance=NSAppearance(named:.darkAqua)
+        let folder=FileManager.default.temporaryDirectory.appendingPathComponent("Counterpoint-"+UUID().uuidString).resolvingSymlinksInPath()
+        try FileManager.default.createDirectory(at:folder,withIntermediateDirectories:true)
+        defer {try? FileManager.default.removeItem(at:folder)}
+        Crate.folder=folder.appendingPathComponent("Crate")
+        let names=["First Light","Second Wind","Third Rail","Fourth Floor","Fifth Gear"]
+        let tracks=try names.enumerated().map{i,name in
+            try Synthetic.track(folder,"Test Artist - "+name,bpm:125+Double(i)*0.6,root:55*pow(2,Double(i%3)/12))
+        }
+        let a=tracks[0]
+        let dj=Studio()
+        let before=dj.performing
+        defer {dj.performing=before}
+        dj.crate=Crate(tracks:tracks)
+        dj.prefetch=false;dj.safetyFade=false;dj.performing=true
+        func wait(_ test:()->Bool){
+            let limit=Date().addingTimeInterval(30)
+            while !test() && Date()<limit {RunLoop.main.run(until:Date().addingTimeInterval(0.02))}
+            precondition(test(),dj.issue)
+        }
+        func advance(_ seconds:Double){
+            var l=[Float](repeating:0,count:4800),r=l
+            for _ in 0..<Int((seconds*10).rounded()) {render(&l,&r,4800);dj.tick()}
+        }
+        let size=NSSize(width:1360,height:940)
+        let host=NSHostingView(rootView:WindowContent(dj:dj))
+        host.frame=NSRect(origin:.zero,size:size)
+        let window=NSWindow(contentRect:host.frame,styleMask:[.borderless],backing:.buffered,defer:false)
+        window.contentView=host
+        func capture(_ name:String,_ at:NSSize?=nil)throws {
+            window.setContentSize(at ?? size)
+            RunLoop.main.run(until:Date().addingTimeInterval(0.6))
+            host.layoutSubtreeIfNeeded()
+            let image=host.bitmapImageRepForCachingDisplay(in:host.bounds)!
+            host.cacheDisplay(in:host.bounds,to:image)
+            try image.representation(using:.png,properties:[:])!.write(to:URL(fileURLWithPath:"build/"+name+".png"))
+        }
+        func key(_ code:UInt16,_ text:String="",_ flags:NSEvent.ModifierFlags=[]) {
+            let e=NSEvent.keyEvent(with:.keyDown,location:.zero,modifierFlags:flags,timestamp:0,windowNumber:window.windowNumber,context:nil,
+                                   characters:text,charactersIgnoringModifiers:text,isARepeat:false,keyCode:code)!
+            precondition(dj.press(e),"Key \(code) \(text) was not handled")
+        }
+        try capture("stage-empty")
+        precondition(dj.moment == .empty && dj.stageButton==nil)
+
+        dj.output.current(a,try Audio(a.id));selectLiveSide(0)
+        dj.current=a;dj.rank()
+        precondition(dj.moment == .paused && dj.stageButton=="Play")
+        setPlaying(1);advance(20)
+        precondition(dj.moment == .open && dj.stageButton=="Find a match")
+        // Arrow keys choose, L loads without scheduling.
+        let list=dj.stageList
+        precondition(list.count==4 && dj.chosen?.id==list[0].id)
+        key(125);key(125);key(126)
+        precondition(dj.chosen?.id==list[1].id)
+        key(37,"l")
+        wait{dj.ready}
+        let first=list[1]
+        precondition(dj.next?.id==first.id && dj.held && dj.moment == .open && dj.headline.hasPrefix("Nothing scheduled"))
+        try capture("stage-open")
+        key(36)
+        wait{dj.ready}
+        precondition(dj.moment == .scheduled && dj.stageButton=="Mix now")
+        try capture("stage-scheduled")
+        try capture("stage-small",NSSize(width:1080,height:700))
+        key(53)
+        precondition(dj.held && dj.next?.id==first.id && dj.moment == .open)
+        print("PASS choose, load, schedule and cancel from the keyboard")
+
+        // Undo
+        let entry=dj.plan!.entry
+        key(124,"",.shift);wait{dj.ready}
+        precondition(abs(dj.plan!.entry-entry-first.track.bar)<0.001)
+        key(124,"",.option);wait{dj.ready}
+        precondition(abs(dj.plan!.entry-entry-first.track.bar-0.01)<0.001)
+        dj.undo();wait{dj.ready};dj.undo();wait{dj.ready}
+        precondition(abs(dj.plan!.entry-entry)<0.001 && dj.held)
+        dj.redo();wait{dj.ready}
+        precondition(abs(dj.plan!.entry-entry-first.track.bar)<0.001)
+        dj.undo();wait{dj.ready}
+        dj.loadNext(list[2]);wait{dj.ready}
+        precondition(dj.next?.id==list[2].id)
+        dj.undo();wait{dj.ready}
+        precondition(dj.next?.id==first.id && abs(dj.plan!.entry-entry)<0.001)
+        dj.storeHot(first.track,2,24)
+        dj.clearPads()
+        precondition(dj.hot(first.track,2)==nil)
+        dj.undo();precondition(dj.hot(first.track,2)==24)
+        dj.undo();precondition(dj.hot(first.track,2)==nil)
+        dj.redo();precondition(dj.hot(first.track,2)==24)
+        dj.savePair();let pairs=dj.crate.pairs!.count
+        dj.undo();precondition((dj.crate.pairs ?? []).count==pairs-1)
+        dj.redo();precondition(dj.crate.pairs!.count==pairs)
+        key(20,"3");wait{dj.ready}
+        precondition(abs(dj.plan!.entry-24)<0.001)
+        print("PASS undo and redo for cues, loaded records, hot cues and pairs")
+
+        // During the mix
+        dj.changeOverlap(8);wait{dj.ready}
+        key(36);wait{dj.ready}
+        precondition(dj.moment == .scheduled)
+        let out=dj.plan!.out
+        for _ in 0..<400 where !dj.mixing {advance(0.5)}
+        advance(4)
+        precondition(dj.moment == .mixing && dj.state.time>out)
+        try capture("stage-mixing")
+        key(53);advance(0.5)
+        precondition(!dj.mixing && dj.held && dj.playing && dj.current?.id==a.id && dj.next?.id==first.id)
+        // OUT has passed, so Schedule finds the next one and keeps IN.
+        key(36);wait{dj.ready}
+        precondition(dj.moment == .scheduled && dj.plan!.out>dj.state.time && abs(dj.plan!.entry-24)<0.001)
+        for _ in 0..<400 where !dj.mixing {advance(0.5)}
+        advance(3)
+        key(36)
+        precondition(dj.manual && dj.running(true) && dj.running(false) && dj.crossfade>0 && dj.crossfade<1)
+        try capture("stage-by-hand")
+        dj.crossfade=1;moveFader(1);advance(1)
+        key(36)
+        wait{dj.ready}
+        precondition(!dj.manual && !dj.liveA && dj.playing && dj.current?.id==first.id && !dj.lockedTempo)
+        print("PASS back out of a mix, schedule again, take over and finish by hand")
+
+        // Ending, search and view switch
+        dj.unlocked=true;dj.scrub(false,first.track.duration-26,true);dj.unlocked=false
+        advance(1)
+        try capture("stage-ending")
+        dj.stageSearch="fifth"
+        precondition(dj.stageList.count==1)
+        dj.loadSelected();wait{dj.ready}
+        precondition(dj.next?.track.title=="Fifth Gear")
+        key(44,"/");precondition(dj.searchRequest==1)
+        dj.stageSearch=""
+        dj.performing=false
+        try capture("stage-prepare")
+        precondition(dj.playing && dj.next?.track.title=="Fifth Gear")
+        let sheet=NSHostingView(rootView:ShortcutSheet())
+        sheet.frame=NSRect(origin:.zero,size:sheet.fittingSize)
+        window.contentView=sheet
+        RunLoop.main.run(until:Date().addingTimeInterval(0.3))
+        let image=sheet.bitmapImageRepForCachingDisplay(in:sheet.bounds)!
+        sheet.cacheDisplay(in:sheet.bounds,to:image)
+        try image.representation(using:.png,properties:[:])!.write(to:URL(fileURLWithPath:"build/stage-keys.png"))
+        setPlaying(0)
+        dj.output.reset()
+        print("PASS last-minute warning, search and switching views without touching playback")
+    }
+}

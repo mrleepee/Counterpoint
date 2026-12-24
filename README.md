@@ -1,8 +1,20 @@
-# Counterpoint 0.21.0 for Mac
+# Counterpoint 0.22.0 for Mac
 
 Two scrolling decks, stem effects, automatic mashups and interactive phrase maps. Requires Apple Silicon and macOS 14 or later. The app is ad hoc signed for development and has no Apple notarisation.
 
 [Technical description, verification and product roadmap](Docs/Counterpoint-Technical-Description.md)
+
+## Prepare and Perform
+
+Choose **Prepare** or **Perform** at the top of the window, or press **⇧⌘P**. Prepare has every tool. Perform keeps only what a live set needs, and switching never touches playback.
+
+- One line says what is happening, such as "Mixing in 12 bars" or, in orange, "Nothing scheduled, 1:40 left".
+- One main button changes with it: **Play**, **Schedule**, **Mix now** and **Take over**. **Return** presses it. **Esc** cancels the schedule, or goes back to the old record during a mix.
+- Both waveforms share one clock. When a mix is scheduled, the orange windows line up and reach the white line together.
+- **Take over** hands a running mix to the crossfader with both records in time. **Finish** keeps the nearer deck.
+- **What could come next** lists unplayed records in rank order. **Load** puts one on the free deck without scheduling it.
+
+Press **?** in Perform for the keyboard shortcuts. **⌘Z** undoes changes to cues, pairs, hot cues and the loaded next record, in both views.
 
 ## Safe on stage
 

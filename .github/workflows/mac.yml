@@ -20,6 +20,7 @@ jobs:
       - run: bash Tests/console.sh
       - run: bash Tests/installer.sh
       - run: bash Tests/walkthrough.sh Safety
+      - run: bash Tests/walkthrough.sh Stage
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -25,12 +25,25 @@ import UniformTypeIdentifiers
         didSet {UserDefaults.standard.set(safetyFade,forKey:"SafetyFade")}
     }
     var rescued:URL?
+    @Published var performing=UserDefaults.standard.bool(forKey:"Performing") {
+        didSet {UserDefaults.standard.set(performing,forKey:"Performing");if performing {stageChoice=nil;clearBrowse()}}
+    }
+    @Published var showKeys=false
+    @Published var stageSearch=""
+    @Published var stageChoice:URL?
+    @Published var searchRequest=0
+    @Published var undoStack=[EditState]()
+    @Published var redoStack=[EditState]()
+    var settled:EditState.Mix?
+    var restoring=false
+    var handedOver=false
+    var keyMonitor:Any?
     var outputLost=false
     var nextOutputCheck=0.0
     init(){
         assist.apply();updateAssist()
         output.onChange={[weak self] in self?.outputChanged()}
-        watchDrives()
+        watchDrives();watchKeys()
     }
     @Published var crossfade=0.0
     weak var jogResponder:NSView?
@@ -267,6 +280,7 @@ import UniformTypeIdentifiers
         tick()
         guard let a=current, let source=output.live,!blocked,m.id != a.id else{return}
         if auditionSide == !liveA {stopCue()}
+        if next != nil,!live,!compare,reuse==nil {remember(next?.id==m.id ? "cue change":"loading "+m.track.title)}
         suggestion=""
         let style=mode
         if next?.id != m.id {drawnViews.removeAll()}
@@ -330,6 +344,7 @@ import UniformTypeIdentifiers
     func install(_ item:Prepared,_ match:Match,_ style:TransitionMode,_ marks:PairCues) {
         if playing && !held && state.time>item.start {held=true;issue="OUT has passed. Choose another bar and schedule it."}
         output.queue(match,item,hold:held)
+        settled=EditState.Mix(next:match.id,mode:style,points:marks,held:held)
         preparingAudio=nil;draft=nil
         crate.returnHeld=held
         bridge=item.bridge
@@ -435,6 +450,7 @@ import UniformTypeIdentifiers
         stopCue();dragTime=nil;stopScan();token=UUID();stemGeneration=UUID();scanning="";scope="All tracks";pool.reset();output.reset()
         lastPass=nil;draft=nil;preparingAudio=nil;held=false;liveA=true;bridge=nil;current=nil;next=nil;working=false;ready=false;history=[];choices=[]
         Crate.backup("Cleared-"+Crate.stamp("yyyy-MM-dd-HHmmss"))
+        undoStack=[];redoStack=[];settled=nil
         crate=Crate();issue="";state=CPState();persist()
     }
 }

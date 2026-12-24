@@ -37,6 +37,7 @@ extension Studio {
         guard canMark,let p=plan,let audio=cueAudio else{return}
         let entry=draft?.entry ?? draft?.oldEntry ?? p.entry
         unwind()
+        remember("clearing the mix cues")
         guard output.clearNext() else{tick();return}
         cancelPreparation()
         stopCue()
@@ -95,6 +96,7 @@ extension Studio {
     }
     func clearPads(){
         guard !blocked else{return}
+        remember("clearing hot cues")
         for t in [current,next?.track].compactMap({$0}) {crate.pads?[t.id.path]=nil}
         persist()
     }
