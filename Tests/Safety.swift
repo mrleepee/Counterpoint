@@ -143,7 +143,11 @@ import SwiftUI
         setPlaying(0);dj.tick()
         dj.savePair()
         let count=dj.crate.pairs!.count
-        dj.setOffline([d.id,dj.current!.id])
+        let loaded=[dj.current!.id,dj.next!.id]
+        let idle=dj.crate.tracks.map{$0.id}.filter{!loaded.contains($0)}
+        dj.setOffline(Set(idle+[dj.current!.id]))
+        precondition(idle.count==2 && Set(dj.crate.offline!.map{$0.id})==Set(idle))
+        precondition(!dj.choices.contains{idle.contains($0.id)})
         precondition(dj.crate.offline?.contains{$0.id==dj.current!.id} != true)
         dj.savePair()
         precondition(dj.crate.pairs!.count==count)

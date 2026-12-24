@@ -112,15 +112,17 @@ struct EndWarning:View {
             Text("Nothing scheduled").fontWeight(.bold)
             Text(clock(left)+" left on "+dj.liveName).monospacedDigit().fontWeight(.semibold)
             Spacer()
-            Toggle("Safety fade",isOn:$dj.safetyFade).toggleStyle(.checkbox)
+            // A system checkbox disappears on solid orange.
+            Button{dj.safetyFade.toggle()}label:{
+                Label("Safety fade",systemImage:dj.safetyFade ? "checkmark.square.fill":"square").fontWeight(.semibold)
+            }.buttonStyle(.plain).accessibilityAddTraits(dj.safetyFade ? .isSelected:[])
                 .help("If nothing is scheduled, fade into the other deck just before this record ends. With an empty deck, use the best match.")
             if dj.next==nil {
-                Button("Find best"){dj.chooseBest()}.buttonStyle(Pill(fill:.stage)).disabled(dj.blocked || dj.choices.isEmpty)
+                Button("Find best"){dj.chooseBest()}.buttonStyle(Pill(fill:.stage,ink:.white)).disabled(dj.blocked || dj.choices.isEmpty)
             } else {
                 Button("Mix now"){dj.mix()}.buttonStyle(Pill(fill:.stage)).disabled(!dj.ready || dj.blocked)
             }
         }.font(.system(size:urgent ? 16:14)).foregroundStyle(urgent ? Color.stage:Color.orange)
-        .tint(urgent ? Color.stage:Color.orange)
         .padding(.horizontal,14).frame(height:44)
         .background(urgent ? Color.orange:Color.orange.opacity(0.16),in:RoundedRectangle(cornerRadius:9))
         .accessibilityElement(children:.contain)
