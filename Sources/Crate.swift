@@ -31,7 +31,9 @@ struct Crate: Codable {
         if let saved=decode(source) {return saved}
         // Set the damaged file aside before anything can write over it.
         let copy=folder.appendingPathComponent("Crate-unreadable-"+stamp("yyyy-MM-dd-HHmmss")+".json")
-        do {try fm.copyItem(at:source,to:copy)} catch {writable=false}
+        if !fm.contentsEqual(atPath:source.path,andPath:copy.path) {
+            do {try fm.copyItem(at:source,to:copy)} catch {writable=false}
+        }
         let kept=writable ? " The damaged file is kept as "+copy.lastPathComponent+".":" Changes will not be saved."
         for file in saves().reversed() {
             if let saved=decode(file) {
