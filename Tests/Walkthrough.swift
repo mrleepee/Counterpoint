@@ -10,6 +10,7 @@ import SwiftUI
         let a=tracks.first{$0.title=="Anthem"}!,b=tracks.first{$0.title.hasPrefix("Big Love")}!
         dj.crate=Crate(tracks:tracks)
         dj.scope="House Party"
+        dj.waveTool = .anchors
         let m=Match(a,b,.hold,[])
         let source=try Audio(a.url),dest=try Audio(b.url)
         dj.output.current(a,source)
