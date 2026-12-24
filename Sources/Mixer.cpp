@@ -34,6 +34,7 @@ static constexpr int switchFrames=288;
 int switchLeft=0;
 Stereo switchTail[switchFrames]{};
 bool held=false,playing=false,swapped=false;
+bool jumped=false;
 Stereo bassA={},bassB={};
 struct Audition {
  double frame=-1,tailRate=0;int lead=0,tail=0;
@@ -205,7 +206,7 @@ CPDrive driveState(){
 int resetOverlap(){
  lock_guard<mutex> l(gate);
  if(playing || !intro || !cursor || swapped || preview.frame>=0 || desk.active)return 0;
- pos=max(0.,start-4);planned=start;held=false;resetHeads();schedule(false);return 1;
+ jumped=true;pos=max(0.,start-4);planned=start;held=false;resetHeads();schedule(false);return 1;
 }
 int returnTempo(int bars){
  lock_guard<mutex> l(gate);
@@ -265,6 +266,7 @@ void moveFader(double position){
 void playManual(int live,int play){
  lock_guard<mutex> l(gate);
  if(!desk.active)return;
+ jumped=true;
  if(live){
     if(play && pos>=duration())pos=0;
     if(play && desk.running) {
@@ -280,6 +282,7 @@ void playManual(int live,int play){
 void scrubDeck(int live,double seconds){
  lock_guard<mutex> l(gate);
  if(cursor || swapped || preview.frame>=0)return;
+ jumped=true;
  if(live){
     pos=clamp(seconds,0.,max(0.,duration()-.01));
     if(desk.active && desk.running){
@@ -331,7 +334,7 @@ void stopPreview(){lock_guard<mutex> l(gate);preview.frame=-1;}
 void loadA(CPClip c){
  lock_guard<mutex> l(gate);
  preview.frame=-1;
- trim=1;returning={};resetHeads();desk={};a=c;b={};pos=start=0;planned=-1;held=false;switchLeft=0;
+ jumped=true;trim=1;returning={};resetHeads();desk={};a=c;b={};pos=start=0;planned=-1;held=false;switchLeft=0;
  for(auto& f:faders)f.settle();
  playing=swapped=false;intro=nullptr;cursor=0;
 }
@@ -345,12 +348,12 @@ int removeB(){lock_guard<mutex> l(gate);if(desk.active || swapped || cursor)retu
 void setPlaying(int v){
  lock_guard<mutex> l(gate);
  preview.frame=-1;
- if(v && !cursor && pos>=duration()){pos=0;schedule(false);}
+ if(v && !cursor && pos>=duration()){jumped=true;pos=0;schedule(false);}
  playing=v && a.hz;
 }
 void seekTo(double t){
  lock_guard<mutex> l(gate);if(desk.active || swapped)return;
- preview.frame=-1;pos=clamp(t,0.,max(0.,duration()-.01));
+ preview.frame=-1;jumped=true;pos=clamp(t,0.,max(0.,duration()-.01));
  if(desk.follow)desk.align(a,b,pos);
  schedule(false);
 }
@@ -388,12 +391,39 @@ CPState readState(){
             playing,swapped,intro!=nullptr,listen,when,held,mixBPM};
  swapped=false;return s;
 }
+// A pause, seek or late buffer leaves a step in the waveform, heard as a click.
+// Carry the size of that step and ease it out. New audio keeps its attack.
+// Only the render thread touches these fields. Exports call frame() directly.
+static constexpr int easeFrames=288;
+int easeLeft=0,source=0;
+Stereo last{},gap{};
+void ease(Stereo from,Stereo to){
+ gap={from.l-to.l,from.r-to.r};
+ easeLeft=easeFrames;
+}
+Stereo eased(Stereo v){
+ if(easeLeft>0){
+    float w=ramp(easeLeft--,0,easeFrames);
+    v={clamp(v.l+gap.l*w,-.99f,.99f),clamp(v.r+gap.r*w,-.99f,.99f)};
+ }
+ return last=v;
+}
 void render(float* left,float* right,int frames){
  unique_lock<mutex> l(gate,try_to_lock);
- if(!l || (!playing && !desk.running && preview.frame<0)){fill_n(left,frames,0);fill_n(right,frames,0);return;}
+ if(!l){
+    if(source>=0){source=-1;ease(last,{});}
+    for(int i=0;i<frames;i++){auto v=eased({});left[i]=v.l;right[i]=v.r;}
+    return;
+ }
  for(int i=0;i<frames;i++){
-  faders[0].step();faders[1].step();
-  Stereo v=desk.active?byHand():preview.frame>=0?previewFrame():(playing?frame():Stereo{});
+  const int now=desk.active?((playing || desk.running)?1:0):preview.frame>=0?2:playing?1:0;
+  Stereo v{};
+  if(now){
+    faders[0].step();faders[1].step();
+    v=desk.active?byHand():preview.frame>=0?previewFrame():frame();
+  }
+  if(jumped || now!=source){ease(last,v);jumped=false;source=now;}
+  v=eased(v);
   left[i]=v.l;right[i]=v.r;
  }
 }

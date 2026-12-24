@@ -23,6 +23,8 @@ static vector<float> exercise(CPClip a,CPClip b,Intro* mix,float levelA,float le
     for(float sample:x)assert(abs(sample-.16*levelB)<.00001);
     assert(flipDeckSides());
     loadA({});freeIntro(back);
+    // The device keeps running, so the end of this pass eases out before the next.
+    render(x,y,4800);
     return left;
 }
 
