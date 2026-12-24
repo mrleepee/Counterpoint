@@ -15,7 +15,7 @@ struct Pill: ButtonStyle {
     var ink = Color.white
     @Environment(\.isEnabled) var enabled
     func makeBody(configuration:Configuration)->some View {
-        configuration.label.font(.system(size:13,weight:.semibold))
+        configuration.label.font(.system(size:13,weight:.semibold)).lineLimit(1)
             .padding(.horizontal,15).frame(height:36).foregroundStyle(ink)
             .background(fill,in:RoundedRectangle(cornerRadius:9))
             .opacity(enabled ? (configuration.isPressed ? 0.55:1):0.4)

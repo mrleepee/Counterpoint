@@ -81,7 +81,7 @@ struct WindowContent: View {
         if !dj.manual {
             if let draft=dj.draft {Text(draft.prompt+"  ·  Mix on hold").foregroundStyle(Color.orange).frame(height:32)}
             else if dj.next != nil {LiveMix(dj:dj)}
-            transport
+            transport(narrow:size.width<1180)
         }
         if !detail && !dj.manual {HStack{BarSwitch(dj:dj);CueTools(dj:dj)}}
         if !dj.manual,!dj.marking,(!compact || !detail),dj.prefetch,dj.current != nil,(dj.bridge==nil || size.height>=835 || !detail) {BridgeShelf(dj:dj,pool:dj.pool)}
@@ -165,7 +165,7 @@ struct WindowContent: View {
         Button("Shortcuts",systemImage:"keyboard"){dj.showKeys=true}
             .buttonStyle(StageButton(fill:.clear,ink:.white,line:.white.opacity(0.35)))
     }
-    var transport:some View {
+    func transport(narrow:Bool)->some View {
         VStack(spacing:12) {
             HStack(spacing:10) {
                 Button {dj.toggle()}label:{Label(dj.playing ? "Pause":"Play",systemImage:dj.playing ? "pause.fill":"play.fill").lineLimit(1).frame(width:71)}
@@ -191,10 +191,13 @@ struct WindowContent: View {
                     .help("Pause to edit the transition, move cues and adjust the overlap")
                 PairMenu(dj:dj)
                 if let m=dj.next {
-                    VStack(alignment:.leading,spacing:3){
-                        Text(dj.previewing ? "Previewing mix" : dj.mixing ? "Transition   \(Int(dj.state.progress*100))%" : (dj.held && dj.ready ? "On hold" : dj.ready ? (dj.bridge.map{$0.name+" · "+String($0.bars)+" bars"} ?? dj.activeBlend?.label ?? m.plan.label)+"   ·   Mix in "+clock(dj.state.wait) : dj.draft != nil ? "Waiting for cues":"Preparing transition…")).fontWeight(.semibold)
-                        Text(dj.mixSummary(m)).font(.caption).foregroundStyle(Color.dim)
-                    }.lineLimit(1).frame(minWidth:110,maxWidth:260,alignment:.leading)
+                    // The row above repeats the schedule, so a small window can drop this.
+                    if !narrow {
+                        VStack(alignment:.leading,spacing:3){
+                            Text(dj.previewing ? "Previewing mix" : dj.mixing ? "Transition   \(Int(dj.state.progress*100))%" : (dj.held && dj.ready ? "On hold" : dj.ready ? (dj.bridge.map{$0.name+" · "+String($0.bars)+" bars"} ?? dj.activeBlend?.label ?? m.plan.label)+"   ·   Mix in "+clock(dj.state.wait) : dj.draft != nil ? "Waiting for cues":"Preparing transition…")).fontWeight(.semibold)
+                            Text(dj.mixSummary(m)).font(.caption).foregroundStyle(Color.dim)
+                        }.lineLimit(1).frame(minWidth:110,maxWidth:260,alignment:.leading)
+                    }
                     if dj.mixing { ProgressView(value:dj.state.progress).tint(.ice).frame(maxWidth:100) }
                     else {
                         ForEach([true,false],id:\.self){like in
