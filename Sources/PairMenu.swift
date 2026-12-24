@@ -23,7 +23,8 @@ struct PairMenu:View {
                     }
                 }
             }
-        }label:{Text("Pairs")}.frame(width:84)
+        }label:{HStack(spacing:7){Text("Pairs");Image(systemName:"chevron.down").font(.system(size:10,weight:.bold))}}
+        .menuStyle(.button).menuIndicator(.hidden).buttonStyle(Pill()).fixedSize()
         .alert("Clear hot cues on loaded decks?",isPresented:$confirm){
             Button("Cancel",role:.cancel){}
             Button("Clear hot cues",role:.destructive){dj.clearPads()}

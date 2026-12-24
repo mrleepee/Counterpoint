@@ -95,8 +95,8 @@ struct LiveLock:View {
     @ObservedObject var dj:Studio
     var body:some View {
         Button{dj.unlocked.toggle();dj.issue=""}label:{
-            Image(systemName:dj.unlocked ? "lock.open.fill":"lock.fill").frame(width:14)
-        }.buttonStyle(Pill(ink:dj.unlocked ? .orange:.white))
+            Label(dj.unlocked ? "Unlocked":"Locked",systemImage:dj.unlocked ? "lock.open.fill":"lock.fill").foregroundStyle(dj.unlocked ? Color.orange:.white)
+        }
         .accessibilityLabel(dj.unlocked ? "Lock live deck":"Unlock live deck")
         .help(dj.unlocked ? "The playing deck can be moved by a click. Click to lock it.":"The playing deck ignores seeks, hot cues, Rehearse, Retry and Go to mix. Hold ⌘ for one action, or click to unlock until the next handoff.")
     }

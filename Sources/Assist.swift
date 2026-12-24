@@ -54,9 +54,9 @@ struct AssistControls:View {
                 Divider()
                 Button("Return to original tempo now"){dj.restoreTempo()}.disabled(dj.manual || dj.current==nil)
             }label:{Text(dj.drive.returning != 0 ? String(format:"Return  %.1fs",dj.drive.remaining):"Return · "+(dj.lockedTempo ? "Held":dj.assist.duration))}
-            .frame(width:128)
+            .frame(width:140)
             .help("Ease to original BPM after FULL. Keep sync holds the tempo until released. Auto chooses 2–16 bars.")
-        }.toggleStyle(.checkbox).controlSize(.small)
+        }.toggleStyle(.checkbox)
         .disabled(dj.mixing || dj.previewing)
     }
 }

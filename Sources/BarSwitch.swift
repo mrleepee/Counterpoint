@@ -11,7 +11,7 @@ struct BarSwitch:View {
                 Button {dj.changeOverlap(n)} label:{
                     Text(String(n)).font(.callout.bold()).frame(width:29,height:23)
                         .foregroundStyle(selected ? Color.stage:Color.white)
-                        .background(selected ? Color.orange:Color.card,in:RoundedRectangle(cornerRadius:5))
+                        .background(selected ? Color.orange:Color.white.opacity(0.075),in:RoundedRectangle(cornerRadius:5))
                 }.buttonStyle(.plain).disabled(!enabled)
                 .opacity(enabled ? 1:0.48)
                 .help(dj.lengthHint(n))

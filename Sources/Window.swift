@@ -83,13 +83,13 @@ struct WindowContent: View {
             Button("Stop"){dj.stopScan()}.buttonStyle(.plain)
         }
         Button("Add music",systemImage:"plus"){dj.pick()}
-            .buttonStyle(StageButton(fill:.clear,ink:.white,line:.white.opacity(0.35))).keyboardShortcut("o").disabled(!dj.progress.isEmpty)
+            .buttonStyle(StageButton(fill:.clear,ink:.white,line:.white.opacity(0.35))).keyboardShortcut("o").disabled(!dj.progress.isEmpty).fixedSize()
         outputs
         more
     }
     var outputs:some View {
         Button("Outputs",systemImage:"headphones"){routing.toggle()}
-            .buttonStyle(StageButton(fill:.clear,ink:.white,line:.white.opacity(0.35)))
+            .buttonStyle(StageButton(fill:.clear,ink:.white,line:.white.opacity(0.35))).fixedSize()
             .popover(isPresented:$routing){OutputPanel(dj:dj)}
     }
     // Jobs that are done once in a while, not for every mix.
@@ -118,7 +118,9 @@ struct WindowContent: View {
             Button("Clear crate…"){confirm=true}
             Divider()
             Button("Quick guide"){dj.guide=true}
-        }label:{Text("More")}.frame(width:80).help("Mashups, exports, library settings and the guide")
+        }label:{HStack(spacing:7){Text("More");Image(systemName:"chevron.down").font(.system(size:10,weight:.bold))}}
+        .menuStyle(.button).menuIndicator(.hidden).buttonStyle(StageButton(fill:.clear,ink:.white,line:.white.opacity(0.35))).fixedSize()
+        .help("Mashups, exports, library settings and the guide")
     }
     @ViewBuilder var stageHeader:some View {
         if !dj.progress.isEmpty {Text(dj.progress).foregroundStyle(Color.dim)}

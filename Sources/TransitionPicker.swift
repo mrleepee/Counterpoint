@@ -58,7 +58,7 @@ struct TransitionPicker:View {
                 }.disabled(!canCompose).help(mode.hint)
             }
         } label:{Text(dj.transitionName)}
-        .frame(width:137).disabled(!dj.ready || dj.blocked)
+        .frame(width:137,alignment:.leading).disabled(!dj.ready || dj.blocked)
         .accessibilityLabel("Transition "+dj.transitionName)
         .help(dj.plan?.manualTiming==true ? "Manual fade without beat lock or bass EQ.":dj.output.waiting?.effect?.choice.hint ?? dj.mode.hint)
     }

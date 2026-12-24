@@ -46,8 +46,8 @@ struct MixCard:View {
     var body:some View {
         VStack(spacing:8) {
             HStack(spacing:12) {
-                Text(title).font(.system(size:17,weight:.bold)).layoutPriority(1)
-                Text(status.0).font(.system(size:13)).monospacedDigit().foregroundStyle(status.1).help(status.0)
+                Text(title).font(.system(size:17,weight:.bold)).truncationMode(.middle).help(title)
+                Text(status.0).font(.system(size:13)).monospacedDigit().foregroundStyle(status.1).layoutPriority(1).help(status.0)
                 Spacer(minLength:0)
                 if waves {zoom}
             }.lineLimit(1).frame(height:24)
@@ -76,7 +76,7 @@ struct MixCard:View {
                 .buttonStyle(Pill(fill:dj.previewing ? .orange:.ice,ink:.stage))
                 .disabled(!dj.previewing && (!dj.ready || dj.working || (dj.mixing && !dj.pausedMix)))
                 .help("Pause playback, hear the approach, mix and landing, then return to the same position")
-            Button{dj.toggleSchedule()}label:{Text(dj.next != nil && !dj.held ? "Scheduled ✓":"Schedule").frame(width:80)}
+            Button{dj.toggleSchedule()}label:{Text(dj.next != nil && !dj.held ? "Scheduled ✓":"Schedule").frame(width:88)}
                 .buttonStyle(Pill(ink:dj.next != nil && !dj.held ? .lime:.white)).disabled(!dj.ready || dj.blocked)
                 .help(dj.held ? "Mix at OUT during playback":"Cancel the automatic mix and keep the incoming deck on hold")
             Button{dj.savePair()}label:{Text(dj.savedHere ? "Saved ✓":"Save pair").frame(width:64)}
@@ -133,7 +133,7 @@ struct FineTune:View {
             Text(name).font(.system(size:13,weight:.bold)).frame(width:92,alignment:.leading)
             content()
             Spacer(minLength:0)
-        }.lineLimit(1).padding(.horizontal,12).frame(height:42).background(Color.card,in:RoundedRectangle(cornerRadius:8))
+        }.lineLimit(1).padding(.horizontal,12).frame(height:38).background(Color.card,in:RoundedRectangle(cornerRadius:8))
     }
     @ViewBuilder var cues:some View {
         Picker("Wave action",selection:$dj.waveTool){
@@ -197,7 +197,7 @@ struct FineTune:View {
     }
     @ViewBuilder var tempo:some View {
         Toggle("Keep sync",isOn:Binding(get:{dj.lockedTempo},set:dj.setLock))
-            .toggleStyle(.checkbox).controlSize(.small)
+            .toggleStyle(.checkbox)
             .disabled(dj.previewing || dj.mixing || (!dj.synced && !dj.lockedTempo))
             .help("Lock both decks to the live tempo, including after FULL. Key lock preserves pitch. Keeps this pair instead of auto-queuing a third track.")
         AssistControls(dj:dj).fixedSize()

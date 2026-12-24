@@ -73,6 +73,11 @@ import SwiftUI
         precondition(dj.moment == .scheduled)
         try capture("stage-scheduled")
         try capture("stage-small",NSSize(width:1080,height:700))
+        dj.performing=false
+        try capture("prepare-main")
+        dj.tuning=true
+        try capture("prepare-tune")
+        dj.tuning=false;dj.performing=true
         key(53)
         precondition(dj.held && dj.next?.id==first.id && dj.moment == .open)
         print("PASS choose, load, schedule and cancel from the keyboard")

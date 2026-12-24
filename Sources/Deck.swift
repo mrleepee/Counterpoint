@@ -29,11 +29,14 @@ struct Deck:View {
         VStack(alignment:.leading,spacing:6){
             HStack(spacing:9){
                 Text(sideA ? "A":"B").font(.system(size:13,weight:.heavy)).frame(width:25,height:25).foregroundStyle(Color.stage).background(color,in:RoundedRectangle(cornerRadius:6))
-                Text(track?.title ?? (a ? "Drop a track here":"Choose the next track")).font(.system(size:19,weight:.semibold)).layoutPriority(1)
-                Text(track?.artist ?? "").font(.system(size:14)).foregroundStyle(Color.dim)
+                // A long title takes the artist's place before it is cut short.
+                ViewThatFits(in:.horizontal) {
+                    HStack(spacing:9){name;Text(track?.artist ?? "").font(.system(size:14)).foregroundStyle(Color.dim)}
+                    name
+                }.help(track.map{$0.artist+" - "+$0.title} ?? "")
                 Spacer(minLength:4)
                 if let t=track {
-                    Text(t.key).foregroundStyle(Color.dim)
+                    Text(t.key).foregroundStyle(Color.dim).fixedSize()
                     Text(String(format:"%.2f",dj.displayedBPM(t,sideA))).font(.system(size:18,weight:.semibold,design:.rounded)).monospacedDigit().foregroundStyle(color).fixedSize()
                         .help(String(format:"Original %.2f BPM · displayed speed includes mix sync and tempo return",t.bpm))
                     options(t)
@@ -52,7 +55,7 @@ struct Deck:View {
                 PadRow(dj:dj,track:t,isA:a,position:pos)
             } else {
                 RoundedRectangle(cornerRadius:7).strokeBorder(color.opacity(0.35),style:StrokeStyle(lineWidth:1,dash:[5,4]))
-                    .overlay(Text("Drag a recording from the library or Finder").foregroundStyle(color)).frame(height:150)
+                    .overlay(Text("Drag a recording from the library or Finder").foregroundStyle(color)).frame(height:152)
             }
         }.lineLimit(1).padding(13).frame(maxWidth:.infinity,alignment:.leading)
         .background(Color.card,in:RoundedRectangle(cornerRadius:12))
@@ -76,6 +79,9 @@ struct Deck:View {
             }
             return true
         }
+    }
+    var name:some View {
+        Text(track?.title ?? (a ? "Drop a track here":"Choose the next track")).font(.system(size:19,weight:.semibold))
     }
     func waveform(_ t:Track)->some View {
         GeometryReader{geo in
