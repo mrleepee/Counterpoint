@@ -70,7 +70,7 @@ struct WindowContent: View {
         if detail,dj.current != nil {
             let budget=size.height-(dj.prefetch && !dj.marking ? 748:690)-(dj.issue.isEmpty ? 0:32)-(dj.crateNotice.isEmpty ? 0:32)-(dj.ending==nil ? 0:53)
             let laneHeight=min(220,max(dj.showStemDetail ? (compact ? 86:114):(compact ? 57:65),budget/2))
-            WaveScope(dj:dj,bars:$zoom,height:dj.manual || dj.marking || dj.bridge==nil ? laneHeight:max(57,laneHeight-60))
+            WaveScope(dj:dj,bars:$zoom,height:dj.manual || dj.marking || dj.bridge==nil ? laneHeight:max(57,laneHeight-60),narrow:size.width<1180)
             if !dj.manual,!dj.marking,let report=dj.bridge,let a=dj.current,let m=dj.next {
                 BridgeView(liveA:dj.liveA,report:report,a:a,b:m.track,progress:dj.state.progress,choose:dj.selectMode)
             } else if dj.draft==nil,!dj.ready,dj.plan?.composed==true {

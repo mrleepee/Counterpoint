@@ -4,6 +4,7 @@ struct WaveScope:View {
     @ObservedObject var dj:Studio
     @Binding var bars:Int
     let height:CGFloat
+    var narrow=false
 
     @State private var leftPeaks:WavePeaks?
     @State private var rightPeaks:WavePeaks?
@@ -28,21 +29,22 @@ struct WaveScope:View {
                     Label("Manual mix",systemImage:"slider.horizontal.3").foregroundStyle(Color.lime)
                     Text("Click a waveform to seek  ·  Scheduled mix on hold").foregroundStyle(Color.dim)
                 } else {
-                BarSwitch(dj:dj)
+                BarSwitch(dj:dj,narrow:narrow)
                 Picker("Wave action",selection:$dj.waveTool){
                     ForEach(WaveTool.allCases,id:\.self){v in Text(v.rawValue).tag(v)}
                 }.labelsHidden().pickerStyle(.segmented).frame(width:220).disabled(dj.draft != nil)
                 .help("Drag on either wave to draw the mix. Click to set the selected cue. Seek moves playback.")
                 if dj.marking {
-                    Picker("Snap",selection:$dj.snapUnit){
+                    let snap=Picker("Snap",selection:$dj.snapUnit){
                         ForEach(SnapUnit.allCases,id:\.self){v in Text(v.rawValue).tag(v)}
-                    }.frame(width:112)
+                    }.help("Snap cues to this step")
+                    if narrow {snap.labelsHidden().frame(width:76)} else {snap.frame(width:112)}
                 }
                 }
                 Divider().frame(height:17)
                 if !dj.manual,dj.next != nil {CueTools(dj:dj)}
                 Button{dj.showStemDetail.toggle()}label:{
-                    Text(dj.showStemDetail ? "Full mix":"Stems").foregroundStyle(dj.showStemDetail ? Color.lime:.white)
+                    Text(dj.showStemDetail ? "Full mix":"Stems").foregroundStyle(dj.showStemDetail ? Color.lime:.white).fixedSize()
                 }.accessibilityLabel("Show stem lanes").help("Switch between full waveform and cached stem lanes. Open Stems on a deck to separate it.")
                 if !dj.suggestion.isEmpty && dj.draft==nil {
                     Text(dj.suggestion).font(.caption).foregroundStyle(Color.lime).lineLimit(1).help(dj.suggestion)
