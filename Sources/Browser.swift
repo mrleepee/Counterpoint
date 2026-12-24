@@ -21,11 +21,12 @@ struct Browser:View {
                         Picker("Direction",selection:$dj.direction){
                             ForEach(Direction.allCases,id:\.self){d in Text(d.rawValue).tag(d)}
                         }.labelsHidden().pickerStyle(.segmented).frame(width:282)
-                            .onChange(of:dj.direction){_,_ in dj.rank();dj.chooseBest()}
+                            .onChange(of:dj.direction){_,_ in dj.rank(allowAuto:false)}
+                            .help("Reorder this list. The cued record stays where it is.")
                         Button("Find best"){dj.chooseBest()}.accessibilityLabel("Find best").help("Compare unplayed tracks and choose a future phrase, landing and mix treatment.").disabled(dj.blocked || dj.choices.isEmpty)
                     }
                 }.frame(height:32)
-                if solco {catalogue} else if dj.current==nil {unloaded} else {matches}
+                if solco {catalogue} else if dj.scope=="Offline" {offline} else if dj.current==nil {unloaded} else {matches}
             }
         }
     }
@@ -38,6 +39,7 @@ struct Browser:View {
                 item("Unplayed","play.circle",dj.choices.filter{!dj.history.contains($0.id)}.count)
                 item("Stem analysed","mic",dj.crate.tracks.filter{$0.stems != nil}.count)
                 item("Solco","link",dj.catalogue.count)
+                if let away=dj.crate.offline {item("Offline","externaldrive.badge.xmark",away.count)}
                 if !dj.groups.isEmpty {heading("CRATES").padding(.top,8)}
                 ForEach(dj.groups,id:\.self){group in
                     item(group,"music.note.list",dj.crate.tracks.filter{$0.crateName==group}.count)
@@ -90,6 +92,27 @@ struct Browser:View {
             let group=["All tracks","Unplayed","Beatmatched"].contains(dj.scope) || dj.scope==track.crateName ||
                 (dj.scope=="Stem analysed" && track.stems != nil)
             return group && (query.isEmpty || track.name.localizedCaseInsensitiveContains(query))
+        }
+    }
+    var offline:some View {
+        VStack(alignment:.leading,spacing:6) {
+            HStack {
+                Text("These files are missing. Their cues, ratings and pairs are kept. Reconnect the drive to use them.").foregroundStyle(Color.dim)
+                Spacer()
+                Button("Check again"){dj.checkFiles()}
+            }
+            ScrollView {
+                LazyVStack(spacing:3){
+                    ForEach((dj.crate.offline ?? []).filter{query.isEmpty || $0.name.localizedCaseInsensitiveContains(query)}){ t in
+                        HStack {
+                            names(t.title,t.artist)
+                            Text(t.url.deletingLastPathComponent().path).font(.caption).foregroundStyle(Color.dim).truncationMode(.middle)
+                                .frame(maxWidth:360,alignment:.trailing)
+                            Button("Remove"){dj.remove(t)}.disabled(dj.blocked)
+                        }.lineLimit(1).padding(8).background(Color.card,in:RoundedRectangle(cornerRadius:6))
+                    }
+                }
+            }
         }
     }
     var unloaded:some View {

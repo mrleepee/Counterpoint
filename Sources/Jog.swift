@@ -19,6 +19,7 @@ extension Studio {
         if auditionSide==left {scrub(left,at,true);return}
         guard !working,!previewing,!mixing else{return}
         if manual || left==liveA {
+            guard left != liveA || allowLive("move the playhead") else{return}
             scrub(left,at,true)
             if !manual {browsingLive=true}
         }else{

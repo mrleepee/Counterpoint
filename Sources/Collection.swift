@@ -71,7 +71,7 @@ extension Studio {
         }
     }
     func jump() {
-        guard ready,!mixing,let m=next else{return}
+        guard ready,!mixing,let m=next,allowLive("jump to the mix") else{return}
         clearBrowse()
         seekTo(max(0,(output.waiting?.start ?? m.plan.start)-4))
         tick()

@@ -19,7 +19,19 @@ import UniformTypeIdentifiers
     @Published var waveTool=WaveTool.start
     @Published var snapUnit=SnapUnit.bar
     @Published var suggestion=""
-    init(){assist.apply();updateAssist()}
+    @Published var unlocked=false
+    @Published var crateNotice=Crate.warning
+    @Published var safetyFade=UserDefaults.standard.bool(forKey:"SafetyFade") {
+        didSet {UserDefaults.standard.set(safetyFade,forKey:"SafetyFade")}
+    }
+    var rescued:URL?
+    var outputLost=false
+    var nextOutputCheck=0.0
+    init(){
+        assist.apply();updateAssist()
+        output.onChange={[weak self] in self?.outputChanged()}
+        watchDrives()
+    }
     @Published var crossfade=0.0
     weak var jogResponder:NSView?
     @Published var jogLeft:Bool?
@@ -135,7 +147,7 @@ import UniformTypeIdentifiers
         guard progress.isEmpty else {issue = "Finish or stop the current import first.";return}
         issue = ""
         progress = "Reading selection…"
-        let request = UUID(), cache = Dictionary(uniqueKeysWithValues:crate.tracks.map{($0.id,$0)})
+        let request = UUID(), cache = Dictionary((crate.tracks+(crate.offline ?? [])).map{($0.id,$0)},uniquingKeysWith:{a,_ in a})
         let metadata=Dictionary(uniqueKeysWithValues:catalogue.map{($0.url,$0)})
         let automaticName=urls.count==1 && (urls[0].hasDirectoryPath || ["m3u","m3u8"].contains(urls[0].pathExtension.lowercased())) ? urls[0].deletingPathExtension().lastPathComponent:nil
         scan = request
@@ -167,6 +179,7 @@ import UniformTypeIdentifiers
                             self.crate.tracks[index]=track
                             if self.current?.id==url {self.current=track}
                         } else {self.crate.tracks.append(track)}
+                        self.crate.offline?.removeAll{$0.id==url}
                         if deck==nil && self.current == nil && !self.working {self.load(track)}
                         self.rank()
                         if i%12 == 0 {self.persist()}
@@ -182,6 +195,7 @@ import UniformTypeIdentifiers
                 else if !report.isEmpty {self.issue = report}
                 else {sheet?.merge(into: &self.crate,files:files)}
                 self.persist()
+                if self.crate.offline != nil {self.checkFiles()}
                 if let deck,let file=files.first,report.isEmpty {
                     if self.current?.id != file {self.dropTrack(file,onA:deck)}
                 } else if !self.blocked && !self.playing && self.automatic && self.next==nil {
@@ -309,6 +323,7 @@ import UniformTypeIdentifiers
                 guard self.token==request else{return}
                 self.issue="Could not prepare \(m.track.title). "+error.localizedDescription
                 self.next=nil;self.preparingAudio=nil
+                self.checkFiles()
             }}
         }
     }
@@ -350,7 +365,9 @@ import UniformTypeIdentifiers
     func mix() {
         tick()
         guard !blocked else{return}
-        if playing,bridge != nil,let m=next {bridgeNow(m);return}
+        // Near the end there may be no room for a fresh bridge. Use the prepared mix.
+        if playing,bridge != nil,let m=next,let a=current,
+           CuePlan.liveStart(a,state.time,bars:plan?.bars ?? 2) != nil {bridgeNow(m);return}
         if !playing {toggle()}
         if playing && ready {
             if let a=current,let m=next,let prepared=output.waiting,let fx=prepared.effect,fx.choice != .clean,fx.choice != .classic {
@@ -362,18 +379,18 @@ import UniformTypeIdentifiers
                     return
                 }
             }
-            held=false;crate.returnHeld=false;mixSoon();tick()
+            startMix()
         }
     }
     func tick(){
         let s = readState()
         let d=deskState()
-        updateAssist()
+        updateAssist();checkOutput()
         if d.other != desk.other || d.tempo != desk.tempo || d.manual != desk.manual || d.secondPlaying != desk.secondPlaying || d.following != desk.following || s.swapped != 0 {desk=d}
         checkCue()
         if s.queued != 0 && s.onHold != 0 && !held {held=true;crate.returnHeld=true;issue="OUT has passed. Set a new OUT and schedule the mix."}
         if s.swapped != 0,let m=next {
-            stopCue();dragTime=nil
+            stopCue();dragTime=nil;unlocked=false
             rememberPass(actual:d.manualSwap != 0 ? nil:s.scheduled)
             let previous=current, sound=output.live
             let span=output.waiting?.bars
@@ -405,16 +422,19 @@ import UniformTypeIdentifiers
             }
         }
         if s.mixBPM != state.mixBPM || s.time != state.time || s.playing != state.playing || s.wait != state.wait || s.queued != state.queued || s.progress != state.progress || s.preview != state.preview || s.scheduled != state.scheduled || s.other != state.other {state=s}
+        fadeIfEnding()
     }
     func remove(_ t: Track){
         guard !blocked, t.id != current?.id else{return}
         if next?.id==t.id {stopCue();guard output.clearNext() else {tick();return};token=UUID();draft=nil;preparingAudio=nil;bridge=nil;next=nil;ready=false}
         if lastPass?.a.id==t.id || lastPass?.m.id==t.id {lastPass=nil}
-        crate.tracks.removeAll{$0.id==t.id};rank();persist()
+        crate.tracks.removeAll{$0.id==t.id};crate.offline?.removeAll{$0.id==t.id}
+        rank();persist()
     }
     func clear(){
         stopCue();dragTime=nil;stopScan();token=UUID();stemGeneration=UUID();scanning="";scope="All tracks";pool.reset();output.reset()
         lastPass=nil;draft=nil;preparingAudio=nil;held=false;liveA=true;bridge=nil;current=nil;next=nil;working=false;ready=false;history=[];choices=[]
+        Crate.backup("Cleared-"+Crate.stamp("yyyy-MM-dd-HHmmss"))
         crate=Crate();issue="";state=CPState();persist()
     }
 }

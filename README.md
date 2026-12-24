@@ -1,8 +1,16 @@
-# Counterpoint 0.20.1 for Mac
+# Counterpoint 0.21.0 for Mac
 
 Two scrolling decks, stem effects, automatic mashups and interactive phrase maps. Requires Apple Silicon and macOS 14 or later. The app is ad hoc signed for development and has no Apple notarisation.
 
 [Technical description, verification and product roadmap](Docs/Counterpoint-Technical-Description.md)
+
+## Safe on stage
+
+The playing deck is locked. Clicks on its waveform, section strip and hot cues do nothing, and neither do **Rehearse**, **Retry** and **Go to mix**. Hold **⌘** for one action, or open the lock beside **Pause**. It locks again at the next handoff. **Pause** and **Mix now** always work, and **Manual mix** ignores the lock.
+
+An orange warning appears when a record has a minute left and nothing is scheduled. It turns solid at 30 seconds and offers **Mix now**. Turn on **Safety fade** to mix into the other deck just before the record ends. If that deck is empty, Counterpoint uses the best unplayed match. Safety fade is off until you choose it.
+
+Choosing an energy direction reorders the list and leaves the cued record alone. If a drive is unplugged its tracks move to **Offline** with their cues, ratings and pairs, and return when it does. If the sound output changes, playback restarts on the new one.
 
 ## Flip decks
 
@@ -217,7 +225,7 @@ The separate MP3 has embedded chapters. This is a curated order with three compo
 
 ## Local files and optional separation
 
-The library and ratings live at `~/Library/Application Support/Counterpoint/Crate-v2.json`. Counterpoint reads older v1 data on first use. It holds decoded decks in RAM. Supported inputs include MP3, WAV, AIFF, FLAC and unprotected M4A with one or two channels, 10 seconds to 15 minutes, at most 60 million frames per channel. A Homebrew FFmpeg installation handles certain native read failures including these house MP3s. Temporary PCM is discarded after decoding.
+The library and ratings live at `~/Library/Application Support/Counterpoint/Crate-v2.json`. Counterpoint reads older v1 data on first use. It copies the crate to `Backups` beside it before the first change each day and keeps 14 copies. A crate that cannot be opened is set aside, never replaced. It holds decoded decks in RAM. Supported inputs include MP3, WAV, AIFF, FLAC and unprotected M4A with one or two channels, 10 seconds to 15 minutes, at most 60 million frames per channel. A Homebrew FFmpeg installation handles certain native read failures including these house MP3s. Temporary PCM is discarded after decoding.
 
 **Separate stems** uses the existing local StemDeck runtime, FFmpeg, verified six-source Demucs checkpoint and Homebrew uv in offline mode. Allow several minutes per track. The app stores the drum, bass and vocal audio plus activity profiles in `~/Library/Caches/Counterpoint/Parts` by SHA-256. Allow about 32 MB per minute of music. Re-cue if the analysis finished during playback. With no stems the composer uses full-track fades and its own instruments.
 

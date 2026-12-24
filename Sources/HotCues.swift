@@ -25,7 +25,7 @@ extension Studio {
             return
         }
         if manual || auditionSide==left {scrub(left,time,true);return}
-        if isA {seekTo(time);tick()}
+        if isA {if allowLive("play this hot cue") {seekTo(time);tick()}}
         else if draft != nil {markWave(false,time,snap:false)}
         else if let m=next {
             var marks=points

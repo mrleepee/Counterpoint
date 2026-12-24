@@ -49,7 +49,7 @@ extension Studio {
     }
     func retryPass() {
         tick()
-        guard !blocked,let p=lastPass else{return}
+        guard !blocked,let p=lastPass,allowLive("retry the last mix") else{return}
         // Pause before rechecking the native transport so a concurrent
         // downbeat cannot invalidate the active and queued owners.
         setPlaying(0);tick()
@@ -89,7 +89,7 @@ extension Studio {
     func switchToQueued() {
         guard ready,!blocked,let a=current,let m=next,let source=output.live,
               takeQueuedDeckAt(dragTime ?? -1) != 0 else{tick();return}
-        stopCue()
+        stopCue();unlocked=false
         let park=state.time
         rememberPass()
         pool.reset();output.advance()
@@ -106,7 +106,7 @@ extension Studio {
         tick()
         if previewing {stopPreview();tick();return}
         unwind()
-        guard !manual,ready,!mixing,!working else{return}
+        guard !manual,ready,!mixing,!working,allowLive("rehearse") else{return}
         do {try output.start()} catch {issue=error.localizedDescription;return}
         if playing {setPlaying(0)}
         clearBrowse()

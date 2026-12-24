@@ -1,7 +1,7 @@
 # Counterpoint
 ## Technical description and product roadmap
 
-**Version 0.20.1 · 22 December 2026 · Native macOS development build**
+**Version 0.21.0 · 24 December 2026 · Native macOS development build**
 
 Counterpoint helps a DJ decide which record to play next, locate two musically useful moments and audition the transition before committing to it. Its main unit of work is a **directional pair**. A saved transition from one record to another contains creative choices that would make little sense in reverse. The application also supports independent two-deck mixing, offline set rendering and a separate two-to-five-track mashup workflow.
 
@@ -261,6 +261,12 @@ An AppKit responder takes focus after interaction with an overview or detail lan
 
 The Waves Stems toggle reads the cached three or six channel peak arrays on a utility task. It draws all lanes using the same source-time interval and the same grid, orange boundaries and pointer geometry as the summed waveform. Missing cache data falls back to the full mix. Open the deck Inspector to separate, solo and audition. The detail lanes do not change audio routing. The three-channel and six-channel layouts use the same order as the Inspector.
 
+### Live deck lock (0.21)
+
+Seeks, scrubs, hot cues, Rehearse, Retry and Go to mix check `allowLive` before they touch a playing deck. It refuses unless Command is held or the DJ has opened the lock. Every handoff closes it. Pause, Mix now, a direct take and Manual mix are deliberate live controls and do not check it. Editing the queued deck is unaffected.
+
+When the live deck is playing with nothing scheduled, the interface counts the real time left at the current speed and warns at 60 and 30 seconds. Safety fade is optional. It starts the held mix while its length plus about two bars remain. With an empty deck it prepares a two-bar blend with the highest-ranked unplayed record at 45 seconds. With cues only half set it falls back to a two-bar blend at 20 seconds.
+
 ### Editing invariants
 
 - Waves opens in Start cues and returns there after a suggested handoff. Clicks place the snapped start of each window and the selected bars extend forward. Start cues hold OUT and IN when the bar count changes. End cues try to hold OFF and FULL. If there is insufficient earlier material, the app may keep the starts and explain the shift.
@@ -281,6 +287,10 @@ The transition editor can prepare comparison renders for synchronised effects of
 ### The master path
 
 Playback.swift attaches a two-channel 48 kHz AVAudioSourceNode to AVAudioEngine. The native mixer fills left and right buffers on demand. Source playback addresses recordings in source seconds and converts to sample positions at the original rate. The render path selects live, manual or preview playback. Gain and pitch targets have per-frame smoothing to reduce abrupt discontinuities.
+
+The device callback also eases discontinuities. When a pause, seek, scrub, preview or load moves the source, it measures the step between the last sample sent and the first new one, then removes that offset over 288 frames (6 ms). New audio keeps its attack. A callback that cannot take the transport lock eases to silence in the same way. Exports read the transport directly and are unchanged.
+
+AVAudioEngine stops when its device or format changes. Playback observes that notification, reconnects its mixer to the current default output and restarts. The transport position does not move while no device is asking for audio. If no output is available the app says so and tries again each second.
 
 For a standard synced blend, prepareIntro constructs the incoming PCM at the outgoing tempo in advance. The nominal ratio is A BPM / B BPM. Its duration is determined by the outgoing bars. A live rate adjustment then acts on the common overlap clock. Applying the full ratio to an already prepared buffer again would double the tempo correction.
 
@@ -368,13 +378,14 @@ The five-track experiment demonstrated that selecting one useful part from each 
 |---|---|---|
 | Audio masters | Original user file URLs | External, referenced in place |
 | Crate | ~/Library/Application Support/Counterpoint/Crate-v2.json | Atomic local saves, with v1 read fallback |
+| Crate backups | ~/Library/Application Support/Counterpoint/Backups | One copy a day before the first change, 14 kept |
 | Stem files | ~/Library/Caches/Counterpoint/Parts | Reusable and potentially purgeable by the OS |
 | Developer analyses | build/Analysis and local app resources | Included according to build mode |
 | Preferences | UserDefaults | Per-user switches, view settings and learned choices |
 | LastPass and bridge options | In-memory session | Lost at termination or replacement |
 | Export | Destination selected by the user | Independent audio file |
 
-The crate can contain absolute file locations, imported analysis, Solco metadata, current and queued identities, directional saved pairs, per-track pads, settings and feedback. Missing or invalid tracks are removed from the loaded list during validation. Renaming a file can break path-based identity even when a digest would still locate its cached audio. Back up the crate before testing migrations. Preserving the Git repository alone does not preserve the library.
+The crate can contain absolute file locations, imported analysis, Solco metadata, current and queued identities, directional saved pairs, per-track pads, settings and feedback. Tracks whose files are missing move to an offline list with their analysis, and their pads and pairs stay in the crate. They return when the drive is mounted. Records with invalid analysis are dropped. A crate that cannot be decoded is copied aside before the newest readable backup is used. If it cannot be copied, saving is disabled for that session. Renaming a file can break path-based identity even when a digest would still locate its cached audio. Back up the crate before testing migrations. Preserving the Git repository alone does not preserve the library.
 
 ### Build and release procedure
 
@@ -403,7 +414,8 @@ After testing, verify the signed build, update this document and commit the rele
 
 | Test | What it establishes | Dependency |
 |---|---|---|
-| Tests/console.sh | Cue isolation, crossfade, deck swap, key lock, recovery, Classic levels, repeat and tempo reporting | Native objects from a current build |
+| Tests/console.sh | Cue isolation, crossfade, deck swap, key lock, recovery, Classic levels, repeat, tempo reporting and click-free transport moves | Native objects from a current build |
+| Tests/walkthrough.sh Safety | Offline tracks, backups, a damaged crate, live lock, stable cues, end warnings and safety fade | None. It generates its own recordings |
 | Tests/walkthrough.sh JogTests | Browsing, key focus, independent cues, direct Play and offscreen Waves | Local Move Your Body and Risky fixtures |
 | Tests/walkthrough.sh HouseSync | The two deck readouts agree during the real four-bar rehearsal and restore after Stop | Local crate, named recordings and cached profiles |
 | Tests/vocalmap.sh | Expected vocal cues and no fictitious vocals without stems | Same two recordings and profiles |
@@ -437,7 +449,7 @@ The following sequence is proposed for discussion. Version numbers identify pote
 | 0.21 — Editable stem transitions | Control when individual parts enter and leave | Per-layer gain envelopes, bass ownership, optional vocal extension, audition snapshots | Keep the old hook two bars longer without extending the bass overlap or truncating the new lyric |
 | 0.22 — Compare takes | Make better decisions with fewer controls | Generate three level-matched alternatives at identical anchors, explain differences and remember feedback by reason | Blind comparison of Clean, a stem blend and a breakdown in about a minute |
 | 0.23 — Library preparation | Make larger libraries practical | Model-versioned caches, queue, pause, cancellation, disk estimates, partial scans and eviction | Interrupt analysis and resume safely without replacing working profiles or exceeding a configured budget |
-| 0.24 — Performance | Protect the live set | Callback timing metrics, bounded memory, output reconnect handling, safe cue fallback and recovery after sleep | Run a multi-hour set at several device rates with no unexpected master routing or audible interruption |
+| 0.24 — Performance | Protect the live set | Callback timing metrics, bounded memory and recovery after sleep. Output reconnection arrived in 0.21 | Run a multi-hour set at several device rates with no unexpected master routing or audible interruption |
 | 0.25 — Assisted arrangement | Let the DJ state musical intent | Translate constrained natural language to validated layer choices, anchors and FX envelopes | Present an editable plan, rehearse it and require an explicit live action before performing |
 | Later — Metre and set planning | Work across genres and longer sets | Piecewise beat maps, metre annotations, local warp markers and whole-set optimisation | Demonstrate a 3/4 to 4/4 bar-aligned transition on real recordings and compare drift across multiple phrases |
 

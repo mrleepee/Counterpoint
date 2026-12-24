@@ -18,7 +18,7 @@ struct WindowContent: View {
             }
             MixerBar(dj:dj)
             if detail,dj.current != nil {
-                let budget=geo.size.height-(dj.prefetch && !dj.marking ? 748:690)-(dj.issue.isEmpty ? 0:32)
+                let budget=geo.size.height-(dj.prefetch && !dj.marking ? 748:690)-(dj.issue.isEmpty ? 0:32)-(dj.crateNotice.isEmpty ? 0:32)-(dj.ending==nil ? 0:53)
                 let laneHeight=min(220,max(dj.showStemDetail ? (compact ? 86:114):(compact ? 57:65),budget/2))
                 WaveScope(dj:dj,bars:$zoom,height:dj.manual || dj.marking || dj.bridge==nil ? laneHeight:max(57,laneHeight-60))
                 if !dj.manual,!dj.marking,let report=dj.bridge,let a=dj.current,let m=dj.next {
@@ -27,6 +27,7 @@ struct WindowContent: View {
                     HStack {ProgressView().controlSize(.small);Text("Preparing bridge…").foregroundStyle(Color.dim)}.frame(height:28)
                 }
             }
+            if let left=dj.ending {EndWarning(dj:dj,left:left)}
             if !dj.manual {
                 if let draft=dj.draft {Text(draft.prompt+"  ·  Mix on hold").foregroundStyle(Color.orange).frame(height:32)}
                 else if dj.next != nil {LiveMix(dj:dj)}
@@ -36,6 +37,9 @@ struct WindowContent: View {
             if !dj.manual,!dj.marking,(!compact || !detail),dj.prefetch,dj.current != nil,(dj.bridge==nil || geo.size.height>=835 || !detail) {BridgeShelf(dj:dj,pool:dj.pool)}
             if !dj.issue.isEmpty {
                 HStack{Text(dj.issue).lineLimit(2);Spacer();Button("Dismiss"){dj.issue=""}}.foregroundStyle(.orange)
+            }
+            if !dj.crateNotice.isEmpty {
+                HStack{Text(dj.crateNotice).lineLimit(2);Spacer();Button("Dismiss"){dj.crateNotice=""}}.foregroundStyle(.orange)
             }
             Divider()
             Browser(dj:dj)
@@ -124,7 +128,8 @@ struct WindowContent: View {
                 Toggle("Auto-separate loaded decks",isOn:$dj.autoStems).disabled(!StemScan.enabled)
                     .help("Run the local model in the background. Each track needs about 32 MB per minute of disk space.")
                 Toggle("Prepare five bridges",isOn:$dj.prefetch)
-                Button("Start a new round"){dj.history.removeAll();dj.refreshPool();dj.chooseBest()}
+                Toggle("Safety fade before a record ends",isOn:$dj.safetyFade)
+                Button("Start a new round"){dj.history.removeAll();dj.refreshPool();if dj.next==nil {dj.chooseBest()}}
                 Button("Reset learned preferences"){StyleMemory.reset();dj.crate.votes=[];dj.rank();dj.persist()}
                 Button("Clear crate…"){confirm=true}
             }label:{Text("Library")}.frame(width:85).help("Play history, ratings and crate controls")
@@ -135,6 +140,7 @@ struct WindowContent: View {
             HStack(spacing:10) {
                 Button {dj.toggle()}label:{Label(dj.playing ? "Pause":"Play",systemImage:dj.playing ? "pause.fill":"play.fill").lineLimit(1).frame(width:71)}
                     .buttonStyle(Pill(fill:.lime,ink:.stage)).keyboardShortcut(.space,modifiers:[]).disabled(dj.current==nil || dj.working || dj.previewing)
+                LiveLock(dj:dj)
                 Toggle(isOn:$dj.repeatRehearsal){
                     Image(systemName:"repeat").foregroundStyle(dj.repeatRehearsal ? Color.lime:Color.white)
                 }.toggleStyle(.button).disabled(dj.previewing)
@@ -169,7 +175,7 @@ struct WindowContent: View {
                     }
                 }
                 Spacer()
-                Toggle("Auto queue",isOn:$dj.automatic).toggleStyle(.switch).controlSize(.small).fixedSize().onChange(of:dj.automatic){_,on in if on {dj.chooseBest()}}
+                Toggle("Auto queue",isOn:$dj.automatic).toggleStyle(.switch).controlSize(.small).fixedSize().onChange(of:dj.automatic){_,on in if on && dj.next==nil {dj.chooseBest()}}
                     .help("Queue the highest-ranked unplayed track after each handoff. Turning this off keeps the current cue.")
             }
         }

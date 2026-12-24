@@ -37,7 +37,8 @@ extension Studio {
         guard ready,let a=current,let b=next,let item=output.waiting else{return}
         let pair=SavedPair(from:a.id,to:b.id,method:mode.rawValue,
                            points:savedSettings(item),outgoing:outgoing,incoming:incoming,assist:assist)
-        var list=saved.filter{$0.id != pair.id}
+        // Keep pairs whose tracks are offline.
+        var list=(crate.pairs ?? []).filter{$0.id != pair.id}
         list.insert(pair,at:0)
         crate.pairs=list
         persist()
