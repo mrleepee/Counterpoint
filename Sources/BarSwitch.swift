@@ -2,10 +2,9 @@ import SwiftUI
 
 struct BarSwitch:View {
     @ObservedObject var dj:Studio
-    var narrow=false
     var body:some View {
         HStack(spacing:5) {
-            Text(narrow ? "BARS":"MIX BARS").font(.caption.bold()).tracking(0.6).foregroundStyle(Color.dim)
+            Text("MIX BARS").font(.caption.bold()).tracking(0.6).foregroundStyle(Color.dim)
             ForEach(CuePlan.lengths,id:\.self) { n in
                 let selected=dj.cueLength==n
                 let enabled=dj.canChangeOverlap(n)

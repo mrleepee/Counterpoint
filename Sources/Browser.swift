@@ -137,7 +137,7 @@ struct Browser:View {
             HStack(spacing:10){
                 column("Match",49);column("Title");column("BPM",57);column("Key",41);column("Energy",57)
                 Text("Transition").frame(width:144,alignment:.leading)
-                Color.clear.frame(width:121,height:1)
+                Color.clear.frame(width:76,height:1)
             }.font(.caption).foregroundStyle(Color.dim).padding(.horizontal,8).frame(height:20)
             let list=filtered
             if list.isEmpty {empty(dj.choices.isEmpty ? "Add two local tracks to compare transitions.":"No matching tracks in this view.")}
@@ -179,9 +179,8 @@ struct Browser:View {
             Text("\(Int(t.energy*100))").foregroundStyle(Color.ice).frame(width:57)
             Text(transition(m)).font(.caption).foregroundStyle(Color.dim).frame(width:144,alignment:.leading).help(m.explanation)
             HStack {
-                Button("Load "+dj.liveName){dj.dropTrack(t.id,onA:dj.liveA)}.buttonStyle(.plain).disabled(dj.blocked || dj.playing)
                 Button(selected ? "Loaded":"Cue "+dj.idleName){dj.cue(m,hold:false)}.disabled(dj.blocked || selected).tint(selected ? Color.ice:nil)
-            }.frame(width:105)
+            }.frame(width:76)
         }.lineLimit(1).padding(.horizontal,8).frame(height:45)
         .background(selected ? Color.ice.opacity(0.13):Color.card,in:RoundedRectangle(cornerRadius:6))
         .contextMenu {

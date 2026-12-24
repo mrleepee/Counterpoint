@@ -101,19 +101,3 @@ extension Studio {
         persist()
     }
 }
-
-struct CueTools:View {
-    @ObservedObject var dj:Studio
-    var body:some View {
-        HStack(spacing:6){
-            Button("Clear cues"){dj.clearMixCues()}.disabled(!dj.canMark)
-                .help("Clear OUT and IN. The live deck keeps playing and the transition goes on hold. Hot cues and saved pairs stay intact.")
-            Button("Reset"){dj.resetMixCues()}.disabled(!dj.canMark)
-                .help("Restore the suggested OUT, IN and length. Keep the transition style.")
-            Button(dj.savedHere ? "Saved ✓":"Save"){dj.savePair()}
-                .disabled(!dj.ready || dj.blocked || dj.savedHere)
-                .foregroundStyle(Color.lime)
-                .help("Save both cues, mix length, transition, effects and deck settings in Pairs.")
-        }.controlSize(.small).fixedSize()
-    }
-}

@@ -7,7 +7,7 @@ extension Studio {
     var liveLocked:Bool {playing && !manual && !unlocked}
     func allowLive(_ action:String)->Bool {
         guard liveLocked,!NSEvent.modifierFlags.contains(.command) else{return true}
-        let text="Deck "+liveName+" is playing. Hold ⌘ to "+action+", or open the lock beside Pause."
+        let text="Deck "+liveName+" is playing. Hold ⌘ to "+action+", or unlock it "+(performing ? "at the top.":"in Fine-tune.")
         if issue != text {
             issue=text
             DispatchQueue.main.asyncAfter(deadline:.now()+6){if self.issue==text {self.issue=""}}

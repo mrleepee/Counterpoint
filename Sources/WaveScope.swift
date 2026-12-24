@@ -4,7 +4,6 @@ struct WaveScope:View {
     @ObservedObject var dj:Studio
     @Binding var bars:Int
     let height:CGFloat
-    var narrow=false
 
     @State private var leftPeaks:WavePeaks?
     @State private var rightPeaks:WavePeaks?
@@ -24,39 +23,6 @@ struct WaveScope:View {
     static let scales=[1,2,4,8,12,16,24,32]
     var body:some View {
         VStack(spacing:3) {
-            HStack(spacing:6){
-                if dj.manual {
-                    Label("Manual mix",systemImage:"slider.horizontal.3").foregroundStyle(Color.lime)
-                    Text("Click a waveform to seek  ·  Scheduled mix on hold").foregroundStyle(Color.dim)
-                } else {
-                BarSwitch(dj:dj,narrow:narrow)
-                Picker("Wave action",selection:$dj.waveTool){
-                    ForEach(WaveTool.allCases,id:\.self){v in Text(v.rawValue).tag(v)}
-                }.labelsHidden().pickerStyle(.segmented).frame(width:220).disabled(dj.draft != nil)
-                .help("Drag on either wave to draw the mix. Click to set the selected cue. Seek moves playback.")
-                if dj.marking {
-                    let snap=Picker("Snap",selection:$dj.snapUnit){
-                        ForEach(SnapUnit.allCases,id:\.self){v in Text(v.rawValue).tag(v)}
-                    }.help("Snap cues to this step")
-                    if narrow {snap.labelsHidden().frame(width:76)} else {snap.frame(width:112)}
-                }
-                }
-                Divider().frame(height:17)
-                if !dj.manual,dj.next != nil {CueTools(dj:dj)}
-                Button{dj.showStemDetail.toggle()}label:{
-                    Text(dj.showStemDetail ? "Full mix":"Stems").foregroundStyle(dj.showStemDetail ? Color.lime:.white).fixedSize()
-                }.accessibilityLabel("Show stem lanes").help("Switch between full waveform and cached stem lanes. Open Stems on a deck to separate it.")
-                if !dj.suggestion.isEmpty && dj.draft==nil {
-                    Text(dj.suggestion).font(.caption).foregroundStyle(Color.lime).lineLimit(1).help(dj.suggestion)
-                }
-                Spacer(minLength:0)
-                Button{zoom(1)}label:{Image(systemName:"minus.magnifyingglass")}.disabled(bars>=32).help("Zoom out")
-                Menu {
-                    ForEach(Self.scales,id:\.self){n in Button("\(n) "+(n==1 ? "bar":"bars")){bars=n}}
-                }label:{Text("\(bars) "+(bars==1 ? "bar":"bars")).monospacedDigit()}.frame(width:78)
-                Button{zoom(-1)}label:{Image(systemName:"plus.magnifyingglass")}.disabled(bars<=1).help("Zoom in")
-                Button{bars=12}label:{Image(systemName:"arrow.counterclockwise")}.help("Six bars either side of the playhead")
-            }.font(.callout).padding(.bottom,3)
             if let a=dj.current {
                 ForEach([true,false],id:\.self){side in
                     let pos=dj.auditionSide==side ? dj.phonePosition:dj.deckTime(side)
@@ -70,18 +36,16 @@ struct WaveScope:View {
                     } else if dj.liveA==side {lane(a,true,dj.output.live,pos,dj.manual ? nil:dj.actualStart)}
                     else if let b=dj.next?.track {
                         lane(b,false,dj.cueAudio,pos,dj.manual ? nil:dj.plan?.entry)
+                    } else {
+                        Text("Deck "+dj.idleName+" is empty").foregroundStyle(Color.dim)
+                            .frame(maxWidth:.infinity).frame(height:height).background(.black.opacity(0.25))
                     }
                     }.task(id:source(side==dj.liveA ? a:dj.next?.track ?? a)){
                         if let t=side==dj.liveA ? a:dj.next?.track {await loadPeaks(t,side==dj.liveA)}
                     }
                 }
             }
-        }.padding(.horizontal,10).padding(.vertical,7)
-        .background(.black.opacity(0.47),in:RoundedRectangle(cornerRadius:10))
-    }
-    func zoom(_ by:Int){
-        let index=Self.scales.firstIndex(of:bars) ?? 4
-        bars=Self.scales[min(Self.scales.count-1,max(0,index+by))]
+        }.clipShape(RoundedRectangle(cornerRadius:8))
     }
     func lane(_ t:Track,_ first:Bool,_ audio:Audio?,_ pos:Double,_ mark:Double?)->some View {
         let span=t.bar*Double(bars)

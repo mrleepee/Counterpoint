@@ -143,6 +143,34 @@ import SwiftUI
         dj.performing=false
         try capture("stage-prepare")
         try capture("stage-prepare-small",NSSize(width:1080,height:700))
+        dj.tuning=true
+        try capture("stage-tune-small",NSSize(width:1080,height:700))
+        try capture("stage-tune")
+        // Nothing above the list may move when Fine-tune, a message or a
+        // change of deck position comes and goes.
+        func places()->[NSRect] {
+            RunLoop.main.run(until:Date().addingTimeInterval(0.3));host.layoutSubtreeIfNeeded()
+            return [dj.zones.left!,dj.zones.right!].map{$0.convert($0.bounds,to:nil)}
+        }
+        for performing in [false,true] {
+            dj.performing=performing;dj.tuning=false;dj.issue="";dj.crateNotice=""
+            let still=places()
+            dj.tuning=true;precondition(places()==still)
+            dj.tuning=false
+            dj.browse(dj.liveA,dj.state.time+4)
+            precondition(!dj.issue.isEmpty && places()==still)
+            dj.crateNotice="Test notice";precondition(places()==still)
+            dj.issue="";dj.crateNotice=""
+            dj.browse(!dj.liveA,40);precondition(places()==still)
+            dj.clearBrowse()
+        }
+        dj.performing=false
+        print("PASS nothing moves when a deck is clicked, a message appears or Fine-tune opens")
+        dj.toggleManual();dj.tick()
+        precondition(dj.manual)
+        try capture("stage-prepare-manual")
+        dj.finishByHand()
+        wait{dj.ready}
         precondition(dj.playing && dj.next?.track.title=="Fifth Gear")
         let sheet=NSHostingView(rootView:ShortcutSheet())
         sheet.frame=NSRect(origin:.zero,size:sheet.fittingSize)

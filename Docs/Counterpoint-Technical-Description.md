@@ -1,7 +1,7 @@
 # Counterpoint
 ## Technical description and product roadmap
 
-**Version 0.22.0 · 24 December 2026 · Native macOS development build**
+**Version 0.23.0 · 24 December 2026 · Native macOS development build**
 
 Counterpoint helps a DJ decide which record to play next, locate two musically useful moments and audition the transition before committing to it. Its main unit of work is a **directional pair**. A saved transition from one record to another contains creative choices that would make little sense in reverse. The application also supports independent two-deck mixing, offline set rendering and a separate two-to-five-track mashup workflow.
 
@@ -61,6 +61,7 @@ The executable combines SwiftUI, AppKit, AVFoundation, Core Audio and a C++17 au
 | Library | Crate.swift, Browser.swift, Collection.swift, Solco.swift | Import, metadata, filtering, local storage and scan lifecycle |
 | Analysis | Track.swift, Decode.swift, Analysis.cpp, WaveDetail.cpp, Phrase.swift | PCM ownership, feature extraction, beat phase, waveform detail |
 | Musical structure | Arrangement.swift, Plan.swift, Conductor.swift, Rank.swift | Phrase boundaries, section labels, candidate pairs and handoffs |
+| Prepare and Perform | Prepare.swift, Perform.swift, Keys.swift, Undo.swift | The two views, keyboard control and undo |
 | Cue editing | Anchors.swift, BarBrush.swift, BarSwitch.swift, CueWorkspace.swift, FineTune.swift | Pointer-to-time conversion, editing state, validation and lengths |
 | Stem engine | StemScan.swift, StemCache.swift, Tools/voices.py | Local model launch, validation and mapped audio |
 | Stem Inspector | StemInspector.swift, InspectorAudio.swift, Inspector.cpp | Multichannel audition, wave peaks, selection and cue transfer |
@@ -261,9 +262,13 @@ An AppKit responder takes focus after interaction with an overview or detail lan
 
 The Waves Stems toggle reads the cached three or six channel peak arrays on a utility task. It draws all lanes using the same source-time interval and the same grid, orange boundaries and pointer geometry as the summed waveform. Missing cache data falls back to the full mix. Open the deck Inspector to separate, solo and audition. The detail lanes do not change audio routing. The three-channel and six-channel layouts use the same order as the Inspector.
 
+### Prepare view (0.23)
+
+Prepare shows the decks, one mix card and the track list. Every other control is in `FineTune`, which replaces the track list so that opening it never moves the decks or waveforms. Both views use the same Studio state and no control was removed. Messages are drawn over the bottom of the window by `Notices`, outside the layout, because inserting them resized the waveforms.
+
 ### Perform view (0.22)
 
-Prepare is the original interface. Perform reads the same Studio state through `StageMoment`, which reduces it to one of nine moments and gives each a headline, a main action and a way back. Loading a record from Perform always holds it, so only the main button commits to a mix. If OUT has passed, Schedule keeps IN and moves OUT to the next phrase boundary with room for the whole overlap, or the next bar if there is none.
+Perform reads the same Studio state through `StageMoment`, which reduces it to one of nine moments and gives each a headline, a main action and a way back. Loading a record from Perform always holds it, so only the main button commits to a mix. If OUT has passed, Schedule keeps IN and moves OUT to the next phrase boundary with room for the whole overlap, or the next bar if there is none.
 
 The two waveforms use 24 bars of their own track across the same width. The incoming lane is placed at IN minus the wait, measured in bars, so equal distances mean equal bars and both windows reach the playhead together.
 

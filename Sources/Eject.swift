@@ -29,16 +29,3 @@ extension Studio {
         tick();rank(allowAuto:false);persist()
     }
 }
-
-struct EjectButton:View {
-    @ObservedObject var dj:Studio
-    let left:Bool
-    var body:some View {
-        Button{dj.eject(left)}label:{
-            Image(systemName:"eject.fill").frame(width:23,height:23)
-        }.buttonStyle(.plain).disabled(!dj.canEject(left))
-        .foregroundStyle(Color.dim)
-        .accessibilityLabel(left ? "Eject A":"Eject B")
-        .help(dj.canEject(left) ? "Unload this deck. Keep the recording in the library.":"Pause the deck and finish the mix before ejecting.")
-    }
-}

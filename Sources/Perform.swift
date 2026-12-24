@@ -302,7 +302,7 @@ struct StageWaves:View {
             if let t=track(left) {
                 Text(t.title).font(.system(size:23,weight:.bold)).layoutPriority(1)
                 Text(t.artist).font(.system(size:16)).foregroundStyle(Color.dim)
-                Button(dj.running(left) ? "Pause":"Play"){dj.playDeck(left)}
+                Button{dj.playDeck(left)}label:{Text(dj.running(left) ? "Pause":"Play").frame(width:46)}
                     .buttonStyle(StageButton(fill:.clear,ink:.white,line:.white.opacity(0.35)))
                     .disabled(dj.previewing || dj.working || (!live && (!dj.ready || dj.mixing)))
                     .help(live || dj.manual ? "Play or pause this deck":"Cut straight to this deck")
