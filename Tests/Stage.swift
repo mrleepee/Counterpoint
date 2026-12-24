@@ -68,6 +68,9 @@ import SwiftUI
         key(36)
         wait{dj.ready}
         precondition(dj.moment == .scheduled && dj.stageButton=="Mix now")
+        try capture("stage-far")
+        advance(20)
+        precondition(dj.moment == .scheduled)
         try capture("stage-scheduled")
         try capture("stage-small",NSSize(width:1080,height:700))
         key(53)
@@ -139,6 +142,7 @@ import SwiftUI
         dj.stageSearch=""
         dj.performing=false
         try capture("stage-prepare")
+        try capture("stage-prepare-small",NSSize(width:1080,height:700))
         precondition(dj.playing && dj.next?.track.title=="Fifth Gear")
         let sheet=NSHostingView(rootView:ShortcutSheet())
         sheet.frame=NSRect(origin:.zero,size:sheet.fittingSize)

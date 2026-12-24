@@ -159,8 +159,10 @@ struct ScopePlot:View {
             rect(0,0,w*now,h,.black.opacity(0.20))
             for (index,time) in pads where (0..<8).contains(index) {
                 let c=HotCues.color(index)
-                rect(x(time),h-12,2,12,c)
-                ctx.draw(Text("\(index+1)").font(.caption2.bold()).foregroundColor(c),at:CGPoint(x:x(time)+7,y:h-7))
+                // Sit above IN, OUT, OFF and FULL when a cue shares their place.
+                let crowded=[mark,finish].contains{$0.map{abs(x($0)-x(time))<30}==true}
+                rect(x(time),h-(crowded ? 25:12),2,12,c)
+                ctx.draw(Text("\(index+1)").font(.caption2.bold()).foregroundColor(c),at:CGPoint(x:x(time)+7,y:h-(crowded ? 20:7)))
             }
             if let mark,let finish {
                 for (time,label) in [(mark,first ? "OUT":"IN"),(finish,first ? "OFF":"FULL")] {

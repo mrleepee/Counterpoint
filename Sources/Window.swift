@@ -12,7 +12,7 @@ struct WindowContent: View {
         GeometryReader { geo in
         let compact=geo.size.height<800
         VStack(spacing:compact ? 4:9){
-            header(narrow:geo.size.width<1280)
+            header(narrow:geo.size.width<1280,wide:geo.size.width>=1480)
             if dj.performing {PerformView(dj:dj)}
             else {prepare(geo.size,compact:compact)}
             if !dj.issue.isEmpty {
@@ -86,14 +86,15 @@ struct WindowContent: View {
         if !detail && !dj.manual {HStack{BarSwitch(dj:dj);CueTools(dj:dj)}}
         if !dj.manual,!dj.marking,(!compact || !detail),dj.prefetch,dj.current != nil,(dj.bridge==nil || size.height>=835 || !detail) {BridgeShelf(dj:dj,pool:dj.pool)}
     }
-    func header(narrow:Bool)->some View {
+    func header(narrow:Bool,wide:Bool)->some View {
         HStack(spacing:narrow ? 7:12) {
             Image(systemName:"waveform").font(.system(size:23,weight:.bold)).foregroundStyle(Color.lime)
-            Text("Counterpoint").font(.system(size:23,weight:.bold)).tracking(-0.6)
+            // The title bar has the name too, so it gives way to the tools first.
+            if wide {Text("Counterpoint").font(.system(size:23,weight:.bold)).tracking(-0.6)}
             Picker("View",selection:$dj.performing){
                 Text("Prepare").tag(false)
                 Text("Perform").tag(true)
-            }.labelsHidden().pickerStyle(.segmented).controlSize(.large).frame(width:190)
+            }.labelsHidden().pickerStyle(.segmented).controlSize(.large).frame(width:170)
                 .help("Prepare has every tool. Perform shows what a live set needs.")
             if dj.ready,!narrow,!dj.performing,let track=dj.current {
                 Text(dj.lockedTempo ? String(format:"SYNC LOCK  ·  %.2f BPM",dj.desk.tempo):dj.manual ? "MANUAL":dj.synced ? String(format:"AUTO SYNC  %@ → %@  ·  %.2f BPM",dj.liveName,dj.idleName,dj.state.mixBPM>0 ? dj.state.mixBPM:dj.bpm(track,dj.liveA)):"MANUAL TIMING")
@@ -141,7 +142,7 @@ struct WindowContent: View {
         Button {dj.refreshSolco();dj.mashing=true} label:{Label("Mashup",systemImage:"square.stack.3d.up.fill")}
             .buttonStyle(Pill(fill:.lime,ink:.stage)).disabled(dj.blocked || dj.playing || !dj.progress.isEmpty || !dj.scanning.isEmpty)
             .help("Pause to build a mashup from two to five tracks")
-        Button("Quick guide"){dj.guide=true}.help("How to mix two tracks")
+        if !narrow {Button("Quick guide"){dj.guide=true}.help("How to mix two tracks")}
         Button {dj.pick()}label:{Label("Add music",systemImage:"plus")}.buttonStyle(Pill()).keyboardShortcut("o").disabled(!dj.progress.isEmpty)
         Menu {
             Toggle("Auto-separate loaded decks",isOn:$dj.autoStems).disabled(!StemScan.enabled)

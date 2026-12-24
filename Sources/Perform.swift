@@ -281,6 +281,10 @@ struct StageWaves:View {
                         guard at>=0,at<t.duration,!dj.blocked || dj.manual else{return}
                         dj.browse(left,at)
                     }
+                    if !live,shown,dj.moment == .scheduled,from+span<=0 {
+                        Text("Comes in after \(dj.barsToMix) bars").font(.system(size:16)).foregroundStyle(Color.dim)
+                            .frame(maxWidth:.infinity,maxHeight:.infinity).allowsHitTesting(false)
+                    }
                 }
             } else if track(left) != nil || dj.working {
                 HStack {ProgressView().controlSize(.small);Text("Loading").foregroundStyle(Color.dim)}.frame(maxWidth:.infinity,maxHeight:.infinity)
@@ -351,24 +355,30 @@ struct StagePads:View {
             Text(left ? "A":"B").font(.system(size:18,weight:.heavy)).foregroundStyle(left ? Color.lime:.ice).frame(width:20)
             if let t=live ? dj.current:dj.next?.track {
                 ForEach(0..<8,id:\.self){i in
-                    let saved=dj.hot(t,i)
-                    Button{dj.triggerHot(t,i,isA:live)}label:{
-                        VStack(spacing:1) {
-                            Text("\(i+1)").font(.system(size:15,weight:.bold))
-                            Text(saved.map{clock($0)} ?? "Set").font(.system(size:12)).monospacedDigit()
-                        }.frame(maxWidth:.infinity,minHeight:44)
-                        .foregroundStyle(saved==nil ? Color.dim:HotCues.color(i))
-                        .background((saved==nil ? Color.white:HotCues.color(i)).opacity(saved==nil ? 0.05:0.15),in:RoundedRectangle(cornerRadius:8))
-                        .contentShape(Rectangle())
-                    }.buttonStyle(.plain).disabled((dj.blocked && !dj.manual) || (!live && !dj.ready))
-                    .accessibilityLabel("Deck "+(left ? "A":"B")+" hot cue \(i+1), "+(saved.map{clock($0)} ?? "empty"))
-                    .help(saved==nil ? "Store the current position":live ? "Hold ⌘ to jump the live deck here":"Start the mix from here")
-                    .contextMenu {
-                        Button("Store "+clock(dj.deckTime(left))){dj.storeHot(t,i,dj.deckTime(left))}
-                        if saved != nil {Button("Clear cue"){dj.storeHot(t,i,nil)}}
-                    }
+                    pad(t,i,left,live)
                 }
             } else {Text("Empty").foregroundStyle(Color.dim).frame(maxWidth:.infinity,minHeight:44,alignment:.leading)}
+        }
+    }
+    func pad(_ t:Track,_ i:Int,_ left:Bool,_ live:Bool)->some View {
+        let saved=dj.hot(t,i)
+        let time=saved.map{clock($0)}
+        let ink=saved==nil ? Color.dim:HotCues.color(i)
+        let fill=saved==nil ? Color.white.opacity(0.05):HotCues.color(i).opacity(0.15)
+        let name="Deck "+(left ? "A":"B")+" hot cue \(i+1), "+(time ?? "empty")
+        let hint=saved==nil ? "Store the current position":live ? "Hold ⌘ to jump the live deck here":"Start the mix from here"
+        return Button{dj.triggerHot(t,i,isA:live)}label:{
+            VStack(spacing:1) {
+                Text("\(i+1)").font(.system(size:15,weight:.bold))
+                Text(time ?? "Set").font(.system(size:12)).monospacedDigit()
+            }.frame(maxWidth:.infinity,minHeight:44)
+            .foregroundStyle(ink).background(fill,in:RoundedRectangle(cornerRadius:8))
+            .contentShape(Rectangle())
+        }.buttonStyle(.plain).disabled((dj.blocked && !dj.manual) || (!live && !dj.ready))
+        .accessibilityLabel(name).help(hint)
+        .contextMenu {
+            Button("Store "+clock(dj.deckTime(left))){dj.storeHot(t,i,dj.deckTime(left))}
+            if saved != nil {Button("Clear cue"){dj.storeHot(t,i,nil)}}
         }
     }
     func level(_ left:Bool)->some View {
@@ -401,13 +411,16 @@ struct StageNext:View {
             }.frame(height:32)
             ScrollViewReader {scroll in
                 ScrollView {
-                    LazyVStack(spacing:6) {
-                        if dj.current==nil {
+                    // Two stacks, because one would keep the first list's rows for the second.
+                    if dj.current==nil {
+                        LazyVStack(spacing:6) {
                             ForEach(dj.stageStarters){t in
-                                row(t,t.artist,chosen:t.id==(dj.stageChoice ?? dj.stageStarters.first?.id),loaded:false,"Load on "+dj.liveName){dj.dropTrack(t.id,onA:dj.liveA)}
+                                row(t,clock(t.duration),chosen:t.id==(dj.stageChoice ?? dj.stageStarters.first?.id),loaded:false,"Load on "+dj.liveName){dj.dropTrack(t.id,onA:dj.liveA)}
                             }
-                        } else {
-                            let list=dj.stageList,pick=dj.chosen?.id
+                        }
+                    } else {
+                        let list=dj.stageList,pick=dj.chosen?.id
+                        LazyVStack(spacing:6) {
                             if list.isEmpty {Text(dj.stageSearch.isEmpty ? "No unplayed records left in this crate.":"No match for this search.").foregroundStyle(Color.dim).padding(12)}
                             ForEach(list){m in
                                 row(m.track,m.explanation,chosen:m.id==pick,loaded:m.id==dj.next?.id,"Load on "+dj.idleName){dj.loadNext(m)}
@@ -421,17 +434,16 @@ struct StageNext:View {
     func row(_ t:Track,_ reason:String,chosen:Bool,loaded:Bool,_ label:String,_ load:@escaping ()->Void)->some View {
         HStack(spacing:12) {
             VStack(alignment:.leading,spacing:2) {
-                (Text(t.title).fontWeight(.semibold)+Text("  "+t.artist).foregroundColor(.dim)).font(.system(size:16))
+                Text("\(Text(t.title).fontWeight(.semibold))  \(Text(t.artist).foregroundStyle(Color.dim))").font(.system(size:16))
                 Text(reason).font(.system(size:13)).foregroundStyle(Color.lime)
             }.frame(maxWidth:.infinity,alignment:.leading).contentShape(Rectangle())
             .overlay(LibraryDrag(dj:dj,url:t.id,title:t.title))
             Text(t.key).font(.system(size:14)).foregroundStyle(Color.dim)
             Text(String(format:"%.1f",t.bpm)).font(.system(size:14)).monospacedDigit()
-            if loaded {Text("On "+dj.idleName).font(.system(size:15,weight:.semibold)).foregroundStyle(Color.ice).frame(width:104)}
+            if loaded {Text("On "+dj.idleName).font(.system(size:15,weight:.semibold)).foregroundStyle(dj.liveA ? Color.ice:.lime).frame(width:104)}
             else {Button(label,action:load).buttonStyle(StageButton(fill:.white.opacity(0.1),ink:.white)).disabled(dj.blocked).frame(width:104)}
         }.lineLimit(1).padding(.leading,14).padding(.trailing,8).frame(height:54)
-        .background(loaded ? Color.ice.opacity(0.13):Color.card,in:RoundedRectangle(cornerRadius:10))
+        .background(loaded ? (dj.liveA ? Color.ice:.lime).opacity(0.13):Color.card,in:RoundedRectangle(cornerRadius:10))
         .overlay(RoundedRectangle(cornerRadius:10).stroke(chosen && !loaded ? Color.white.opacity(0.7):.clear,lineWidth:1.5))
-        .id(t.id)
     }
 }
