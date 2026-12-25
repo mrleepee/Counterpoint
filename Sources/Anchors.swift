@@ -120,10 +120,7 @@ struct AnchorLane:View {
                 }
                 if let brush {brush.overlay(from,span,w)}
                 else if let hover,offset==0 {
-                    let at=jumps ? from+span*hover/w:dj.snapUnit.snap(from+span*hover/w,track,map)
-                    let x=(at-from)/span*w
-                    Rectangle().fill(jumps ? .white:.orange).frame(width:1).offset(x:x)
-                    Text((jumps ? "Jump to ":"")+stamp(at)).monospacedDigit().fixedSize().foregroundStyle(jumps ? .white:.orange).padding(4).background(.black,in:Capsule()).offset(x:min(w-(jumps ? 150:90),max(0,x+5)),y:21)
+                    pointer(hover,from:from,span:span,width:w)
                 }
                 Rectangle().fill(.white).frame(width:2).offset(x:w/2-1)
                 HStack(spacing:6){
@@ -145,15 +142,7 @@ struct AnchorLane:View {
                 }
             }.onEnded{v in
                 defer {brush=nil;sliding=false;offset=0;hover=nil}
-                if sliding || brush != nil || !jumps {dj.focusJog(first==dj.liveA,edit:true)}
-                if brush != nil {
-                    let base=visibleCenter,left=base-span/2
-                    let range=dj.range(first,left+span*v.startLocation.x/w,left+span*v.location.x/w,track)
-                    dj.drawBars(first,range.start,range.count,viewCenter:base,zoom:bars)
-                    return
-                }
-                if sliding {dj.markWave(first,visibleCenter-v.translation.width/w*span)}
-                else {dj.clickWave(first,visibleCenter+(v.location.x/w-0.5)*span)}
+                released(v,span:span,width:w)
             })
             .overlay(Rectangle().stroke(dj.jogCue && dj.jogLeft==(first==dj.liveA) ? tint:.clear,lineWidth:2).allowsHitTesting(false))
             .allowsHitTesting(dj.canMark || jumps)
@@ -167,8 +156,36 @@ struct AnchorLane:View {
                     CueNudges(dj:dj,first:first,track:track,endpoint:endpoint,tag:tag)
                 }.padding(3)
             }
-            .help("Drag across the music to select a window. "+(jumps ? "Click to jump there now.":"Click to set "+tag+".")+" Option-drag slides the music under the line.")
+            .help(hint)
         }.clipped().background(Color.card.opacity(0.46))
+    }
+    // Kept apart from the body, which is too long for the compiler otherwise.
+    var hint:String {
+        let click=jumps ? "Click to jump there now.":"Click to set "+tag+"."
+        return "Drag across the music to select a window. "+click+" Option-drag slides the music under the line."
+    }
+    func released(_ v:DragGesture.Value,span:Double,width w:Double) {
+        if sliding || brush != nil || !jumps {dj.focusJog(first==dj.liveA,edit:true)}
+        if brush != nil {
+            let base=visibleCenter,left=base-span/2
+            let range=dj.range(first,left+span*v.startLocation.x/w,left+span*v.location.x/w,track)
+            dj.drawBars(first,range.start,range.count,viewCenter:base,zoom:bars)
+            return
+        }
+        if sliding {dj.markWave(first,visibleCenter-v.translation.width/w*span)}
+        else {dj.clickWave(first,visibleCenter+(v.location.x/w-0.5)*span)}
+    }
+    func pointer(_ hover:Double,from:Double,span:Double,width w:Double)->some View {
+        let raw=from+span*hover/w
+        let at=jumps ? raw:dj.snapUnit.snap(raw,track,map)
+        let x=(at-from)/span*w
+        let color:Color=jumps ? .white:.orange
+        let room:Double=jumps ? 150:90
+        return ZStack(alignment:.topLeading){
+            Rectangle().fill(color).frame(width:1).offset(x:x)
+            Text((jumps ? "Jump to ":"")+stamp(at)).monospacedDigit().fixedSize().foregroundStyle(color)
+                .padding(4).background(.black,in:Capsule()).offset(x:min(w-room,max(0,x+5)),y:21)
+        }
     }
     func stamp(_ t:Double)->String{
         let ms=max(0,Int((t*1000).rounded()))

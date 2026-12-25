@@ -36,7 +36,7 @@ struct MixCard:View {
     var status:(String,Color) {
         if dj.manual {return ("Mixing by hand. Click a waveform to move that deck",.lime)}
         if let draft=dj.draft {return (draft.prompt,.orange)}
-        guard let m=dj.next else{return ("Choose a track from the list, or click Find best",.dim)}
+        guard let m=dj.next else{return ("Choose a track from the list, or click Suggest a mix",.dim)}
         if dj.previewing {return ("Rehearsing",.ice)}
         if dj.mixing {return (dj.headline,.white)}
         if !dj.ready {return ("Preparing the mix",.dim)}
@@ -46,8 +46,8 @@ struct MixCard:View {
     var body:some View {
         VStack(spacing:8) {
             HStack(spacing:12) {
-                Text(title).font(.system(size:17,weight:.bold)).truncationMode(.middle).help(title)
-                Text(status.0).font(.system(size:13)).monospacedDigit().foregroundStyle(status.1).layoutPriority(1).help(status.0)
+                Text(title).font(.system(size:17,weight:.bold)).truncationMode(.middle).frame(minWidth:160,alignment:.leading).help(title)
+                Text(status.0).font(.system(size:13)).monospacedDigit().foregroundStyle(status.1).minimumScaleFactor(0.85).layoutPriority(1).help(status.0)
                 Spacer(minLength:0)
                 suggest
                 if waves {zoom}
@@ -59,9 +59,10 @@ struct MixCard:View {
     }
     var suggest:some View {
         // Same place and same name in every state, so it can always be found.
-        Button{if dj.next==nil {dj.chooseBest()} else {dj.chooseLanding()}}label:{
-            Label("Suggest a mix",systemImage:"wand.and.stars").fontWeight(.semibold).foregroundStyle(Color.lime)
-        }.disabled(dj.manual || dj.blocked || dj.working || (dj.next != nil && !dj.ready && dj.draft==nil)).fixedSize()
+        let off=dj.manual || dj.blocked || dj.working || (dj.next != nil && !dj.ready && dj.draft==nil)
+        return Button{if dj.next==nil {dj.chooseBest()} else {dj.chooseLanding()}}label:{
+            Label("Suggest a mix",systemImage:"wand.and.stars").fontWeight(.semibold).foregroundStyle(off ? Color.dim.opacity(0.6):.lime)
+        }.disabled(off).fixedSize()
             .help(dj.manual ? "Finish mixing by hand first.":dj.next==nil ? "Finds the best next track and where to mix it.":"Finds a good place to leave "+dj.liveName+" and bring in "+dj.idleName+". Click again for a different one.")
     }
     var zoom:some View {

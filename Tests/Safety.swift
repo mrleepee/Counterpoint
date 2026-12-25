@@ -49,6 +49,7 @@ import SwiftUI
 
         // Decks
         try crate.save()
+        Playback.silent=true
         let dj=Studio()
         dj.prefetch=false
         dj.safetyFade=false
@@ -158,6 +159,7 @@ import SwiftUI
         try capture("safety-offline")
         dj.setOffline([])
         precondition(dj.crate.offline==nil && dj.crate.tracks.count==4)
+        precondition(!dj.output.engine.isRunning && !dj.output.stopped)
         dj.output.reset()
         print("PASS loaded records stay on their decks when a drive leaves")
     }

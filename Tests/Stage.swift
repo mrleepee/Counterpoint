@@ -279,6 +279,7 @@ import SwiftUI
         sheet.cacheDisplay(in:sheet.bounds,to:image)
         try image.representation(using:.png,properties:[:])!.write(to:URL(fileURLWithPath:"build/stage-keys.png"))
         setPlaying(0)
+        precondition(!dj.output.engine.isRunning && !dj.output.stopped)
         dj.output.reset()
         print("PASS last-minute warning, search and switching views without touching playback")
     }
