@@ -19,11 +19,12 @@ struct PairMenu:View {
                 }
                 Menu("Forget a saved pair"){
                     ForEach(dj.saved){pair in
-                        Button(title(pair)){dj.crate.pairs=dj.saved.filter{$0.id != pair.id};dj.persist()}
+                        Button(title(pair)){dj.remember("forgetting a pair");dj.crate.pairs=dj.crate.pairs?.filter{$0.id != pair.id};dj.persist()}
                     }
                 }
             }
-        }label:{Text("Pairs")}.frame(width:84)
+        }label:{HStack(spacing:7){Text("Pairs");Image(systemName:"chevron.down").font(.system(size:10,weight:.bold))}}
+        .menuStyle(.button).menuIndicator(.hidden).buttonStyle(Pill()).fixedSize()
         .alert("Clear hot cues on loaded decks?",isPresented:$confirm){
             Button("Cancel",role:.cancel){}
             Button("Clear hot cues",role:.destructive){dj.clearPads()}

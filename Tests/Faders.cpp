@@ -3,11 +3,15 @@
 #include <cstdio>
 using namespace std;
 
+// Start before the mix, so the ease-in from silence has passed at its first sample.
+static constexpr double entry=.25;
 static vector<float> exercise(CPClip a,CPClip b,Intro* mix,float levelA,float levelB,double speed) {
     loadA(a);selectLiveSide(0);
     setDeckControls(0,levelA,speed);setDeckControls(1,levelB,.96);
-    queueDeck(b,mix,0,0);
+    queueDeck(b,mix,entry,0);
     setPlaying(1);
+    vector<float> lead(int(round(entry*clockHz/speed))),other(lead.size());
+    render(lead.data(),other.data(),lead.size());
     int frames=int(ceil(mix->pcm.size()/speed));
     vector<float> left(frames),right(frames);
     render(left.data(),right.data(),frames);
@@ -23,6 +27,8 @@ static vector<float> exercise(CPClip a,CPClip b,Intro* mix,float levelA,float le
     for(float sample:x)assert(abs(sample-.16*levelB)<.00001);
     assert(flipDeckSides());
     loadA({});freeIntro(back);
+    // The device keeps running, so the end of this pass eases out before the next.
+    render(x,y,4800);
     return left;
 }
 
@@ -34,11 +40,11 @@ int main(){
         Intro *item;
         if(style==7){
             int selected,hook;float wave[8]{};
-            CPRecipe recipe{};recipe.edgeBars=2;recipe.layers=15;
+            CPRecipe recipe{};recipe.start=entry;recipe.edgeBars=2;recipe.layers=15;
             item=(Intro*)compose(a,b,{},{},recipe,nullptr,0,&selected,&hook,wave,8);
         }else{
             item=(Intro*)prepareIntro(b,a.bpm,2,1);
-            if(style)styleBlend(item,a,b,{},0,style,-1,.75f);
+            if(style)styleBlend(item,a,b,{},entry,style,-1,.75f);
         }
         auto both=exercise(a,b,item,1,1,1.08);
         auto onlyA=exercise(a,b,item,1,0,1.08);

@@ -37,6 +37,7 @@ extension Studio {
         if done {dragTime=nil}
         guard !working,!previewing,!mixing else{return}
         if manual || left==liveA {
+            guard left != liveA || allowSeek("move the playhead") else{return}
             if !manual && ready && !held && armMix(0) != 0 {
                 held=true;crate.returnHeld=true;persist()
             }

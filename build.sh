@@ -100,5 +100,9 @@ if [[ ${DISTRIBUTION:-0} != 1 ]]; then
 fi
 compile Sources/*.swift -o "$app/Contents/MacOS/Counterpoint"
 if [[ -f Counterpoint.icns ]]; then cp Counterpoint.icns "$app/Contents/Resources/"; fi
-codesign --force --sign - "$app"
+# macOS ties folder permissions to the signature. An ad hoc one changes with
+# every build, so use the local certificate when this Mac has it.
+identity=-
+if [[ ${DISTRIBUTION:-0} != 1 ]] && security find-identity -p codesigning | grep -q '"Counterpoint Local"'; then identity="Counterpoint Local"; fi
+codesign --force --sign "$identity" "$app"
 codesign --verify --strict "$app"

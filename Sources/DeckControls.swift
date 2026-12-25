@@ -23,20 +23,6 @@ struct DeckControls:View {
     }
     var body:some View {
         HStack(spacing:7){
-            Button{dj.playDeck(left)}label:{
-                Label((dj.running(left) ? "Pause ":"Play ")+name,
-                      systemImage:dj.running(left) ? "pause.fill":"play.fill")
-                    .font(.caption.bold()).frame(width:76,height:26)
-                    .background(live ? color:Color.stage,in:RoundedRectangle(cornerRadius:6))
-                    .foregroundStyle(live ? Color.stage:color)
-            }.buttonStyle(.plain)
-             .disabled(dj.previewing || dj.working || (!live && (!dj.ready || dj.mixing)))
-             .help(dj.manual ? "Start or pause this deck independently":live ? "Play or pause this deck":"Switch directly to "+name+" at the browsed time or IN. The other deck stays loaded on hold.")
-            Button {dj.listen(left)} label:{
-                Label("Phones",systemImage:"headphones").frame(width:72,height:26)
-                    .foregroundStyle(dj.auditionSide==left ? Color.stage:.pink)
-                    .background(dj.auditionSide==left ? Color.pink:Color.stage,in:RoundedRectangle(cornerRadius:6))
-            }.disabled(dj.working || (!live && dj.cueAudio==nil)).help("Listen privately before the volume and crossfader. Choose headphones in Outputs.")
             Text("VOL").foregroundStyle(Color.dim)
             Slider(value:knob(\.volume),in:0...1).accessibilityLabel("Deck "+name+" volume")
             Button(String(format:"%.0f%%",setting.volume*100)){knob(\.volume).wrappedValue=1}

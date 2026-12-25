@@ -9,8 +9,8 @@ struct CueDraft {
     var entry:Double?
     var bars:Int
     var prompt:String {
-        if out==nil && entry==nil {return "Drag a window on each wave or click to set OUT and IN"}
-        return out==nil ? "Drag or click the outgoing wave to set OUT":"Drag or click the incoming wave to set IN"
+        if out==nil && entry==nil {return "Drag across each wave to choose where the mix happens"}
+        return out==nil ? "Now drag across the outgoing wave to set OUT":"Now drag across the incoming wave to set IN"
     }
 }
 
@@ -37,6 +37,7 @@ extension Studio {
         guard canMark,let p=plan,let audio=cueAudio else{return}
         let entry=draft?.entry ?? draft?.oldEntry ?? p.entry
         unwind()
+        remember("clearing the mix cues")
         guard output.clearNext() else{tick();return}
         cancelPreparation()
         stopCue()
@@ -95,23 +96,8 @@ extension Studio {
     }
     func clearPads(){
         guard !blocked else{return}
+        remember("clearing hot cues")
         for t in [current,next?.track].compactMap({$0}) {crate.pads?[t.id.path]=nil}
         persist()
-    }
-}
-
-struct CueTools:View {
-    @ObservedObject var dj:Studio
-    var body:some View {
-        HStack(spacing:6){
-            Button("Clear cues"){dj.clearMixCues()}.disabled(!dj.canMark)
-                .help("Clear OUT and IN. The live deck keeps playing and the transition goes on hold. Hot cues and saved pairs stay intact.")
-            Button("Reset"){dj.resetMixCues()}.disabled(!dj.canMark)
-                .help("Restore the suggested OUT, IN and length. Keep the transition style.")
-            Button(dj.savedHere ? "Saved ✓":"Save"){dj.savePair()}
-                .disabled(!dj.ready || dj.blocked || dj.savedHere)
-                .foregroundStyle(Color.lime)
-                .help("Save both cues, mix length, transition, effects and deck settings in Pairs.")
-        }.controlSize(.small).fixedSize()
     }
 }

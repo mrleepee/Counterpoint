@@ -28,7 +28,10 @@ struct Handoff {
             let s=bars[max(0,lo)..<min(bars.count,hi)]
             return min(1.35,s.reduce(0){$0+$1[keyPath:k]}/Double(max(1,s.count))/norm)
         }
-        var result=[Edge]()
+        // Leave a record in its last 40 percent and enter the next in its
+        // first 40 percent. Take anything else only if nothing fits there.
+        let late=max(after,0.6*t.duration)
+        var result=[Edge](),usual=[Edge]()
         for j in n..<(bars.count-1) {
             let i=j-n,start=bars[i].time
             if exit && start<after {continue}
@@ -46,42 +49,60 @@ struct Handoff {
             let phrase=boundaries.contains(j)
             let strength:Double,label:String
             if exit {
-                let elapsed=(start-after)/beat
-                let wait=0.045*max(0,elapsed-16)+0.014*elapsed
+                let elapsed=max(0,start-late)/beat
+                let wait=0.03*max(0,elapsed-48)+0.014*elapsed
                 let edge=(phrase ? 0.78:0)+(boundaries.contains(i) ? 0.55:0)
                 let hook=min(1,voice)*(low<0.6 ? 1.65:0.87)
                 let silence=mean(\.level,i-2,i,typical)<0.27 ? 1.7:0
-                strength=edge+1.6*change+hook+0.3*rhythm-wait-silence+(vocalStarts.contains(i) ? 1.8:0)
-                label=voice>0.36 ? (low<0.6 ? "Vocal break":"Vocal tail"):change>0.45 ? "Bass break":"Phrase end"
+                // A quiet passage, or one just before OUT, leaves the new
+                // record nothing to mix with.
+                let quiet=2.4*max(0,0.6-min(mean(\.level,i-2,i,typical),mean(\.level,i,j,typical)))
+                strength=edge+1.6*change+hook+0.3*rhythm-wait-silence-quiet+(vocalStarts.contains(i) ? 1.8:0)
+                label=voice>0.36 ? (low<0.6 ? "vocal break":"last vocal"):change>0.45 ? "bass break":"end of a phrase"
             }else{
                 let pickup=mean(\.level,i,j,typical)
                 let empty=pickup<0.16 ? 0.8:0
                 let accent=(drop ? 1.55:0)+(phrase ? 0.64:0)+0.9*lift
                 let drive=0.60*min(kick,1)+0.52*min(landing,1)+0.35*min(level,1)
-                let late=0.42*bars[j].time/t.duration
-                strength=accent+drive+0.24*rhythm-empty-late-0.64*voice
-                label=drop ? "drop":kick>0.72 ? "drum phrase":"new phrase"
+                let delay=0.8*bars[j].time/t.duration
+                strength=accent+drive+0.24*rhythm-empty-delay-3.5*voice
+                label=drop ? "drop":kick>0.72 ? "drums":"start of a phrase"
             }
-            result.append(Edge(start:start,strength:strength,voice:voice,drums:rhythm,bass:low,drop:lift,label:label))
+            let edge=Edge(start:start,strength:strength,voice:voice,drums:rhythm,bass:low,drop:lift,label:label)
+            result.append(edge)
+            if exit ? start>=late:bars[j].time<=0.4*t.duration {usual.append(edge)}
         }
-        return Array(result.sorted{$0.strength>$1.strength}.prefix(10))
+        return Array((usual.isEmpty ? result:usual).sorted{$0.strength>$1.strength}.prefix(10))
     }
 
     static func plan(_ a:Track,_ m:Match,after:Double,bars n:Int=2,lead:Double=4)->Handoff? {
+        plans(a,m,after:after,bars:n,lead:lead,limit:1).first
+    }
+    // Best first. Each one is at least four bars away from the others on one
+    // of the records, so that another idea sounds like another idea.
+    static func plans(_ a:Track,_ m:Match,after:Double,bars n:Int,lead:Double,limit:Int=4)->[Handoff] {
         let b=m.track
-        guard m.sync,[2,4,6,8,16].contains(n) else{return nil}
+        guard m.sync,CuePlan.lengths.contains(n) else{return []}
         let exits=edges(a,Arrangement(a),n,exit:true,after:after+lead)
         let entries=edges(b,Arrangement(b),n,exit:false,after:0)
-        var best:(Edge,Edge,Double)?
+        var found=[(Edge,Edge,Double)]()
         for x in exits {
             for y in entries {
                 let clash=1.6*min(x.voice,y.voice)+0.45*min(x.bass,y.bass)
                 let space=x.voice*min(1,y.drums)*0.45
                 let score=x.strength+y.strength+space-clash
-                if score > (best?.2 ?? -.infinity){best=(x,y,score)}
+                found.append((x,y,score))
             }
         }
-        guard let (x,y,fit)=best else{return nil}
+        found.sort{$0.2>$1.2}
+        var picks=[(Edge,Edge,Double)]()
+        for f in found where picks.count<limit && f.2>found[0].2-3 {
+            if picks.allSatisfy({abs($0.0.start-f.0.start)>3.9*a.bar || abs($0.1.start-f.1.start)>3.9*b.bar}) {picks.append(f)}
+        }
+        return picks.map{build(a,m,n,$0.0,$0.1,$0.2)}
+    }
+    private static func build(_ a:Track,_ m:Match,_ n:Int,_ x:Edge,_ y:Edge,_ fit:Double)->Handoff {
+        let b=m.track
         var marks=PairCues(out:x.start,entry:y.start,bridgeBars:n,blendBars:n)
         let stems=a.stems != nil && b.stems != nil && TransitionMode.bridge.canCompose(a,b)
         let voice=x.voice>0.32 && y.voice<0.39
@@ -107,7 +128,7 @@ struct Handoff {
             marks.intensity=0.55
             action=y.drop>0.38 ? "Percussion roll":"Echo exit"
         }
-        let reason=x.label+" → "+y.label+"  ·  "+action
+        let reason="Out on the "+x.label+", in on the "+y.label+"  ·  "+action
         return Handoff(match:m,cues:marks,mode:stems ? .bridge:.auto,reason:reason,
                        score:Double(m.score)+fit*2.7+(stems ? 2:0))
     }

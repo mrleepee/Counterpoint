@@ -1,50 +1,95 @@
-# Counterpoint 0.20.1 for Mac
+# Counterpoint 0.25.0 for Mac
 
 Two scrolling decks, stem effects, automatic mashups and interactive phrase maps. Requires Apple Silicon and macOS 14 or later. The app is ad hoc signed for development and has no Apple notarisation.
 
 [Technical description, verification and product roadmap](Docs/Counterpoint-Technical-Description.md)
 
+## Prepare and Perform
+
+Choose **Prepare** or **Perform** at the top of the window, or press **⇧⌘P**. Prepare is for building mixes and pairs. Perform keeps only what a live set needs, and switching never touches playback.
+
+Prepare follows the order of the job. Load two decks, set the bars and the style on the mix card, press **Rehearse**, then **Save pair**. The rest is here. **Mix now** and the live deck lock are in Perform:
+
+| Place | What it holds |
+| --- | --- |
+| **Suggest a mix**, on the mix card | Finds a place to leave A in its last 40 percent and to enter B in its first 40 percent. Click it again for a different one. Without stems it is a rough guess, and says so. |
+| **Fine-tune → Mix points** | What a click on a wave sets, snapping, Line up phrases and Start again |
+| **Fine-tune → Stems and effects** | Stems in the waves, Separate stems, the parts to keep and bring in, Breakdown FX and Compare styles |
+| **Fine-tune → Tempo and level** | Volume, tempo, Keep sync, Key lock, Auto gain and the return to the original tempo |
+| **Fine-tune → Practise** | Go to the mix, Loop Rehearse, Mix by hand, Retry, Auto queue and ratings |
+| **⋯** on each deck | Suggested OUT and IN points, Inspect stems, Swap A and B and Eject |
+| **More**, at the top right | Mashup, Separate stems, Export, Build a set, Show waves, library settings and the Quick guide |
+
+In Perform:
+
+- One line says what is happening, such as "Mixing in 12 bars" or, in orange, "Nothing scheduled, 1:40 left".
+- One main button changes with it: **Play**, **Schedule**, **Mix now** and **Take over**. **Return** presses it. **Esc** cancels the schedule, or goes back to the old record during a mix.
+- Both waveforms share one clock. When a mix is scheduled, the orange windows line up and reach the white line together.
+- **Take over** hands a running mix to the crossfader with both records in time. **Finish** keeps the nearer deck.
+- **What could come next** lists unplayed records in rank order. **Load** puts one on the free deck without scheduling it.
+
+Press **?** in Perform for the keyboard shortcuts. **⌘Z** undoes changes to cues, pairs, hot cues and the loaded next record, in both views.
+
+## Safe on stage
+
+In **Prepare**, click anywhere on the playing deck to jump there: its overview, its section strip, its large waveform or a hot cue. A scheduled mix stays scheduled if you land before it starts, and goes on hold if you jump past it. To set the mix start on a playing deck, drag across its large waveform, or jump there and press **Set OUT here**.
+
+In **Perform** the playing deck is locked, so those clicks do nothing. **Rehearse**, **Retry** and **Go to mix** are held back in both views while a deck plays. Hold **⌘** for one action, or open the lock at the top of Perform. It locks again at the next handoff. **Pause** and **Mix now** always work, and **Manual mix** ignores the lock.
+
+An orange warning appears when a record has a minute left and nothing is scheduled. It turns solid at 30 seconds and offers **Mix now**. Turn on **Safety fade** to mix into the other deck just before the record ends. If that deck is empty, Counterpoint uses the best unplayed match. Safety fade is off until you choose it.
+
+Choosing an energy direction reorders the list and leaves the cued record alone. If a drive is unplugged its tracks move to **Offline** with their cues, ratings and pairs, and return when it does. If the sound output changes, playback restarts on the new one.
+
+## Effects
+
+The row of effect buttons is always on screen, under the mix card in **Prepare** and under the waveforms in **Perform**. One press chooses how the playing track leaves the mix. Press the lit button again, or **No effect**, to take it off.
+
+- **Echo Out**, **Wash**, **Sweep**, **Drop** and **Roll** work on any two tracks that share a steady beat.
+- **Spinback**, **Tape Stop**, **Stutter** and **Riser** need stems on both tracks.
+
+In Prepare, with playback paused, you hear the mix with that effect straight away, and you can keep pressing to compare. While a track plays, the effect waits for the mix. **Mix now** uses it from the next bar. A dimmed button tells you why when you press it. **Fine-tune → Stems and effects** still has lengths, intensity and stacked effects.
+
 ## Flip decks
 
-Click **Flip** beside **Manual mix** once both decks are ready. If B has taken over, it keeps playing on A and the other record moves to B. Turn off **Auto queue** before the mix to keep the original two records. Flip is unavailable during rehearsal, a handoff or manual mixing. Use **Retry** to go back and practise a previous transition.
+Click **⋯ → Swap A and B** once both decks are ready. If B has taken over, it keeps playing on A and the other record moves to B. Turn off **Auto queue** before the mix to keep the original two records. Flip is unavailable during rehearsal, a handoff or manual mixing. Use **Retry** to go back and practise a previous transition.
 
 ## Scrub first, then set the mix
 
-Waves defaults to **Start cues** on launch and after **Find best** or **Suggest mix**. Each click sets the beginning of the selected bars on that track, using Snap. The window extends right. Choose **End cues** to place the end instead.
+Waves defaults to **Mix start** on launch and after **Find best** or **Suggest a mix**. Each click sets the beginning of the selected bars on that track, using Snap. On a playing deck a click jumps there instead, so drag to set the bars. The window extends right. Choose **Fine-tune → Mix points → Mix end** to place the end instead.
 
-Click or drag a top waveform to browse. Shift-drag for one-tenth movement. The deck time and Waves centre follow the pointer. Browsing the live deck seeks it and holds its schedule. Browsing the waiting deck leaves the prepared entry alone. Direct Play uses the browsed time. **Go to mix** or **Rehearse** returns to the prepared points.
+Click or drag a top waveform to browse. Shift-drag for one-tenth movement. The deck time and Waves centre follow the pointer. Browsing the live deck seeks it. Its mix stays scheduled unless you pass OUT. Browsing the waiting deck leaves the prepared entry alone. Direct Play uses the browsed time. **Go to mix** or **Rehearse** returns to the prepared points.
 
-With a deck overview selected, use **← / →** for a beat, **Shift + arrows** for a bar or **Option + arrows** for 10 ms. Press **Return** in Start or End cues to set that exact point. On a detail wave, click or drag to set a cue or window. The same arrows then nudge the cue. Click the top waveform again to browse. **Stems** in Waves shows three or six cached parts. Use the deck's **Stems** button to create missing parts.
+With a deck overview selected, use **← / →** for a beat, **Shift + arrows** for a bar or **Option + arrows** for 10 ms. Press **Return** in Mix start or Mix end to set that exact point. On a detail wave, click or drag to set a cue or window. The same arrows then nudge the cue. Click the top waveform again to browse. **Fine-tune → Stems and effects → Show stems in the waves** shows three or six cached parts. Use **⋯ → Inspect stems** on the deck to create missing parts.
 
 ## Stem Inspector
 
-Pause and click **Stems** beside a deck's BPM. Existing three-part audio opens immediately. Choose **Add piano, guitar & other** for six lanes or **Separate six stems** for an unanalysed track. Allow about 64 MB/minute for the full cache. Listen through the Mac default output. Combine **S** solos, use **M** to mute, or reset the mix. Click a lane to seek, drag to loop and press **Play**. **Set OUT** or **Set IN** copies only the start to your mix. The inspector does not change the live stem routing or save the loop.
+Pause and choose **Inspect stems** from the **⋯** menu on a deck. Existing three-part audio opens immediately. Choose **Add piano, guitar & other** for six lanes or **Separate six stems** for an unanalysed track. Allow about 64 MB/minute for the full cache. Listen through the Mac default output. Combine **S** solos, use **M** to mute, or reset the mix. Click a lane to seek, drag to loop and press **Play**. **Set OUT** or **Set IN** copies only the start to your mix. The inspector does not change the live stem routing or save the loop.
 
 ## Hear the vocal at the handoff
 
 The deck BPMs show the mix clock during synced rehearsal and overlap. After FULL the incoming BPM follows tempo return. Hover for the original tempo. Manual timing leaves the decks independent.
 
-Enable **Library → Auto-separate loaded decks** to analyse missing stems locally after loading a pair. This is opt-in because it uses the local StemDeck model and around 32 MB per minute of audio. **No stems** means vocal activity is unknown. A vocal break needs a strong vocal over reduced bass. The deck cue menus suggest these points without changing hot cues. Choose **Start cues** to begin the fade there or **End cues** to land there. **Suggest mix** favours outgoing vocal breaks and penalises competing vocals.
+Enable **More → Auto-separate loaded decks** to analyse missing stems locally after loading a pair. This is opt-in because it uses the local StemDeck model and around 32 MB per minute of audio. **No stems** means vocal activity is unknown. A vocal break needs a strong vocal over reduced bass. **⋯ → Suggested OUT points** and **Suggested IN points** list these without changing hot cues. Choose **Mix start** to begin the fade there or **Mix end** to land there. **Suggest a mix** favours outgoing vocal breaks and penalises competing vocals.
 
 ## Fine-tune by ear
 
-Use the repeat icon beside **Rehearse** to loop the approach (up to four seconds), transition and landing (up to six seconds). **Stop** returns to the original position, paused. Repeat stays selected for subsequent rehearsals in this session. It never loops live playback.
+Turn on **Fine-tune → Practise → Loop Rehearse** to loop the approach (up to four seconds), transition and landing (up to six seconds). **Stop** returns to the original position, paused. Repeat stays selected for subsequent rehearsals in this session. It never loops live playback.
 
-In **Start cues** or **End cues**, choose **1 bar**, **1 beat** or **10 ms** on each wave. Stop rehearsal and use the arrows to shift that window earlier or later, independently of Snap. Listen again and **Save** the pair. Beat and bar nudges use that recording’s estimated tempo.
+In **Mix start** or **Mix end**, choose **1 bar**, **1 beat** or **10 ms** on each wave. Stop rehearsal and use the arrows to shift that window earlier or later, independently of Snap. Listen again and **Save** the pair. Beat and bar nudges use that recording’s estimated tempo.
 
 ## Try a two-bar mix
 
-1. Pause and load two records. For a suggestion, use **End cues → Suggest mix**. **Find best** also chooses a new partner.
-2. To place both points yourself, choose **Clear cues**. Click each large waveform in either order. **OUT** is the first beat of the outgoing fade and **IN** is the first beat heard from the incoming record. Click an overview to reach a distant part of a track. Drag across either large wave to highlight the bars. Option-drag slides the music under the white line. Use **Snap → Free** for exact times or snap to the nearest phrase, bar or beat.
-3. Under **Mix bars**, choose **2**. In **Start cues**, OUT and IN stay put. In **End cues**, click where the old track falls silent (**OFF**) and the new track takes over (**FULL**). Changing length keeps those landings fixed where possible. If the track starts too late for that, the start points stay fixed and the ends move.
-4. Choose **Classic 50/50** in the menu beside **Edit mix**. It starts the incoming fader at half level after a 5 ms click guard, then holds it there until the midpoint. Both reach 50% halfway. The old fader ends at zero and the new one at 100%. These are fader levels before trim, EQ and limiting. **Clean** uses equal power and meets at about 71% each. Both swap the bass around halfway when synced.
-5. **Rehearse** returns to your original position. **Save** updates this direction of the pair in **Pairs**. **Reset** restores suggested points and length while keeping the style. Clear and Reset leave the transition on hold. To perform it, press **Schedule**, **Go to mix**, then **Play**. **Retry** restores the previous mix.
+1. Pause and load two records. For a suggestion, use **Suggest a mix**. **Find best** also chooses a new partner.
+2. To place both points yourself, choose **Pairs → Clear mix cues**. Click each large waveform in either order. **OUT** is the first beat of the outgoing fade and **IN** is the first beat heard from the incoming record. Click an overview to reach a distant part of a track. Drag across either large wave to highlight the bars. Option-drag slides the music under the white line. Use **Snap → Free** for exact times or snap to the nearest phrase, bar or beat.
+3. Under **Mix bars**, choose **2**. In **Mix start**, OUT and IN stay put. In **Mix end**, click where the old track falls silent (**OFF**) and the new track takes over (**FULL**). Changing length keeps those landings fixed where possible. If the track starts too late for that, the start points stay fixed and the ends move.
+4. Choose **Classic 50/50** in the style menu on the mix card. It starts the incoming fader at half level after a 5 ms click guard, then holds it there until the midpoint. Both reach 50% halfway. The old fader ends at zero and the new one at 100%. These are fader levels before trim, EQ and limiting. **Clean** uses equal power and meets at about 71% each. Both swap the bass around halfway when synced.
+5. **Rehearse** returns to your original position. **Save pair** updates this direction of the pair in **Pairs**. **Fine-tune → Start again** restores suggested points and length while keeping the style. Clear and Start again leave the transition on hold. To perform it, press **Schedule**, **Go to mix**, then **Play**. **Retry** restores the previous mix.
 
-**Clear cues** leaves the saved pair and numbered hot cues intact. Right-click a pad to clear only that one or use **Pairs → Clear all hot cues on loaded decks** and confirm. **Phones** is private listening. **⏏** beside either key unloads that deck, leaving your library intact. Pause the deck and finish any active mix first.
+**Pairs → Clear mix cues** leaves the saved pair and numbered hot cues intact. Right-click a pad to clear only that one or use **Pairs → Clear all hot cues on loaded decks** and confirm. **Phones** is private listening. **⋯ → Eject** unloads that deck, leaving your library intact. Pause the deck and finish any active mix first.
 
 ### Draw both mix windows
 
-In either cue mode, drag across the large waveform of the outgoing deck. Drag across the other waveform to choose the incoming section. Each drag sets that track’s start and the shared length. Draw the same width on both or click a bar button to resize. The orange edges show the selected audio. Use the small overview to reach another part of the track. **Clear cues** lets you start from the current playhead with the mix on hold.
+In either cue mode, drag across the large waveform of the outgoing deck. Drag across the other waveform to choose the incoming section. Each drag sets that track’s start and the shared length. Draw the same width on both or click a bar button to resize. The orange edges show the selected audio. Use the small overview to reach another part of the track. **Pairs → Clear mix cues** lets you start from the current playhead with the mix on hold.
 
 If a track has variable timing, a weak grid or too large a tempo difference, automatic sync stays off. Counterpoint initially suggests a three-second fade. Drawing or clicking **Mix bars** measures both windows from the outgoing track’s estimated BPM. The incoming track plays without beat matching and may drift. **Clean** and **Classic 50/50** remain available as fader-only transitions. Use **Rehearse** to check the result.
 
@@ -58,7 +103,7 @@ If a track has variable timing, a weak grid or too large a tempo difference, aut
 
 1. Set the Mac’s sound output to the built-in speakers or external speakers. In **Outputs**, select separate stereo headphones. Use **Refresh** after connecting a device. Counterpoint excludes the default and active master devices. A missing device or a detected route conflict stops the cue. Avoid aggregate or mirrored devices that share physical speakers.
 2. Load two tracks. Start **Play A**, then press **Phones** on B. The pink playhead and the zoomed waveform follow your headphones. The cue has its own level, independent of deck volume and crossfader. Only one private player runs at a time.
-3. Drag the overview to scan the track. Hold **Shift** before dragging for one-tenth speed. With Phones on, the headphones move independently. **Set FULL** or **Set OFF** in End cues, or **Set IN** or **Set OUT** in Start cues, applies that position to the scheduled mix. Press **Phones** again to discard the audition. Without Phones, dragging seeks a playing deck and holds its schedule, or browses the waiting deck without editing its cues.
+3. Drag the overview to scan the track. Hold **Shift** before dragging for one-tenth speed. With Phones on, the headphones move independently. **Set FULL** or **Set OFF** in Mix end, or **Set IN** or **Set OUT** in Mix start, applies that position to the scheduled mix. Press **Phones** again to discard the audition. Without Phones, dragging seeks a playing deck and holds its schedule, or browses the waiting deck without editing its cues.
 4. Turn on **Keep sync** for a compatible pair. Click **Manual mix**, start **Play B**, then slide the equal-power crossfader towards B. Both Play buttons now work independently. Click **Finish on B** at the B end to go back to scheduled controls. Finishing partway selects the nearer side. In Manual mix, **Seek deck** applies a private cue to that player immediately. Watch its fader first.
 5. Keep sync holds the live BPM through a manual or scheduled handoff, even with Auto queue on. Reopen Manual mix to fade back while both tracks are running. The silent track follows until it ends, you replace it or you release sync. The beat lock uses the analysed grid, so drifting recordings may need adjustment. Release Keep sync to begin tempo return.
 
@@ -76,7 +121,7 @@ A transition export renders the scheduled mix. It does not record crossfader mov
 
 Search by folder name in **Solco** to include newly catalogued recordings even before their playlist updates. **Import visible** reuses the existing crate group when the folder maps to a single group. Counterpoint never changes the Solco database.
 
-Use two steady records with compatible tempos and **Separate stems**. Open **Breakdown FX** beside **Auto stems** or inside **Edit mix**. Each preset replaces the selection. Add or remove individual effects with the checkboxes, then choose duration in beats, intensity and routing. Each effect can appear once. Press **Apply FX** before the mix starts. Applying from Auto or Blend switches to Stems. Returning to Auto or Blend clears the rack.
+Use two steady records with compatible tempos and **Separate stems**. Open **Breakdown FX** in **Fine-tune** or inside **Edit mix**. Each preset replaces the selection. Add or remove individual effects with the checkboxes, then choose duration in beats, intensity and routing. Each effect can appear once. Press **Apply FX** before the mix starts. Applying from Auto or Blend switches to Stems. Returning to Auto or Blend clears the rack.
 
 | Preset | Stack |
 | --- | --- |
@@ -87,13 +132,13 @@ Use two steady records with compatible tempos and **Separate stems**. Open **Bre
 
 All layers end at FULL. Long effects are limited to the available overlap. Vocal uses a beat close to OUT or within the preceding two bars. Drums and Record sample the outgoing deck. Riser, Snare Build and Fake Drop let you select which audio to duck. Fake Drop on Mix at 100% cuts both decks and all effect tails. The final 10 ms ease back to the incoming recording. A missing vocal skips the affected vocal lanes.
 
-Use **Rehearse**, then **Pairs → Save current pair** to recall the settings. **Export → Export 20 s comparison** includes the stack. For a regression test with the House Party recordings and prepared stems, run `./build.sh breakdown build "At Night" "Big Fun" 4 verify`. Replace `verify` with `0,1,2,3` to print four comparisons for the presets in the table.
+Use **Rehearse**, then **Pairs → Save current pair** to recall the settings. **More → Export 20 s comparison** includes the stack. For a regression test with the House Party recordings and prepared stems, run `./build.sh breakdown build "At Night" "Big Fun" 4 verify`. Replace `verify` with `0,1,2,3` to print four comparisons for the presets in the table.
 
 ## Set up a live transition
 
-1. Click **Scheduled ✓** to hold the incoming deck while you edit. Choose the length and click **Auto stems** after separating both tracks.
-2. In Start cues, **Align phrases** moves both cues to compatible phrase starts near your selection. Listen for a bass break on the outgoing track and a strong rhythm on the incoming one.
-3. For manual adjustments, use **Start cues** on the large waveforms. Click a point on either waveform to place OUT or IN using the selected snap. Drag in either direction to draw a span. It rounds to the nearest 2, 4, 6, 8 or 16 bars. Use **Seek** to move playback.
+1. Click **Scheduled ✓** to hold the incoming deck while you edit. Choose the length and click **Choose parts for me** after separating both tracks.
+2. In Mix start, **Line up phrases** moves both cues to compatible phrase starts near your selection. Listen for a bass break on the outgoing track and a strong rhythm on the incoming one.
+3. For manual adjustments, use **Mix start** on the large waveforms. Click a point on either waveform to place OUT or IN using the selected snap. Drag in either direction to draw a span. It rounds to the nearest 2, 4, 6, 8 or 16 bars. Use **Playhead** to move playback.
 4. Keep **Voice** for natural singing, **Loop** for a repeated fragment and **Hats** for high percussion. Choose incoming **Drums**, **Bass** or both. The full incoming track returns by FULL. Change the settings before the overlap begins.
 5. Press **Rehearse**, then arm with **Schedule**. **Scheduled ✓** means playback will trigger the transition at OUT. Click it again to cancel. If OUT has passed, choose a later bar.
 
@@ -101,7 +146,7 @@ With the original House Party crate and prepared stems, run `bash Tests/walkthro
 
 ## Read the arrangement
 
-Hover over the coloured strip to read section times. Click a section to browse to its start. Smart OUT and Smart IN offer suggested landmarks separately from saved hot cues. The orange marks show the resulting transition, limited by available audio.
+Hover over the coloured strip to read section times. Click a section to browse to its start. The **⋯** menu on each deck offers suggested landmarks separately from saved hot cues. The orange marks show the resulting transition, limited by available audio.
 
 The pink line shows vocal activity and the mint line shows bass. Without stems, only a low-frequency estimate is shown. Counts are bars left in the current phrase. An arrow appears when the next phrase changes section. The ≈ symbol flags less reliable beat grids. Labels are estimates based on changes in bass, drums, energy and voice, with an eight-bar timing prior.
 
@@ -116,9 +161,9 @@ A stays on the left and B on the right. The top scrolling waveform belongs to A 
 ## Hear a two-record transition
 
 1. Load A and cue B. Choose **Auto** for an automatic suggestion or **Clean** to start with a clean bass exchange. Use **Pairs → Use two-bar mix** if a saved pair has a longer overlap. Choose **Go to mix** to move close to the break.
-2. The two small waveforms are full-track overviews. Only the larger Waves view displays the mix windows. In Seek, the white centre lines mark the playhead and the next cue. In End cues they mark OFF and FULL. At 12 bars, each side spans six bars at that record’s tempo. Use the magnifiers or bar menu for 1, 2, 4, 8, 12, 16, 24 or 32 bars. The circular arrow beside zoom returns to 12. Counterpoint remembers the zoom. Use **Seek** to move playback or **Start cues** to place OUT and IN. Orange shading marks the handoff. **Hide waves** expands the library.
+2. The two small waveforms are full-track overviews. Only the larger Waves view displays the mix windows. In Seek, the white centre lines mark the playhead and the next cue. In Mix end they mark OFF and FULL. At 12 bars, each side spans six bars at that record’s tempo. Use the magnifiers or bar menu for 1, 2, 4, 8, 12, 16, 24 or 32 bars. Counterpoint remembers the zoom. Use **Playhead** to move playback or **Mix start** to place OUT and IN. Orange shading marks the handoff. Turn off **More → Show waves** to expand the library.
 3. Pause and choose **Edit mix**. Use the same style menu as the main window. Adjust intensity for effects. The local planner uses activity around the selected cues. It estimates the end of a phrase from energy. It cannot identify lyrics. For synced fades of up to eight bars, **Compare** ranks Clean, Classic 50/50 and one of Vocal Carry, Sweep or Echo Out by level continuity, excess bass and peaks. It gives a small preference to styles repeatedly applied in similar situations. It leaves the current selection untouched until you choose. **Compare** plays level-matched excerpts, usually 20 seconds centred on the transition. Click a different button to hear the same window and select that style. A short source can limit the available time. For overlaps longer than 20 seconds use **Preview** to hear the entire mix.
-4. Stop the preview and click **Apply** to keep your choice or **Cancel** to revert. **Pairs → Save current pair** remembers the style, target, intensity and cues. **Export → Export 20 s comparison** creates an AAC M4A. The longer transition and set exports are still available.
+4. Stop the preview and click **Apply** to keep your choice or **Cancel** to revert. **Pairs → Save current pair** remembers the style, target, intensity and cues. **More → Export 20 s comparison** creates an AAC M4A. The longer transition and set exports are still available.
 
 | Style | Action |
 | --- | --- |
@@ -133,13 +178,13 @@ A stays on the left and B on the right. The top scrolling waveform belongs to A 
 
 For **Echo Out** and **Wash**, click the stem name to choose Auto, Vocal, Drums or Music. Music is the remainder after subtracting drums, bass and singing. Choose a part that is audible at OUT. Without separated audio, those effects and Roll use a filtered version of A and Vocal Carry is unavailable. Use **Separate stems** to prepare audio. The live handoff uses the same prepared mix as the editor. If a seek skips the prepared exit, the mixer can fall back to a clean blend. Unsteady grids use a short clean fade.
 
-Auto can favour a style chosen explicitly at least three times in the last five manual choices for a similar passage, provided it was also the last choice. Busy incoming vocals and uncertain timing keep a clean fallback. **Library → Reset learned preferences** clears this local history and the track ratings.
+Auto can favour a style chosen explicitly at least three times in the last five manual choices for a similar passage, provided it was also the last choice. Busy incoming vocals and uncertain timing keep a clean fallback. **More → Reset learned preferences** clears this local history and the track ratings.
 
 For the comparison test run `./build.sh review /path/to/output "/path/to/Shakedown - At Night.m4a" "/path/to/Inner City - Big Fun (Full Intention remix).m4a"` with the original House Party tracks, prepared stems and an existing empty destination. It tests the specific vocal break, distinct styles, stem routing, preview and live handoff. The source archive includes no recordings or stem audio.
 
 ## Build a mashup
 
-Pause the decks and click **Mashup**. Select two to five local recordings, including tracks in a Solco playlist. A small current crate starts selected. Use **Clear**, **Use decks**, or choose a source and click **Select all** to replace the selection. The two decks and their cue positions remain in place.
+Pause the decks and choose **More → Build a mashup**. Select two to five local recordings, including tracks in a Solco playlist. A small current crate starts selected. Use **Clear**, **Use decks**, or choose a source and click **Select all** to replace the selection. The two decks and their cue positions remain in place.
 
 Click **Build mashup**. The first run separates any missing stems with the local StemDeck installation. Allow several minutes per recording. Cancel stops preparation. Subsequent builds reuse completed separation files. A read-only Solco selection does not have to be added to the crate first.
 
@@ -156,21 +201,21 @@ Solco playlist membership and compatible grid anchors are queried read-only. Unk
 
 ## Quick start
 
-Open **Help → Counterpoint Quick Guide** or press **Quick guide** in the window.
+Open **Help → Counterpoint Quick Guide** or choose **More → Quick guide**.
 
-1. Drag one library title or a local audio file to **A**, then a different one to **B**. **Load A** and **Cue** work too. Drop a folder or playlist on the library area to import it. The Solco view is read-only.
+1. Drag one library title or a local audio file to **A**, then a different one to **B**. **Cue** on a row works too. Drop a folder or playlist on the library area to import it. The Solco view is read-only.
 2. Select **Bridge** for an automatic stem selection. Choose **Hook**, **Hats** or **Phrase** to control what remains of the outgoing record. Use **Separate stems** if the app reports a filtered fade.
 3. Inside **Edit mix**, **Preview** plays exactly the selected number of bars for a bridge. Clean and Auto retain the longer preview for context. **Go to mix** moves the transport to a four-second lead-in.
-4. The white line marks your position. The dark section has passed. Use **Seek** to move playback. In **Start cues**, click A to set **OUT** and click B to set **IN**. The orange spans run to **OFF** when A fades out and **FULL** when B takes over. The two spans now run together. The arrows nudge by a bar, or a second for a free fade.
-5. Choose **Pairs → Save current pair** to keep the tracks, cue times and method. Recall them while paused. Saving again updates that ordered pair. The app reconstructs the audio using the local recordings. **Reset cue points** restores automatic timing. **Export → Export transition excerpt** writes a bridge or blend with up to 32 seconds before and 46 seconds after.
+4. The white line marks your position. The dark section has passed. Use **Playhead** to move playback. In **Mix start**, click A to set **OUT** and click B to set **IN**. The orange spans run to **OFF** when A fades out and **FULL** when B takes over. The two spans now run together. The arrows nudge by a bar, or a second for a free fade.
+5. Choose **Pairs → Save current pair** to keep the tracks, cue times and method. Recall them while paused. Saving again updates that ordered pair. The app reconstructs the audio using the local recordings. **Reset cue points** restores automatic timing. **More → Export transition excerpt** writes a bridge or blend with up to 32 seconds before and 46 seconds after.
 6. Press **Play** to follow the plan. During playback right-click a candidate and choose **Bridge to this track** to prepare a transition on an upcoming bar at least five seconds ahead. **Mix now** overrides the planned OUT. Weak grids and very short tracks can use a short fade instead.
-7. **Hide waves** collapses the scrolling waveforms. **Library** contains history, preference and crate controls. **Export → Build a set** uses the selected pair to begin a playlist and chooses its timing from the requested bar count. Edits stay with the starting pair if the tracks remain adjacent in that order with the same method.
+7. **More** hides the scrolling waveforms and contains history, preference and crate controls. **More → Build a set** uses the selected pair to begin a playlist and chooses its timing from the requested bar count. Edits stay with the starting pair if the tracks remain adjacent in that order with the same method.
 
 ## Five prepared bridges
 
-The row beneath the transport renders up to five eligible unplayed tracks in rank order. It starts as soon as A loads, including when paused. Preparation happens one recording at a time on a separate queue. Each ready tile holds a decoded track and a two-bar stem mix. Clicking the tile assigns B without interrupting A. Press Rehearse to hear it with context. Mix now recomposes at an upcoming bar if you want to leave early.
+Counterpoint builds a two-bar stem mix for up to five eligible unplayed tracks in the background, in rank order. It starts as soon as A loads, including when paused. The track list marks these **Stem mix · ready**. Cueing one loads it without a wait. Press Rehearse to hear it. Mix now recomposes at an upcoming bar if you want to leave early.
 
-Changing A invalidates previous results. Adjusting the active crate or energy direction refreshes the shortlist. The row can show fewer than five matches when tracks are short, already played or have inconsistent timing. The cache uses RAM, especially for 96 kHz recordings. Turn **Library → Prepare five bridges** off to release the unselected tracks.
+Changing A invalidates previous results. Adjusting the active crate or energy direction refreshes the shortlist. There can be fewer than five matches when tracks are short, already played or have inconsistent timing. The cache uses RAM, especially for 96 kHz recordings. Turn **More → Pre-build mixes for the top five** off to release the unselected tracks.
 
 ## Hot cues and visual editing
 
@@ -217,7 +262,7 @@ The separate MP3 has embedded chapters. This is a curated order with three compo
 
 ## Local files and optional separation
 
-The library and ratings live at `~/Library/Application Support/Counterpoint/Crate-v2.json`. Counterpoint reads older v1 data on first use. It holds decoded decks in RAM. Supported inputs include MP3, WAV, AIFF, FLAC and unprotected M4A with one or two channels, 10 seconds to 15 minutes, at most 60 million frames per channel. A Homebrew FFmpeg installation handles certain native read failures including these house MP3s. Temporary PCM is discarded after decoding.
+The library and ratings live at `~/Library/Application Support/Counterpoint/Crate-v2.json`. Counterpoint reads older v1 data on first use. It copies the crate to `Backups` beside it before the first change each day and keeps 14 copies. A crate that cannot be opened is set aside, never replaced. It holds decoded decks in RAM. Supported inputs include MP3, WAV, AIFF, FLAC and unprotected M4A with one or two channels, 10 seconds to 15 minutes, at most 60 million frames per channel. A Homebrew FFmpeg installation handles certain native read failures including these house MP3s. Temporary PCM is discarded after decoding.
 
 **Separate stems** uses the existing local StemDeck runtime, FFmpeg, verified six-source Demucs checkpoint and Homebrew uv in offline mode. Allow several minutes per track. The app stores the drum, bass and vocal audio plus activity profiles in `~/Library/Caches/Counterpoint/Parts` by SHA-256. Allow about 32 MB per minute of music. Re-cue if the analysis finished during playback. With no stems the composer uses full-track fades and its own instruments.
 

@@ -1,7 +1,7 @@
 # Counterpoint
 ## Technical description and product roadmap
 
-**Version 0.20.1 · 22 December 2026 · Native macOS development build**
+**Version 0.25.0 · 25 December 2026 · Native macOS development build**
 
 Counterpoint helps a DJ decide which record to play next, locate two musically useful moments and audition the transition before committing to it. Its main unit of work is a **directional pair**. A saved transition from one record to another contains creative choices that would make little sense in reverse. The application also supports independent two-deck mixing, offline set rendering and a separate two-to-five-track mashup workflow.
 
@@ -44,7 +44,7 @@ The analysis found a short vocal pickup on B at 0:41.989, a quieter passage from
 
 1. Pause playback. Load the records in that order. Leave **Keep sync** off to test the return behaviour.
 2. Open **Stems** on B. Select Vocals with S, open the second vocal break and listen. Drag across the start of the vocal to repeat it. Add Drums or Bass with another S to check whether the singer has rhythmic support.
-3. Close the inspector. Choose **4 bars** and **End cues**. Place B's FULL at the vocal break near 0:52. Place A's OFF near 5:16.092. Alternatively work in Start cues and place OUT and IN using the table. Use Free for unsnapped placement.
+3. Close the inspector. Choose **4 bars** and **Mix end**. Place B's FULL at the vocal break near 0:52. Place A's OFF near 5:16.092. Alternatively work in Mix start and place OUT and IN using the table. Use Free for unsnapped placement.
 4. Rehearse Clean first to establish a reference. Repeat the rehearsal with the Stems transition. Compare the intelligibility of the outgoing words, the first incoming kick and whether B's first syllable is obscured.
 5. Stop before making changes. Use 10 ms nudges for a double attack, beat nudges for a misplaced accent and bar nudges for a phrase error. Save the preferred pair. Schedule only when ready to perform it.
 
@@ -61,6 +61,7 @@ The executable combines SwiftUI, AppKit, AVFoundation, Core Audio and a C++17 au
 | Library | Crate.swift, Browser.swift, Collection.swift, Solco.swift | Import, metadata, filtering, local storage and scan lifecycle |
 | Analysis | Track.swift, Decode.swift, Analysis.cpp, WaveDetail.cpp, Phrase.swift | PCM ownership, feature extraction, beat phase, waveform detail |
 | Musical structure | Arrangement.swift, Plan.swift, Conductor.swift, Rank.swift | Phrase boundaries, section labels, candidate pairs and handoffs |
+| Prepare and Perform | Prepare.swift, Perform.swift, Keys.swift, Undo.swift | The two views, keyboard control and undo |
 | Cue editing | Anchors.swift, BarBrush.swift, BarSwitch.swift, CueWorkspace.swift, FineTune.swift | Pointer-to-time conversion, editing state, validation and lengths |
 | Stem engine | StemScan.swift, StemCache.swift, Tools/voices.py | Local model launch, validation and mapped audio |
 | Stem Inspector | StemInspector.swift, InspectorAudio.swift, Inspector.cpp | Multichannel audition, wave peaks, selection and cue transfer |
@@ -218,7 +219,7 @@ StyleMemory separately records effect preferences for particular contexts. In th
 
 QuickMix searches for a useful two-bar exit using bass withdrawal, an audible singer, previous bass strength, phrase alignment and time within the recording. It looks for a drum-and-bass entrance with a low competing voice. Where the source lacks a suitable grid the basic plan can fall back to a short fade.
 
-**Find best** searches compatible, unplayed candidates in the current scope. **Suggest mix** works on the two records already loaded. **Align phrases** adjusts placement around the selected windows. A live-set suggestion needs additional lead time. A point behind the playhead cannot safely be scheduled.
+**Find best** searches compatible, unplayed candidates in the current scope. **Suggest a mix** works on the two records already loaded. **Line up phrases** adjusts placement around the selected windows. A live-set suggestion needs additional lead time. A point behind the playhead cannot safely be scheduled.
 
 Handoff scores candidate windows ending on or near phrase boundaries. It estimates preceding bass, overlap bass and drums, post-window bass and kick, vocal occupancy and landing energy. An outgoing vocal break receives an additional 1.8 points when it starts at a qualifying cue. A long wait and leading silence reduce the score. The incoming side rewards strong rhythm and a drop, penalising an empty runway and a singing overlap.
 
@@ -255,15 +256,45 @@ The physical deck and its role are deliberately separate. When A hands off to B,
 
 The upper waveform is a transport surface. Mouse-down immediately maps horizontal position to source seconds. Subsequent drag movement uses full scale or one-tenth scale with Shift. The clock reads minutes, seconds and milliseconds. This is a coordinate display, not a guarantee of millisecond audio-device latency. The coloured section strip jumps to the beginning of the selected section. Mix shading and endpoint lines appear in Waves only.
 
-For the live deck the command seeks the native cursor and holds an armed transition. For the queued deck a separate browse position drives the visible clock, detail centre and direct Play command. It does not rebuild Prepared. Go to mix and Rehearse clear browse positions. Direct Play can take the queued deck from the browsed time, whereas an automatic transition still uses the prepared IN. Phones moves the separate monitor and manual mode works on independent deck positions.
+For the live deck the command seeks the native cursor and keeps an armed transition if OUT is still ahead. For the queued deck a separate browse position drives the visible clock, detail centre and direct Play command. It does not rebuild Prepared. Go to mix and Rehearse clear browse positions. Direct Play can take the queued deck from the browsed time, whereas an automatic transition still uses the prepared IN. Phones moves the separate monitor and manual mode works on independent deck positions.
 
 An AppKit responder takes focus after interaction with an overview or detail lane. Left and right move one beat. Shift moves one bar and Option moves 10 ms. A coloured outline indicates the target. In a cue tool, Return on a browsed overview transfers the current source coordinate without snapping. Clicking the centre in Waves uses the selected snap setting. After placing a point, arrows nudge that point and preserve overlap length. Text entry and other windows retain their own key handling.
 
 The Waves Stems toggle reads the cached three or six channel peak arrays on a utility task. It draws all lanes using the same source-time interval and the same grid, orange boundaries and pointer geometry as the summed waveform. Missing cache data falls back to the full mix. Open the deck Inspector to separate, solo and audition. The detail lanes do not change audio routing. The three-channel and six-channel layouts use the same order as the Inspector.
 
+### Prepare view (0.23)
+
+Prepare shows the decks, one mix card and the track list. Every other control is in `FineTune`, which replaces the track list so that opening it never moves the decks or waveforms. Both views use the same Studio state and no control was removed. Messages are drawn over the bottom of the window by `Notices`, outside the layout, because inserting them resized the waveforms.
+
+### Suggestions and Fine-tune (0.24)
+
+`Handoff` used to charge for every bar of waiting, so a paused pair was sent out of the first record within about 16 bars. Exits now come from the last 40 percent of the outgoing record and entries land in the first 40 percent of the incoming one. Other places are used only if nothing fits. `Handoff.plans` returns up to four ideas at least four bars apart, and each click on Suggest a mix moves to the next.
+
+Fine-tune shows one of four tabs, with a sentence beside each control. A lane without stem audio says so and offers to separate the track.
+
+### Perform view (0.22)
+
+Perform reads the same Studio state through `StageMoment`, which reduces it to one of nine moments and gives each a headline, a main action and a way back. Loading a record from Perform always holds it, so only the main button commits to a mix. If OUT has passed, Schedule keeps IN and moves OUT to the next phrase boundary with room for the whole overlap, or the next bar if there is none.
+
+The two waveforms use 24 bars of their own track across the same width. The incoming lane is placed at IN minus the wait, measured in bars, so equal distances mean equal bars and both windows reach the playhead together.
+
+`leaveMix` abandons a running overlap over a quarter of a second and leaves the incoming deck loaded on hold. `takeOverMix` moves a running overlap to the manual desk at the same crossfader position, locks both decks to the live tempo and aligns their bars. Rendered stem and effect layers stop at that point, because the crossfader works on the original recordings. After Finish the shared tempo returns according to the Return setting.
+
+A local key monitor handles single-key shortcuts in Perform. It ignores open sheets and text fields. Undo keeps up to 60 snapshots of the queued record, its cues and method, the pads and the saved pairs. Automatic refreshes are not recorded. If the live record has changed since, undo restores pads and pairs and leaves the queued mix alone.
+
+### Effect pad (0.25)
+
+`EffectPad` puts ten choices on one row in both views. Five map to a `MixStyle` through `chooseStyle`. Four map to a single `BreakSlot` through `applyBreakdown`, which switches to a stem mix and so needs separated audio for both tracks. `padEffect` lights the button for what was really prepared, including a choice made by Auto. `padProblem` holds the reasons a pad cannot work, and a press shows it. When Prepare is paused, `hearing` records the request token so that only that preparation starts a rehearsal. The pad does not process the live output: an effect is rendered into the prepared mix.
+
+### Live deck lock (0.21)
+
+Rehearse, Retry and Go to mix check `allowLive` before they touch a playing deck. Seeks, scrubs and hot cues check `allowSeek`, which applies the same lock in Perform and allows them in Prepare (0.24.2). `clickWave` sends a click on the playing deck's large waveform to `browse` and any other click to `markWave`. A seek disarms the queued mix. `browse` arms it again in place when OUT is still more than 0.75 seconds ahead. It refuses unless Command is held or the DJ has opened the lock. Every handoff closes it. Pause, Mix now, a direct take and Manual mix are deliberate live controls and do not check it. Editing the queued deck is unaffected.
+
+When the live deck is playing with nothing scheduled, the interface counts the real time left at the current speed and warns at 60 and 30 seconds. Safety fade is optional. It starts the held mix while its length plus about two bars remain. With an empty deck it prepares a two-bar blend with the highest-ranked unplayed record at 45 seconds. With cues only half set it falls back to a two-bar blend at 20 seconds.
+
 ### Editing invariants
 
-- Waves opens in Start cues and returns there after a suggested handoff. Clicks place the snapped start of each window and the selected bars extend forward. Start cues hold OUT and IN when the bar count changes. End cues try to hold OFF and FULL. If there is insufficient earlier material, the app may keep the starts and explain the shift.
+- Waves opens in Mix start and returns there after a suggested handoff. Clicks place the snapped start of each window and the selected bars extend forward. Mix start hold OUT and IN when the bar count changes. Mix end try to hold OFF and FULL. If there is insufficient earlier material, the app may keep the starts and explain the shift.
 - A drag spans boundaries. Dragging from the first line to the fifth selects four bars. Dragging backwards uses the earlier edge. The app chooses the nearest supported length among 2, 4, 6, 8 and 16. The length is shared, but the two starting points are independent.
 - Phrase, Bar, Beat and Free determine click placement. Option-drag slides the music under the line. The per-lane controls bypass snap for one-bar, one-beat or 10 ms changes.
 - Clear cues removes the active scheduled pair and begins a draft. Reset returns to suggestions. Neither clears saved pairs or numbered hot pads. Save persists the current direction, deck settings, assist options, effects and marks.
@@ -281,6 +312,10 @@ The transition editor can prepare comparison renders for synchronised effects of
 ### The master path
 
 Playback.swift attaches a two-channel 48 kHz AVAudioSourceNode to AVAudioEngine. The native mixer fills left and right buffers on demand. Source playback addresses recordings in source seconds and converts to sample positions at the original rate. The render path selects live, manual or preview playback. Gain and pitch targets have per-frame smoothing to reduce abrupt discontinuities.
+
+The device callback also eases discontinuities. When a pause, seek, scrub, preview or load moves the source, it measures the step between the last sample sent and the first new one, then removes that offset over 288 frames (6 ms). New audio keeps its attack. A callback that cannot take the transport lock eases to silence in the same way. Exports read the transport directly and are unchanged.
+
+AVAudioEngine stops when its device or format changes. Playback observes that notification, reconnects its mixer to the current default output and restarts. The transport position does not move while no device is asking for audio. If no output is available the app says so and tries again each second.
 
 For a standard synced blend, prepareIntro constructs the incoming PCM at the outgoing tempo in advance. The nominal ratio is A BPM / B BPM. Its duration is determined by the outgoing bars. A live rate adjustment then acts on the common overlap clock. Applying the full ratio to an already prepared buffer again would double the tempo correction.
 
@@ -368,13 +403,14 @@ The five-track experiment demonstrated that selecting one useful part from each 
 |---|---|---|
 | Audio masters | Original user file URLs | External, referenced in place |
 | Crate | ~/Library/Application Support/Counterpoint/Crate-v2.json | Atomic local saves, with v1 read fallback |
+| Crate backups | ~/Library/Application Support/Counterpoint/Backups | One copy a day before the first change, 14 kept |
 | Stem files | ~/Library/Caches/Counterpoint/Parts | Reusable and potentially purgeable by the OS |
 | Developer analyses | build/Analysis and local app resources | Included according to build mode |
 | Preferences | UserDefaults | Per-user switches, view settings and learned choices |
 | LastPass and bridge options | In-memory session | Lost at termination or replacement |
 | Export | Destination selected by the user | Independent audio file |
 
-The crate can contain absolute file locations, imported analysis, Solco metadata, current and queued identities, directional saved pairs, per-track pads, settings and feedback. Missing or invalid tracks are removed from the loaded list during validation. Renaming a file can break path-based identity even when a digest would still locate its cached audio. Back up the crate before testing migrations. Preserving the Git repository alone does not preserve the library.
+The crate can contain absolute file locations, imported analysis, Solco metadata, current and queued identities, directional saved pairs, per-track pads, settings and feedback. Tracks whose files are missing move to an offline list with their analysis, and their pads and pairs stay in the crate. They return when the drive is mounted. Records with invalid analysis are dropped. A crate that cannot be decoded is copied aside before the newest readable backup is used. If it cannot be copied, saving is disabled for that session. Renaming a file can break path-based identity even when a digest would still locate its cached audio. Back up the crate before testing migrations. Preserving the Git repository alone does not preserve the library.
 
 ### Build and release procedure
 
@@ -403,7 +439,9 @@ After testing, verify the signed build, update this document and commit the rele
 
 | Test | What it establishes | Dependency |
 |---|---|---|
-| Tests/console.sh | Cue isolation, crossfade, deck swap, key lock, recovery, Classic levels, repeat and tempo reporting | Native objects from a current build |
+| Tests/console.sh | Cue isolation, crossfade, deck swap, key lock, recovery, Classic levels, repeat, tempo reporting and click-free transport moves | Native objects from a current build |
+| Tests/walkthrough.sh Stage | Perform view states, keyboard, undo and redo, leaving a mix, taking over and offscreen layouts | None. It generates its own recordings |
+| Tests/walkthrough.sh Safety | Offline tracks, backups, a damaged crate, live lock, stable cues, end warnings and safety fade | None. It generates its own recordings |
 | Tests/walkthrough.sh JogTests | Browsing, key focus, independent cues, direct Play and offscreen Waves | Local Move Your Body and Risky fixtures |
 | Tests/walkthrough.sh HouseSync | The two deck readouts agree during the real four-bar rehearsal and restore after Stop | Local crate, named recordings and cached profiles |
 | Tests/vocalmap.sh | Expected vocal cues and no fictitious vocals without stems | Same two recordings and profiles |
@@ -437,7 +475,7 @@ The following sequence is proposed for discussion. Version numbers identify pote
 | 0.21 — Editable stem transitions | Control when individual parts enter and leave | Per-layer gain envelopes, bass ownership, optional vocal extension, audition snapshots | Keep the old hook two bars longer without extending the bass overlap or truncating the new lyric |
 | 0.22 — Compare takes | Make better decisions with fewer controls | Generate three level-matched alternatives at identical anchors, explain differences and remember feedback by reason | Blind comparison of Clean, a stem blend and a breakdown in about a minute |
 | 0.23 — Library preparation | Make larger libraries practical | Model-versioned caches, queue, pause, cancellation, disk estimates, partial scans and eviction | Interrupt analysis and resume safely without replacing working profiles or exceeding a configured budget |
-| 0.24 — Performance | Protect the live set | Callback timing metrics, bounded memory, output reconnect handling, safe cue fallback and recovery after sleep | Run a multi-hour set at several device rates with no unexpected master routing or audible interruption |
+| 0.24 — Performance | Protect the live set | Callback timing metrics, bounded memory and recovery after sleep. Output reconnection arrived in 0.21 | Run a multi-hour set at several device rates with no unexpected master routing or audible interruption |
 | 0.25 — Assisted arrangement | Let the DJ state musical intent | Translate constrained natural language to validated layer choices, anchors and FX envelopes | Present an editable plan, rehearse it and require an explicit live action before performing |
 | Later — Metre and set planning | Work across genres and longer sets | Piecewise beat maps, metre annotations, local warp markers and whole-set optimisation | Demonstrate a 3/4 to 4/4 bar-aligned transition on real recordings and compare drift across multiple phrases |
 
@@ -452,7 +490,7 @@ For *Risky* at 120.73 BPM, the IN follows listening feedback and the OUT remains
 | IN 0:41.989 | Bar 22 | DJ correction after listening. Enter as bass falls away and the short vocal remains. The previous 0:47.953 suggestion missed this change by three bars. A two-bar blend reaches FULL at 0:45.965. |
 | OUT 2:59.155 | Bar 91 | Bass and drums fall together. The vocal remains audible and other sounds continue. Let the next record supply the beat immediately. Fade or isolate the departing vocal and release by OFF 3:03.130. |
 
-The drum gap is strongest in the first bar. Some drums return during the second. A stem transition should suppress the returning outgoing drums if the incoming kick is already established. The four-bar example in section 1 targets a different landing. At this corrected IN, five bars would reach the sustained voice at 0:51.929. Five is outside the current preset lengths. A saved IN should stay fixed in Start cues. End cues deliberately recalculates IN to preserve FULL.
+The drum gap is strongest in the first bar. Some drums return during the second. A stem transition should suppress the returning outgoing drums if the incoming kick is already established. The four-bar example in section 1 targets a different landing. At this corrected IN, five bars would reach the sustained voice at 0:51.929. Five is outside the current preset lengths. A saved IN should stay fixed in Mix start. Mix end deliberately recalculates IN to preserve FULL.
 
 **Candidate detection.** Compare per-stem energy before and after each downbeat using levels relative to that stem's own strong passages. Require a minimum absolute activity floor so quiet separation residue does not win. Check persistence at beat resolution, then evaluate the whole overlap. Reward the disappearance of competing parts and the survival of a useful musical element. Penalise a second lead voice, simultaneous bass lines, silence, brief fills masquerading as structural changes and unstable timing. Rank sections together with the neighbouring record when available. Choose the top viable time per role, leave insufficiently supported choices unconfirmed and explain the main reason in the UI.
 

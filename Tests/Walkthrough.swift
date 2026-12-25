@@ -10,6 +10,7 @@ import SwiftUI
         let a=tracks.first{$0.title=="Anthem"}!,b=tracks.first{$0.title.hasPrefix("Big Love")}!
         dj.crate=Crate(tracks:tracks)
         dj.scope="House Party"
+        dj.waveTool = .anchors
         let m=Match(a,b,.hold,[])
         let source=try Audio(a.url),dest=try Audio(b.url)
         dj.output.current(a,source)
@@ -101,6 +102,9 @@ import SwiftUI
         wait{dj.ready}
         try capture("after-pass")
         dj.retryPass()
+        precondition(!dj.liveA && dj.playing && dj.current?.id==b.id)
+        dj.unlocked=true
+        dj.retryPass()
         precondition(dj.liveA && !dj.playing && dj.current?.id==a.id && dj.next?.id==b.id)
         precondition(dj.savedHere && dj.points.breakdown==preset && abs(dj.state.time-start+4)<0.001)
         try capture("retry-pass")
@@ -153,6 +157,7 @@ import SwiftUI
         precondition(dj.running(true) && dj.running(false))
         dj.toggleManual()
         dj.setLock(false)
+        dj.unlocked=true
         dj.scrub(false,12,true)
         precondition(!dj.lockedTempo && dj.held && abs(dj.state.time-12)<0.001)
         print("PASS private route exclusion, manual handoff and return, silent follow, live scrub")

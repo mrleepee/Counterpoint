@@ -5,7 +5,7 @@ extension Studio {
         tick()
         guard ready,!blocked,let p=plan else{return}
         if held && p.out<state.time {
-            issue="OUT has passed. Pick a future bar or use Align phrases."
+            issue="OUT has passed. Pick a future bar or use Line up phrases."
             return
         }
         guard armMix(held ? 1:0) != 0 else{tick();return}
@@ -38,76 +38,4 @@ extension Studio {
         cue(m,using:marks)
     }
 
-}
-
-struct LiveMix:View {
-    @ObservedObject var dj:Studio
-    var body:some View {
-        HStack(spacing:9) {
-            if dj.plan?.manualTiming==true {
-                Text("No beat lock · bars estimated from "+dj.liveName).foregroundStyle(.orange)
-                    .help("Drag either waveform to draw the overlap. Both tracks keep their original timing. Check by ear.")
-            } else {
-            Button(dj.anchoring ? "Suggest mix":"Align phrases"){if dj.anchoring {dj.chooseLanding()} else {dj.alignPhrases()}}.disabled(dj.plan?.bars==0)
-                .help("Suggest a future handoff and effects for this pair from the bass, vocals and phrase changes.")
-            }
-            Button(dj.held ? "Schedule":"Scheduled ✓"){dj.toggleSchedule()}
-                .foregroundStyle(dj.held ? Color.white:Color.lime)
-                .help(dj.held ? "Arm the mix at OUT":"Click to hold the incoming deck and cancel the automatic handoff")
-            if let p=dj.plan {
-                Text(dj.held ? "On hold":"OUT "+clock(p.out)+"  ·  "+clock(dj.state.wait)+" left")
-                    .font(.caption.monospacedDigit()).foregroundStyle(Color.dim)
-            }
-            if let pass=dj.lastPass {
-                Button("Retry "+pass.direction){dj.retryPass()}.foregroundStyle(Color.ice)
-                    .help("Pause and restore the previous mix four seconds before OUT, including both cues and effects")
-            }
-            Spacer(minLength:0)
-            if let a=dj.current,let b=dj.next?.track,TransitionMode.bridge.canCompose(a,b) {
-                if a.stems != nil && b.stems != nil && dj.bridge?.separated != 1 && dj.bridge?.separated != 0 {
-                    BreakdownButton(dj:dj)
-                    Button("Auto stems"){dj.setLayers(nil)}
-                        .foregroundStyle(dj.mode == .bridge && dj.points.layers==nil ? Color.lime:.white)
-                        .help("Choose layers from vocal activity at the cues. The full incoming record returns by FULL.")
-                    if let report=dj.bridge {
-                        StemButtons(dj:dj,route:report.layers)
-                    } else {
-                        Text("Keep voice or hats over the incoming rhythm").font(.caption).foregroundStyle(Color.dim)
-                    }
-                } else {Text("Separate both tracks for stem controls").foregroundStyle(Color.dim)}
-            } else {Text("Drag to draw · Option-drag to slide").foregroundStyle(Color.dim)}
-        }.controlSize(.small).lineLimit(1).disabled(dj.blocked || !dj.ready)
-        .padding(.horizontal,10).frame(height:32).background(Color.card,in:RoundedRectangle(cornerRadius:8))
-    }
-}
-
-struct StemButtons:View {
-    @ObservedObject var dj:Studio
-    let route:StemLayers
-    var body:some View {
-        HStack(spacing:5) {
-            Text("Keep "+dj.liveName).foregroundStyle(Color.dim)
-            chip("Voice",\.voice)
-            chip("Loop",\.loop).disabled(!route.voice)
-            chip("Hats",\.hats)
-            Text("Bring "+dj.idleName).foregroundStyle(Color.dim)
-            chip("Drums",\.drums).disabled(!route.bass)
-            chip("Bass",\.bass).disabled(!route.drums)
-        }.font(.caption.bold())
-    }
-    func chip(_ title:String,_ key:WritableKeyPath<StemLayers,Bool>)->some View {
-        let on=route[keyPath:key]
-        let incoming=key == \.bass || key == \.drums
-        let color:Color=(incoming != dj.liveA) ? .lime:.ice
-        return Button {
-            var changed=route
-            changed[keyPath:key].toggle()
-            if !changed.voice {changed.loop=false}
-            dj.setLayers(changed)
-        } label:{
-            Text(title).padding(.horizontal,8).frame(height:22)
-                .foregroundStyle(on ? Color.stage:Color.dim)
-                .background(on ? color:Color.stage,in:RoundedRectangle(cornerRadius:5))
-        }.buttonStyle(.plain).help(title+(on ? " on":" off")+" during the overlap. FULL restores the entire incoming track.")
-    }
 }

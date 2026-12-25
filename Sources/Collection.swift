@@ -21,8 +21,8 @@ extension Studio {
         }
     }
     func scanVoices(automatic:Bool=false) {
-        guard let a=current,let b=next,!mixing,scanning.isEmpty else{return}
-        let tracks=[a,b.track].filter{t in
+        guard let a=current,!mixing,scanning.isEmpty else{return}
+        let tracks=[a,next?.track].compactMap{$0}.filter{t in
             if automatic {return t.stems==nil && !attemptedStems.contains(t.id)}
             return t.stems == nil || StemCache.file(t,"stems")==nil
         }
@@ -57,7 +57,10 @@ extension Studio {
                         var kept=self.points
                         kept.out=self.output.waiting?.start
                         kept.entry=self.output.waiting?.entry
+                        // New stems refresh the same cues. Nothing for the DJ to undo.
+                        self.restoring=true
                         self.cue(fresh,using:kept)
+                        self.restoring=false
                     }
                     self.scheduleStemScan()
                 }
@@ -71,7 +74,7 @@ extension Studio {
         }
     }
     func jump() {
-        guard ready,!mixing,let m=next else{return}
+        guard ready,!mixing,let m=next,allowLive("jump to the mix") else{return}
         clearBrowse()
         seekTo(max(0,(output.waiting?.start ?? m.plan.start)-4))
         tick()
