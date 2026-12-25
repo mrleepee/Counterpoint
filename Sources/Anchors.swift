@@ -128,7 +128,7 @@ struct AnchorLane:View {
                     if dj.showStemDetail && peaks==nil {Text("Full mix").foregroundStyle(Color.dim)}
                     Text(caption).bold().foregroundStyle(tint)
                     Text(marked ? stamp(sliding ? center:endpoint):"Drag to set").monospacedDigit()
-                }.padding(5).background(.black.opacity(0.9),in:RoundedRectangle(cornerRadius:5)).padding(4)
+                }.padding(5).background(.black.opacity(0.9),in:RoundedRectangle(cornerRadius:5)).padding(4).padding(.leading,peaks==nil ? 0:46)
             }.clipped().contentShape(Rectangle())
             .onContinuousHover{phase in
                 if case let .active(p)=phase {hover=p.x} else{hover=nil}

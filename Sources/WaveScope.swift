@@ -54,8 +54,14 @@ struct WaveScope:View {
     // Say why a lane has no stems, next to the way to get them.
     func missing(_ t:Track)->some View {
         HStack(spacing:10) {
-            Text(t.title+" has no stems yet").foregroundStyle(.orange)
-            SeparateButton(dj:dj)
+            if dj.scanning==t.title {
+                ProgressView().controlSize(.small)
+                Text("Separating drums, bass and voice").foregroundStyle(.white)
+            } else {
+                Text(t.title+" has no stems yet").foregroundStyle(.orange).truncationMode(.middle)
+                    .frame(maxWidth:300).fixedSize(horizontal:t.title.count<24,vertical:false)
+                if dj.scanning.isEmpty {SeparateButton(dj:dj)}
+            }
         }.font(.callout.bold()).lineLimit(1).padding(.horizontal,10).padding(.vertical,5)
         .background(Color.stage,in:RoundedRectangle(cornerRadius:7)).padding(6)
     }

@@ -10,6 +10,7 @@ import SwiftUI
         try FileManager.default.createDirectory(at:folder,withIntermediateDirectories:true)
         defer {try? FileManager.default.removeItem(at:folder)}
         Crate.folder=folder.appendingPathComponent("Crate")
+        StemCache.local=folder.appendingPathComponent("Parts")
         let names=["First Light","Second Wind","Third Rail","Fourth Floor","Fifth Gear"]
         let tracks=try names.enumerated().map{i,name in
             try Synthetic.track(folder,"Test Artist - "+name,bpm:125+Double(i)*0.6,root:55*pow(2,Double(i%3)/12))
@@ -198,6 +199,29 @@ import SwiftUI
         precondition(ideas.count>1)
         try capture("stage-suggest")
         print("PASS suggestions leave late, enter early and change:",ideas.count,dj.suggestion)
+        // Two records with stems: lanes on both decks, and a mix made of parts.
+        let sung=try ["Sixth Sense","Seventh Wave"].enumerated().map{i,name in
+            try Synthetic.track(folder,"Test Artist - "+name,bpm:125+Double(i),root:55,sung:true)
+        }
+        dj.stopCue();dj.eject(true);dj.eject(false)
+        precondition(dj.current==nil && dj.next==nil)
+        dj.crate.tracks+=sung
+        dj.output.current(sung[0],try Audio(sung[0].id))
+        dj.current=sung[0];dj.rank()
+        dj.loadNext(dj.choices.first{$0.id==sung[1].id}!);wait{dj.ready}
+        dj.chooseLanding();wait{dj.ready}
+        precondition(dj.mode == .bridge && dj.bridge?.separated==2 && !dj.suggestion.contains("rough"),dj.suggestion)
+        dj.tuning=true;dj.tuneTab = .sound;dj.showStemDetail=true
+        try capture("stage-tune-stems-small",NSSize(width:1080,height:700))
+        try capture("stage-tune-stems")
+        var route=dj.bridge!.layers
+        route.hats.toggle()
+        dj.setLayers(route);wait{dj.ready}
+        precondition(dj.bridge?.layers==route && dj.points.layers==route)
+        dj.setLayers(nil);wait{dj.ready}
+        precondition(dj.mode == .bridge && dj.points.layers==nil)
+        dj.showStemDetail=false;dj.tuning=false
+        print("PASS stems on both decks, choose parts by hand and automatically")
         let sheet=NSHostingView(rootView:ShortcutSheet())
         sheet.frame=NSRect(origin:.zero,size:sheet.fittingSize)
         window.contentView=sheet

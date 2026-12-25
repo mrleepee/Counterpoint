@@ -123,9 +123,9 @@ struct FineTune:View {
         VStack(alignment:.leading,spacing:8) {
             Picker("Fine-tune",selection:$dj.tuneTab){
                 ForEach(TuneTab.allCases,id:\.self){t in Text(t.rawValue).tag(t)}
-            }.labelsHidden().pickerStyle(.segmented).controlSize(.large).frame(width:620)
+            }.labelsHidden().pickerStyle(.segmented).controlSize(.large).fixedSize()
             ScrollView {
-                VStack(alignment:.leading,spacing:4) {
+                VStack(alignment:.leading,spacing:2) {
                     switch dj.tuneTab {
                     case .points:points
                     case .sound:sound
@@ -141,7 +141,7 @@ struct FineTune:View {
         HStack(spacing:18) {
             HStack(spacing:8){control()}.frame(width:350,alignment:.leading)
             Text(words).font(.system(size:14)).foregroundStyle(Color.dim).lineLimit(2).frame(maxWidth:.infinity,alignment:.leading)
-        }.frame(minHeight:38)
+        }.frame(minHeight:36)
     }
     func label(_ text:String)->some View {
         Text(text).font(.system(size:13,weight:.semibold)).frame(width:84,alignment:.leading)
@@ -262,7 +262,7 @@ struct FineTune:View {
                 Divider()
                 Button("Ease back now"){dj.restoreTempo()}.disabled(dj.manual || dj.current==nil)
             }label:{Text(dj.drive.returning != 0 ? String(format:"%.1f s left",dj.drive.remaining):dj.lockedTempo ? "Held by Keep sync":dj.assist.duration)}
-            .frame(width:150).disabled(steady)
+            .frame(width:150,alignment:.leading).fixedSize().disabled(steady)
         }
     }
 
