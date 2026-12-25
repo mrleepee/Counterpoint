@@ -1,7 +1,7 @@
 # Counterpoint
 ## Technical description and product roadmap
 
-**Version 0.24.2 · 25 December 2026 · Native macOS development build**
+**Version 0.25.0 · 25 December 2026 · Native macOS development build**
 
 Counterpoint helps a DJ decide which record to play next, locate two musically useful moments and audition the transition before committing to it. Its main unit of work is a **directional pair**. A saved transition from one record to another contains creative choices that would make little sense in reverse. The application also supports independent two-deck mixing, offline set rendering and a separate two-to-five-track mashup workflow.
 
@@ -281,6 +281,10 @@ The two waveforms use 24 bars of their own track across the same width. The inco
 `leaveMix` abandons a running overlap over a quarter of a second and leaves the incoming deck loaded on hold. `takeOverMix` moves a running overlap to the manual desk at the same crossfader position, locks both decks to the live tempo and aligns their bars. Rendered stem and effect layers stop at that point, because the crossfader works on the original recordings. After Finish the shared tempo returns according to the Return setting.
 
 A local key monitor handles single-key shortcuts in Perform. It ignores open sheets and text fields. Undo keeps up to 60 snapshots of the queued record, its cues and method, the pads and the saved pairs. Automatic refreshes are not recorded. If the live record has changed since, undo restores pads and pairs and leaves the queued mix alone.
+
+### Effect pad (0.25)
+
+`EffectPad` puts ten choices on one row in both views. Five map to a `MixStyle` through `chooseStyle`. Four map to a single `BreakSlot` through `applyBreakdown`, which switches to a stem mix and so needs separated audio for both tracks. `padEffect` lights the button for what was really prepared, including a choice made by Auto. `padProblem` holds the reasons a pad cannot work, and a press shows it. When Prepare is paused, `hearing` records the request token so that only that preparation starts a rehearsal. The pad does not process the live output: an effect is rendered into the prepared mix.
 
 ### Live deck lock (0.21)
 

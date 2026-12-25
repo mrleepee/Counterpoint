@@ -108,7 +108,7 @@ import UniformTypeIdentifiers
     }
     @Published var scope="All tracks" {didSet {refreshPool()}}
     var stemGeneration=UUID()
-    private var token = UUID()
+    private(set) var token = UUID()
     func cancelPreparation(){token=UUID()}
     private var scan = UUID()
     let output = Playback()
@@ -119,6 +119,8 @@ import UniformTypeIdentifiers
     var playing: Bool { state.playing != 0 }
 
     private var compareOnLoad:URL?
+    // The request that a pressed effect is waiting to be heard on.
+    var hearing:UUID?
     func resume() {
         refreshSolco()
         discoverParts()
@@ -352,6 +354,7 @@ import UniformTypeIdentifiers
         bridge=item.bridge
         if bridge?.chosen==3 {
             suggestion="Filtered fade · Separate both tracks for stems"
+            if marks.breakdown != nil {issue="That effect needs the separated audio of both tracks. Separate stems in Fine-tune."}
         } else if let report=bridge,!report.hasHook,marks.breakdown?.contains(where:{$0.target == .voice && $0.amount>0})==true {
             suggestion=""
             issue="No vocal found near OUT. Vocal FX skipped. Move OUT or choose Record in Breakdown FX."
@@ -368,6 +371,7 @@ import UniformTypeIdentifiers
             compareOnLoad=nil
             if requested==match.id && !playing && !mixing {jump()}
         }
+        if hearing==token,!playing,!mixing {hearing=nil;rehearse(loop:repeatRehearsal)}
     }
     func toggle() {
         tick()

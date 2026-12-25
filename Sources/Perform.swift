@@ -165,6 +165,7 @@ struct PerformView:View {
         VStack(spacing:14) {
             StageStatus(dj:dj)
             StageWaves(dj:dj)
+            EffectPad(dj:dj,large:true)
             HStack(alignment:.top,spacing:18) {
                 VStack(spacing:12) {
                     if dj.manual {StageFader(dj:dj)}

@@ -1,4 +1,4 @@
-# Counterpoint 0.24.2 for Mac
+# Counterpoint 0.25.0 for Mac
 
 Two scrolling decks, stem effects, automatic mashups and interactive phrase maps. Requires Apple Silicon and macOS 14 or later. The app is ad hoc signed for development and has no Apple notarisation.
 
@@ -39,6 +39,15 @@ In **Perform** the playing deck is locked, so those clicks do nothing. **Rehears
 An orange warning appears when a record has a minute left and nothing is scheduled. It turns solid at 30 seconds and offers **Mix now**. Turn on **Safety fade** to mix into the other deck just before the record ends. If that deck is empty, Counterpoint uses the best unplayed match. Safety fade is off until you choose it.
 
 Choosing an energy direction reorders the list and leaves the cued record alone. If a drive is unplugged its tracks move to **Offline** with their cues, ratings and pairs, and return when it does. If the sound output changes, playback restarts on the new one.
+
+## Effects
+
+The row of effect buttons is always on screen, under the mix card in **Prepare** and under the waveforms in **Perform**. One press chooses how the playing track leaves the mix. Press the lit button again, or **No effect**, to take it off.
+
+- **Echo Out**, **Wash**, **Sweep**, **Drop** and **Roll** work on any two tracks that share a steady beat.
+- **Spinback**, **Tape Stop**, **Stutter** and **Riser** need stems on both tracks.
+
+In Prepare, with playback paused, you hear the mix with that effect straight away, and you can keep pressing to compare. While a track plays, the effect waits for the mix. **Mix now** uses it from the next bar. A dimmed button tells you why when you press it. **Fine-tune → Stems and effects** still has lengths, intensity and stacked effects.
 
 ## Flip decks
 

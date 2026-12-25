@@ -16,6 +16,7 @@ import SwiftUI
             try Synthetic.track(folder,"Test Artist - "+name,bpm:125+Double(i)*0.6,root:55*pow(2,Double(i%3)/12))
         }
         let a=tracks[0]
+        Playback.silent=true
         let dj=Studio()
         let before=dj.performing
         defer {dj.performing=before}
@@ -243,6 +244,33 @@ import SwiftUI
         precondition(dj.mode == .bridge && dj.points.layers==nil)
         dj.showStemDetail=false;dj.tuning=false
         print("PASS stems on both decks, choose parts by hand and automatically")
+        // Effects are one press away. Paused, the mix is heard at once.
+        precondition(!dj.playing && !dj.previewing)
+        for effect in PadEffect.allCases where effect != .none {
+            dj.pressEffect(effect)
+            wait{dj.ready && dj.previewing}
+            precondition(dj.padEffect==effect && dj.padProblem(effect)==nil && dj.issue.isEmpty,effect.rawValue+" "+dj.issue)
+        }
+        try capture("stage-effects")
+        try capture("stage-effects-small",NSSize(width:1080,height:700))
+        dj.pressEffect(.riser);wait{dj.ready && dj.previewing}
+        precondition(dj.padEffect==PadEffect.none && dj.points.breakdown==nil)
+        stopPreview();dj.tick()
+        dj.performing=true
+        dj.pressEffect(.echo);wait{dj.ready}
+        precondition(dj.padEffect == .echo && !dj.previewing)
+        try capture("stage-effects-perform")
+        try capture("stage-effects-perform-small",NSSize(width:1080,height:700))
+        dj.performing=false
+        // Without stems the last four say why, and leave the mix alone.
+        let kept=dj.next!
+        dj.loadNext(dj.choices.first{$0.track.stems==nil && $0.sync}!);wait{dj.ready}
+        let plain=dj.points
+        dj.pressEffect(.spin)
+        precondition(dj.issue.contains("stems") && dj.points==plain && !dj.previewing)
+        dj.issue=""
+        dj.loadNext(kept);wait{dj.ready}
+        print("PASS every effect works from its pad and is heard at once")
         let sheet=NSHostingView(rootView:ShortcutSheet())
         sheet.frame=NSRect(origin:.zero,size:sheet.fittingSize)
         window.contentView=sheet

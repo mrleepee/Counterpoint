@@ -10,7 +10,7 @@ struct PrepareView:View {
     let size:CGSize
     var compact:Bool {size.height<800}
     // Leaves the list about 280 points, or what is left in a small window.
-    var lane:CGFloat {min(190,max(dj.showStemDetail ? 80:57,(size.height-730)/2))}
+    var lane:CGFloat {min(190,max(dj.showStemDetail ? 80:57,(size.height-768)/2))}
     var body:some View {
         VStack(spacing:compact ? 6:10) {
             HStack(spacing:14) {
@@ -54,6 +54,7 @@ struct MixCard:View {
             }.lineLimit(1).frame(height:24)
             if waves {WaveScope(dj:dj,bars:$bars,height:lane)}
             if dj.manual {byHand} else {actions}
+            EffectPad(dj:dj)
         }.padding(12).background(Color.card,in:RoundedRectangle(cornerRadius:12))
     }
     var suggest:some View {

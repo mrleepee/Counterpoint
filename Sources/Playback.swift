@@ -8,6 +8,8 @@ final class Playback {
     private(set) var waiting: Prepared?
     // True once playback has been asked for, so a stopped engine means a lost device.
     private(set) var wanted = false
+    // Interface tests render by hand and must never reach the speakers.
+    static var silent = false
     var stopped: Bool { wanted && !engine.isRunning }
     var onChange: (() -> Void)?
     private var watcher: NSObjectProtocol?
@@ -27,6 +29,7 @@ final class Playback {
         try engine.start()
     }
     func start() throws {
+        guard !Self.silent else {return}
         if node == nil {
             let format = AVAudioFormat(standardFormatWithSampleRate:48000,channels:2)!
             let source = AVAudioSourceNode(format:format) { _,_,n,raw in
