@@ -155,6 +155,7 @@ struct Deck:View {
         Menu {
             if let map=arrangement {cueMenu(t,map)}
             Button("Inspect stems…"){dj.stopCue();dj.inspecting=t}.disabled(dj.blocked || dj.playing)
+            Button("Swap A and B"){dj.flipDecks()}.disabled(!dj.canFlip)
             Divider()
             Button(sideA ? "Eject A":"Eject B"){dj.eject(sideA)}.disabled(!dj.canEject(sideA))
         }label:{Image(systemName:"ellipsis.circle").font(.system(size:16))}

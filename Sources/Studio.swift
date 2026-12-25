@@ -14,6 +14,7 @@ import UniformTypeIdentifiers
     @Published var assist=Assist(){didSet{assist.apply();updateAssist()}}
     @Published var repeatRehearsal=false
     @Published var tuning=false
+    @Published var tuneTab=TuneTab.points
     @Published var draft:CueDraft?
     @Published var drawnViews=[Bool:DrawnView]()
     @Published var preparingAudio:Audio?

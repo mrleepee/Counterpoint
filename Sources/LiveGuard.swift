@@ -7,7 +7,7 @@ extension Studio {
     var liveLocked:Bool {playing && !manual && !unlocked}
     func allowLive(_ action:String)->Bool {
         guard liveLocked,!NSEvent.modifierFlags.contains(.command) else{return true}
-        let text="Deck "+liveName+" is playing. Hold ⌘ to "+action+", or unlock it "+(performing ? "at the top.":"in Fine-tune.")
+        let text="Deck "+liveName+" is playing. Hold ⌘ to "+action+", or unlock it "+(performing ? "at the top.":"in Perform.")
         if issue != text {
             issue=text
             DispatchQueue.main.asyncAfter(deadline:.now()+6){if self.issue==text {self.issue=""}}
@@ -88,17 +88,6 @@ extension Studio {
         if after>before {issue="\(after) "+(after==1 ? "track is":"tracks are")+" offline. Cues and pairs are kept. Reconnect the drive to use them."}
         else if after<before {issue="\(before-after) "+(before-after==1 ? "track is":"tracks are")+" back."}
         rank(allowAuto:false);persist()
-    }
-}
-
-struct LiveLock:View {
-    @ObservedObject var dj:Studio
-    var body:some View {
-        Button{dj.unlocked.toggle();dj.issue=""}label:{
-            Label(dj.unlocked ? "Unlocked":"Locked",systemImage:dj.unlocked ? "lock.open.fill":"lock.fill").foregroundStyle(dj.unlocked ? Color.orange:.white)
-        }
-        .accessibilityLabel(dj.unlocked ? "Lock live deck":"Unlock live deck")
-        .help(dj.unlocked ? "The playing deck can be moved by a click. Click to lock it.":"The playing deck ignores seeks, hot cues, Rehearse, Retry and Go to mix. Hold ⌘ for one action, or click to unlock until the next handoff.")
     }
 }
 

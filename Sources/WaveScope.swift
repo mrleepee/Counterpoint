@@ -7,6 +7,7 @@ struct WaveScope:View {
 
     @State private var leftPeaks:WavePeaks?
     @State private var rightPeaks:WavePeaks?
+    @State private var bare=Set<URL>()
     func source(_ t:Track)->WavePeakSource {
         WavePeakSource(first:t.id==dj.current?.id,url:t.id,modified:t.modified,enabled:dj.showStemDetail,analysed:t.stems != nil,refreshing:!dj.scanning.isEmpty)
     }
@@ -19,6 +20,7 @@ struct WaveScope:View {
         }.value
         guard !Task.isCancelled else{return}
         if first {leftPeaks=peaks} else {rightPeaks=peaks}
+        if peaks==nil {bare.insert(track.id)} else {bare.remove(track.id)}
     }
     static let scales=[1,2,4,8,12,16,24,32]
     var body:some View {
@@ -40,12 +42,22 @@ struct WaveScope:View {
                         Text("Deck "+dj.idleName+" is empty").foregroundStyle(Color.dim)
                             .frame(maxWidth:.infinity).frame(height:height).background(.black.opacity(0.25))
                     }
+                    }.overlay(alignment:.bottomLeading){
+                        if dj.showStemDetail,let t=side==dj.liveA ? a:dj.next?.track,bare.contains(t.id) {missing(t)}
                     }.task(id:source(side==dj.liveA ? a:dj.next?.track ?? a)){
                         if let t=side==dj.liveA ? a:dj.next?.track {await loadPeaks(t,side==dj.liveA)}
                     }
                 }
             }
         }.clipShape(RoundedRectangle(cornerRadius:8))
+    }
+    // Say why a lane has no stems, next to the way to get them.
+    func missing(_ t:Track)->some View {
+        HStack(spacing:10) {
+            Text(t.title+" has no stems yet").foregroundStyle(.orange)
+            SeparateButton(dj:dj)
+        }.font(.callout.bold()).lineLimit(1).padding(.horizontal,10).padding(.vertical,5)
+        .background(Color.stage,in:RoundedRectangle(cornerRadius:7)).padding(6)
     }
     func lane(_ t:Track,_ first:Bool,_ audio:Audio?,_ pos:Double,_ mark:Double?)->some View {
         let span=t.bar*Double(bars)

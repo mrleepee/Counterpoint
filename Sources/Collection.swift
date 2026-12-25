@@ -21,8 +21,8 @@ extension Studio {
         }
     }
     func scanVoices(automatic:Bool=false) {
-        guard let a=current,let b=next,!mixing,scanning.isEmpty else{return}
-        let tracks=[a,b.track].filter{t in
+        guard let a=current,!mixing,scanning.isEmpty else{return}
+        let tracks=[a,next?.track].compactMap{$0}.filter{t in
             if automatic {return t.stems==nil && !attemptedStems.contains(t.id)}
             return t.stems == nil || StemCache.file(t,"stems")==nil
         }

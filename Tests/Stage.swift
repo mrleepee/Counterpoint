@@ -149,8 +149,15 @@ import SwiftUI
         try capture("stage-prepare")
         try capture("stage-prepare-small",NSSize(width:1080,height:700))
         dj.tuning=true
-        try capture("stage-tune-small",NSSize(width:1080,height:700))
-        try capture("stage-tune")
+        for tab in TuneTab.allCases {
+            dj.tuneTab=tab
+            try capture("stage-tune-\(tab)-small",NSSize(width:1080,height:700))
+            try capture("stage-tune-\(tab)")
+        }
+        dj.tuneTab = .points
+        dj.showStemDetail=true
+        try capture("stage-no-stems")
+        dj.showStemDetail=false
         // Nothing above the list may move when Fine-tune, a message or a
         // change of deck position comes and goes.
         func places()->[NSRect] {
@@ -177,6 +184,20 @@ import SwiftUI
         dj.finishByHand()
         wait{dj.ready}
         precondition(dj.playing && dj.next?.track.title=="Fifth Gear")
+        // Suggestions leave late, come in early and differ from click to click.
+        setPlaying(0);dj.tick()
+        dj.changeOverlap(4);wait{dj.ready}
+        var ideas=[[Double]]()
+        for _ in 0..<4 {
+            dj.chooseLanding();wait{dj.ready}
+            let p=dj.plan!,from=dj.current!,to=dj.next!.track
+            precondition(p.bars==4 && p.out>=0.6*from.duration-0.01 && p.full<=0.4*to.duration+0.01,"\(p.out) \(p.full)")
+            precondition(!dj.suggestion.isEmpty && dj.issue.isEmpty,dj.issue)
+            if !ideas.contains([p.out,p.entry]) {ideas.append([p.out,p.entry])}
+        }
+        precondition(ideas.count>1)
+        try capture("stage-suggest")
+        print("PASS suggestions leave late, enter early and change:",ideas.count,dj.suggestion)
         let sheet=NSHostingView(rootView:ShortcutSheet())
         sheet.frame=NSRect(origin:.zero,size:sheet.fittingSize)
         window.contentView=sheet

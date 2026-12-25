@@ -5,7 +5,7 @@ extension Studio {
         tick()
         guard ready,!blocked,let p=plan else{return}
         if held && p.out<state.time {
-            issue="OUT has passed. Pick a future bar or use Align phrases."
+            issue="OUT has passed. Pick a future bar or use Line up phrases."
             return
         }
         guard armMix(held ? 1:0) != 0 else{tick();return}
@@ -38,35 +38,4 @@ extension Studio {
         cue(m,using:marks)
     }
 
-}
-
-struct StemButtons:View {
-    @ObservedObject var dj:Studio
-    let route:StemLayers
-    var body:some View {
-        HStack(spacing:5) {
-            Text("Keep "+dj.liveName).foregroundStyle(Color.dim)
-            chip("Voice",\.voice)
-            chip("Loop",\.loop).disabled(!route.voice)
-            chip("Hats",\.hats)
-            Text("Bring "+dj.idleName).foregroundStyle(Color.dim)
-            chip("Drums",\.drums).disabled(!route.bass)
-            chip("Bass",\.bass).disabled(!route.drums)
-        }.font(.caption.bold())
-    }
-    func chip(_ title:String,_ key:WritableKeyPath<StemLayers,Bool>)->some View {
-        let on=route[keyPath:key]
-        let incoming=key == \.bass || key == \.drums
-        let color:Color=(incoming != dj.liveA) ? .lime:.ice
-        return Button {
-            var changed=route
-            changed[keyPath:key].toggle()
-            if !changed.voice {changed.loop=false}
-            dj.setLayers(changed)
-        } label:{
-            Text(title).padding(.horizontal,8).frame(height:22)
-                .foregroundStyle(on ? Color.stage:Color.dim)
-                .background(on ? color:Color.stage,in:RoundedRectangle(cornerRadius:5))
-        }.buttonStyle(.plain).help(title+(on ? " on":" off")+" during the overlap. FULL restores the entire incoming track.")
-    }
 }

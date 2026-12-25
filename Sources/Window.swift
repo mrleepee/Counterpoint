@@ -110,7 +110,7 @@ struct WindowContent: View {
             Divider()
             Toggle("Show waves",isOn:$detail)
             Toggle("Auto-separate loaded decks",isOn:$dj.autoStems).disabled(!StemScan.enabled)
-            Toggle("Prepare five bridges",isOn:$dj.prefetch)
+            Toggle("Pre-build mixes for the top five",isOn:$dj.prefetch)
             Toggle("Safety fade before a record ends",isOn:$dj.safetyFade)
             Divider()
             Button("Start a new round"){dj.history.removeAll();dj.refreshPool();if dj.next==nil {dj.chooseBest()}}

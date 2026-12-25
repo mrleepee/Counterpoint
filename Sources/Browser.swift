@@ -159,7 +159,7 @@ struct Browser:View {
             return "\(dj.cueLength) bars · "+dj.transitionName
         }
         if dj.history.contains(m.id) {return "Played"}
-        if isBridge(m) {return "Stem bridge"}
+        if isBridge(m) {return dj.output.live.map{dj.pool.lookup($0,m.id) != nil}==true ? "Stem mix · ready":"Stem mix"}
         return m.sync ? m.plan.label+String(format:"  ·  %+.1f%%",m.delta):"Short fade"
     }
     func row(_ m:Match)->some View {

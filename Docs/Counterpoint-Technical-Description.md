@@ -1,7 +1,7 @@
 # Counterpoint
 ## Technical description and product roadmap
 
-**Version 0.23.0 · 24 December 2026 · Native macOS development build**
+**Version 0.24.0 · 25 December 2026 · Native macOS development build**
 
 Counterpoint helps a DJ decide which record to play next, locate two musically useful moments and audition the transition before committing to it. Its main unit of work is a **directional pair**. A saved transition from one record to another contains creative choices that would make little sense in reverse. The application also supports independent two-deck mixing, offline set rendering and a separate two-to-five-track mashup workflow.
 
@@ -44,7 +44,7 @@ The analysis found a short vocal pickup on B at 0:41.989, a quieter passage from
 
 1. Pause playback. Load the records in that order. Leave **Keep sync** off to test the return behaviour.
 2. Open **Stems** on B. Select Vocals with S, open the second vocal break and listen. Drag across the start of the vocal to repeat it. Add Drums or Bass with another S to check whether the singer has rhythmic support.
-3. Close the inspector. Choose **4 bars** and **End cues**. Place B's FULL at the vocal break near 0:52. Place A's OFF near 5:16.092. Alternatively work in Start cues and place OUT and IN using the table. Use Free for unsnapped placement.
+3. Close the inspector. Choose **4 bars** and **Mix end**. Place B's FULL at the vocal break near 0:52. Place A's OFF near 5:16.092. Alternatively work in Mix start and place OUT and IN using the table. Use Free for unsnapped placement.
 4. Rehearse Clean first to establish a reference. Repeat the rehearsal with the Stems transition. Compare the intelligibility of the outgoing words, the first incoming kick and whether B's first syllable is obscured.
 5. Stop before making changes. Use 10 ms nudges for a double attack, beat nudges for a misplaced accent and bar nudges for a phrase error. Save the preferred pair. Schedule only when ready to perform it.
 
@@ -219,7 +219,7 @@ StyleMemory separately records effect preferences for particular contexts. In th
 
 QuickMix searches for a useful two-bar exit using bass withdrawal, an audible singer, previous bass strength, phrase alignment and time within the recording. It looks for a drum-and-bass entrance with a low competing voice. Where the source lacks a suitable grid the basic plan can fall back to a short fade.
 
-**Find best** searches compatible, unplayed candidates in the current scope. **Suggest mix** works on the two records already loaded. **Align phrases** adjusts placement around the selected windows. A live-set suggestion needs additional lead time. A point behind the playhead cannot safely be scheduled.
+**Find best** searches compatible, unplayed candidates in the current scope. **Suggest a mix** works on the two records already loaded. **Line up phrases** adjusts placement around the selected windows. A live-set suggestion needs additional lead time. A point behind the playhead cannot safely be scheduled.
 
 Handoff scores candidate windows ending on or near phrase boundaries. It estimates preceding bass, overlap bass and drums, post-window bass and kick, vocal occupancy and landing energy. An outgoing vocal break receives an additional 1.8 points when it starts at a qualifying cue. A long wait and leading silence reduce the score. The incoming side rewards strong rhythm and a drop, penalising an empty runway and a singing overlap.
 
@@ -266,6 +266,12 @@ The Waves Stems toggle reads the cached three or six channel peak arrays on a ut
 
 Prepare shows the decks, one mix card and the track list. Every other control is in `FineTune`, which replaces the track list so that opening it never moves the decks or waveforms. Both views use the same Studio state and no control was removed. Messages are drawn over the bottom of the window by `Notices`, outside the layout, because inserting them resized the waveforms.
 
+### Suggestions and Fine-tune (0.24)
+
+`Handoff` used to charge for every bar of waiting, so a paused pair was sent out of the first record within about 16 bars. Exits now come from the last 40 percent of the outgoing record and entries land in the first 40 percent of the incoming one. Other places are used only if nothing fits. `Handoff.plans` returns up to four ideas at least four bars apart, and each click on Suggest a mix moves to the next.
+
+Fine-tune shows one of four tabs, with a sentence beside each control. A lane without stem audio says so and offers to separate the track.
+
 ### Perform view (0.22)
 
 Perform reads the same Studio state through `StageMoment`, which reduces it to one of nine moments and gives each a headline, a main action and a way back. Loading a record from Perform always holds it, so only the main button commits to a mix. If OUT has passed, Schedule keeps IN and moves OUT to the next phrase boundary with room for the whole overlap, or the next bar if there is none.
@@ -284,7 +290,7 @@ When the live deck is playing with nothing scheduled, the interface counts the r
 
 ### Editing invariants
 
-- Waves opens in Start cues and returns there after a suggested handoff. Clicks place the snapped start of each window and the selected bars extend forward. Start cues hold OUT and IN when the bar count changes. End cues try to hold OFF and FULL. If there is insufficient earlier material, the app may keep the starts and explain the shift.
+- Waves opens in Mix start and returns there after a suggested handoff. Clicks place the snapped start of each window and the selected bars extend forward. Mix start hold OUT and IN when the bar count changes. Mix end try to hold OFF and FULL. If there is insufficient earlier material, the app may keep the starts and explain the shift.
 - A drag spans boundaries. Dragging from the first line to the fifth selects four bars. Dragging backwards uses the earlier edge. The app chooses the nearest supported length among 2, 4, 6, 8 and 16. The length is shared, but the two starting points are independent.
 - Phrase, Bar, Beat and Free determine click placement. Option-drag slides the music under the line. The per-lane controls bypass snap for one-bar, one-beat or 10 ms changes.
 - Clear cues removes the active scheduled pair and begins a draft. Reset returns to suggestions. Neither clears saved pairs or numbered hot pads. Save persists the current direction, deck settings, assist options, effects and marks.
@@ -480,7 +486,7 @@ For *Risky* at 120.73 BPM, the IN follows listening feedback and the OUT remains
 | IN 0:41.989 | Bar 22 | DJ correction after listening. Enter as bass falls away and the short vocal remains. The previous 0:47.953 suggestion missed this change by three bars. A two-bar blend reaches FULL at 0:45.965. |
 | OUT 2:59.155 | Bar 91 | Bass and drums fall together. The vocal remains audible and other sounds continue. Let the next record supply the beat immediately. Fade or isolate the departing vocal and release by OFF 3:03.130. |
 
-The drum gap is strongest in the first bar. Some drums return during the second. A stem transition should suppress the returning outgoing drums if the incoming kick is already established. The four-bar example in section 1 targets a different landing. At this corrected IN, five bars would reach the sustained voice at 0:51.929. Five is outside the current preset lengths. A saved IN should stay fixed in Start cues. End cues deliberately recalculates IN to preserve FULL.
+The drum gap is strongest in the first bar. Some drums return during the second. A stem transition should suppress the returning outgoing drums if the incoming kick is already established. The four-bar example in section 1 targets a different landing. At this corrected IN, five bars would reach the sustained voice at 0:51.929. Five is outside the current preset lengths. A saved IN should stay fixed in Mix start. Mix end deliberately recalculates IN to preserve FULL.
 
 **Candidate detection.** Compare per-stem energy before and after each downbeat using levels relative to that stem's own strong passages. Require a minimum absolute activity floor so quiet separation residue does not win. Check persistence at beat resolution, then evaluate the whole overlap. Reward the disappearance of competing parts and the survival of a useful musical element. Penalise a second lead voice, simultaneous bass lines, silence, brief fills masquerading as structural changes and unstable timing. Rank sections together with the neighbouring record when available. Choose the top viable time per role, leave insufficiently supported choices unconfirmed and explain the main reason in the UI.
 

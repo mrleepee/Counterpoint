@@ -40,7 +40,7 @@ struct MixCard:View {
         if dj.previewing {return ("Rehearsing",.ice)}
         if dj.mixing {return (dj.headline,.white)}
         if !dj.ready {return ("Preparing the mix",.dim)}
-        if dj.playing && !dj.held {return ("Mix in "+clock(dj.state.wait),.lime)}
+        if dj.playing && !dj.held {return ("Mix in "+clock(dj.state.wait)+(dj.suggestion.isEmpty ? "":"  ·  "+dj.suggestion),.lime)}
         return (dj.suggestion.isEmpty ? dj.mixSummary(m):dj.suggestion,.dim)
     }
     var body:some View {
@@ -49,11 +49,17 @@ struct MixCard:View {
                 Text(title).font(.system(size:17,weight:.bold)).truncationMode(.middle).help(title)
                 Text(status.0).font(.system(size:13)).monospacedDigit().foregroundStyle(status.1).layoutPriority(1).help(status.0)
                 Spacer(minLength:0)
+                if dj.next != nil && !dj.manual {suggest}
                 if waves {zoom}
             }.lineLimit(1).frame(height:24)
             if waves {WaveScope(dj:dj,bars:$bars,height:lane)}
             if dj.manual {byHand} else {actions}
         }.padding(12).background(Color.card,in:RoundedRectangle(cornerRadius:12))
+    }
+    var suggest:some View {
+        Button{dj.chooseLanding()}label:{Label(dj.suggestion.isEmpty ? "Suggest a mix":"Another idea",systemImage:"wand.and.stars").frame(width:116)}
+            .disabled(!dj.ready || dj.blocked).fixedSize()
+            .help("Finds a good place to leave "+dj.liveName+" and bring in "+dj.idleName+". Click again for a different one.")
     }
     var zoom:some View {
         HStack(spacing:6) {
@@ -89,7 +95,7 @@ struct MixCard:View {
     var tune:some View {
         Button{dj.tuning.toggle()}label:{Label(dj.tuning ? "Tracks":"Fine-tune",systemImage:dj.tuning ? "music.note.list":"slider.horizontal.3").frame(width:88)}
             .buttonStyle(Pill(ink:dj.tuning ? .lime:.white))
-            .help(dj.tuning ? "Go back to the track list":"Cue tools, stems, effects, tempo, levels and manual mix")
+            .help(dj.tuning ? "Go back to the track list":"Mix points, stems and effects, tempo and level, and practice")
     }
     var byHand:some View {
         HStack(spacing:12) {
@@ -104,121 +110,214 @@ struct MixCard:View {
     }
 }
 
-// Tools for changing a mix by hand, in one row per job.
+// One job at a time, each control beside a sentence that says what it does.
+enum TuneTab:String,CaseIterable {
+    case points="Mix points",sound="Stems and effects",tempo="Tempo and level",practise="Practise"
+}
+
 struct FineTune:View {
     @ObservedObject var dj:Studio
     var ready:Bool {dj.ready && !dj.blocked}
+    var steady:Bool {dj.mixing || dj.previewing}
     var body:some View {
-        ScrollView {
-            VStack(spacing:6) {
-                row("Cue points") {cues}
-                row("Stems and FX") {stems}
-                row("Playing") {playing}
-                row("Tempo") {tempo}
-                row("Levels") {
-                    if dj.current != nil || dj.next != nil {
-                        level(true);level(false)
+        VStack(alignment:.leading,spacing:8) {
+            Picker("Fine-tune",selection:$dj.tuneTab){
+                ForEach(TuneTab.allCases,id:\.self){t in Text(t.rawValue).tag(t)}
+            }.labelsHidden().pickerStyle(.segmented).controlSize(.large).frame(width:620)
+            ScrollView {
+                VStack(alignment:.leading,spacing:4) {
+                    switch dj.tuneTab {
+                    case .points:points
+                    case .sound:sound
+                    case .tempo:tempo
+                    case .practise:practise
                     }
-                }
-                row("Decks") {decks}
-                if let report=dj.bridge,let a=dj.current,let m=dj.next {
-                    BridgeView(liveA:dj.liveA,report:report,a:a,b:m.track,progress:dj.state.progress,choose:dj.selectMode).disabled(!ready)
-                }
-                if dj.prefetch {BridgeShelf(dj:dj,pool:dj.pool)}
+                }.frame(maxWidth:.infinity,alignment:.leading)
             }
-        }.frame(maxHeight:.infinity)
+        }.padding(12).frame(maxWidth:.infinity,maxHeight:.infinity,alignment:.topLeading)
+        .background(Color.card,in:RoundedRectangle(cornerRadius:12))
     }
-    func row<Content:View>(_ name:String,@ViewBuilder _ content:()->Content)->some View {
-        HStack(spacing:9) {
-            Text(name).font(.system(size:13,weight:.bold)).frame(width:92,alignment:.leading)
-            content()
-            Spacer(minLength:0)
-        }.lineLimit(1).padding(.horizontal,12).frame(height:38).background(Color.card,in:RoundedRectangle(cornerRadius:8))
+    func row<Control:View>(_ words:String,@ViewBuilder _ control:()->Control)->some View {
+        HStack(spacing:18) {
+            HStack(spacing:8){control()}.frame(width:350,alignment:.leading)
+            Text(words).font(.system(size:14)).foregroundStyle(Color.dim).lineLimit(2).frame(maxWidth:.infinity,alignment:.leading)
+        }.frame(minHeight:38)
     }
-    @ViewBuilder var cues:some View {
-        Picker("Wave action",selection:$dj.waveTool){
-            ForEach(WaveTool.allCases,id:\.self){v in Text(v.rawValue).tag(v)}
-        }.labelsHidden().pickerStyle(.segmented).frame(width:220).disabled(dj.draft != nil || dj.manual)
-            .help("What a click on the large waves does. Start cues and End cues place the mix. Seek moves playback.")
-        Picker("Snap",selection:$dj.snapUnit){
-            ForEach(SnapUnit.allCases,id:\.self){v in Text(v.rawValue).tag(v)}
-        }.frame(width:125).help("Snap cues to this step")
-        Button("Suggest mix"){dj.chooseLanding()}.disabled(!ready || dj.plan?.bars==0 || dj.plan?.manualTiming==true)
-            .help("Suggest a future handoff and effects for this pair from the bass, vocals and phrase changes.")
-        Button("Align phrases"){dj.alignPhrases()}.disabled(!ready || dj.plan?.bars==0 || dj.plan?.manualTiming==true)
-            .help("Move both cues to matching phrase starts near where they are now.")
-        Button("Clear cues"){dj.clearMixCues()}.disabled(!dj.canMark)
-            .help("Clear OUT and IN. The live deck keeps playing and the transition goes on hold. Hot cues and saved pairs stay intact.")
-        Button("Reset cues"){dj.resetMixCues()}.disabled(!dj.canMark)
-            .help("Restore the suggested OUT, IN and length. Keep the transition style.")
+    func label(_ text:String)->some View {
+        Text(text).font(.system(size:13,weight:.semibold)).frame(width:84,alignment:.leading)
     }
-    @ViewBuilder var stems:some View {
-        Button("Edit mix…"){dj.editing=true}.disabled(!ready || dj.playing)
-            .help("Pause to compare styles, move cues and adjust the overlap")
-        Toggle("Stem lanes",isOn:$dj.showStemDetail).toggleStyle(.checkbox).help("Draw the separated parts in the large waves")
-        if let a=dj.current,let b=dj.next?.track,TransitionMode.bridge.canCompose(a,b) {
-            if a.stems != nil && b.stems != nil && dj.bridge?.separated != 1 && dj.bridge?.separated != 0 {
-                BreakdownButton(dj:dj)
-                Button("Auto stems"){dj.setLayers(nil)}.disabled(!ready)
+
+    @ViewBuilder var points:some View {
+        row(clickWords) {
+            label("A click sets")
+            Picker("A click on a wave sets",selection:$dj.waveTool){
+                ForEach(WaveTool.allCases,id:\.self){v in Text(v.rawValue).tag(v)}
+            }.labelsHidden().pickerStyle(.segmented).fixedSize().disabled(dj.draft != nil || dj.manual)
+        }
+        row(snapWords) {
+            label("Snap to")
+            Picker("Snap to",selection:$dj.snapUnit){
+                ForEach(SnapUnit.allCases,id:\.self){v in Text(v.rawValue).tag(v)}
+            }.labelsHidden().pickerStyle(.segmented).fixedSize()
+        }
+        row("Moves both points to the nearest place where a new phrase begins.") {
+            Button("Line up phrases"){dj.alignPhrases()}.disabled(!ready || dj.plan?.bars==0 || dj.plan?.manualTiming==true)
+        }
+        row("Goes back to the automatic points and length, and keeps your style.") {
+            Button("Start again"){dj.resetMixCues()}.disabled(!dj.canMark)
+        }
+    }
+    var clickWords:String {
+        switch dj.waveTool {
+        case .start:return "Click each large wave where the mix should start. Drag across a wave to draw the whole mix."
+        case .anchors:return "Click where "+dj.liveName+" should be silent, and where "+dj.idleName+" should be at full level."
+        case .seek:return "Click to move playback. The mix points stay where they are."
+        }
+    }
+    var snapWords:String {
+        switch dj.snapUnit {
+        case .phrase:return "Clicks move to the nearest phrase, usually 8 or 16 bars."
+        case .bar:return "Clicks move to the nearest bar."
+        case .beat:return "Clicks move to the nearest beat."
+        case .free:return "Points stay exactly where you click."
+        }
+    }
+
+    var pair:[Track] {[dj.current,dj.next?.track].compactMap{$0}}
+    @ViewBuilder var sound:some View {
+        row("Draws drums, bass and voice separately in the large waves.") {
+            Toggle("Show stems in the waves",isOn:$dj.showStemDetail).toggleStyle(.checkbox)
+        }
+        if let a=dj.current,let b=dj.next?.track,!TransitionMode.bridge.canCompose(a,b) {
+            row("These two don't share a steady beat, so their stems can't be layered.") {Text("No stem mix for this pair")}
+        } else if pair.contains(where:{$0.stems==nil}) || (dj.bridge?.separated ?? 2)<2 {
+            row(StemScan.enabled ? dj.bareStems+" Splitting a track into drums, bass and voice takes a few minutes. You can keep working.":"Stem separation isn't set up on this Mac.") {
+                SeparateButton(dj:dj)
+            }
+        } else {
+            row("Picks the parts for you from what is playing at the mix points.") {
+                Button("Choose parts for me"){dj.setLayers(nil)}.disabled(!ready)
                     .foregroundStyle(dj.mode == .bridge && dj.points.layers==nil ? Color.lime:.white)
-                    .help("Choose layers from vocal activity at the cues. The full incoming record returns by FULL.")
-                if let report=dj.bridge {StemButtons(dj:dj,route:report.layers).disabled(!ready)}
-            } else {
-                if StemScan.enabled {Button("Separate stems"){dj.scanVoices()}.disabled(dj.blocked || !dj.scanning.isEmpty)
-                    .help("Run local Demucs on both tracks. This can take several minutes.")}
-                Text("Separate both tracks for stem controls").foregroundStyle(Color.dim)
             }
-        } else {Text("Stem controls need two tracks with a steady beat").foregroundStyle(Color.dim)}
-    }
-    @ViewBuilder var playing:some View {
-        LiveLock(dj:dj)
-        Button(dj.pausedMix ? "Reset mix":"Go to mix"){dj.unwind();dj.jump()}.disabled(!dj.ready || (dj.blocked && !dj.pausedMix))
-            .help("Move the live deck to four seconds before the transition")
-        Button("Mix now"){dj.mix()}.disabled(!ready || !dj.playing)
-            .help("During playback, mix on the next bar or prepare a new bridge a few seconds ahead")
-        if let pass=dj.lastPass {
-            Button("Retry "+pass.direction){dj.retryPass()}.foregroundStyle(Color.ice).disabled(!ready)
-                .help("Pause and restore the previous mix four seconds before OUT, including both cues and effects")
+            if let route=dj.bridge?.layers {
+                row("What you still hear of "+dj.liveName+" during the mix.") {
+                    label("Keep from "+dj.liveName)
+                    chip("Voice",\.voice,route);chip("Loop voice",\.loop,route).disabled(!route.voice);chip("Hats",\.hats,route)
+                }
+                row("What you hear of "+dj.idleName+" during the mix. All of it plays once the mix ends.") {
+                    label("Bring in "+dj.idleName)
+                    chip("Drums",\.drums,route).disabled(!route.bass);chip("Bass",\.bass,route).disabled(!route.drums)
+                }
+            }
+            row("Adds stutters, echoes and risers that finish as "+dj.idleName+" takes over.") {BreakdownButton(dj:dj)}
         }
-        Toggle("Repeat rehearsal",isOn:$dj.repeatRehearsal).toggleStyle(.checkbox).disabled(dj.previewing)
-            .help("Repeat the approach, mix and landing until Stop. Only affects Rehearse.")
-        Toggle("Auto queue",isOn:$dj.automatic).toggleStyle(.checkbox).onChange(of:dj.automatic){_,on in if on && dj.next==nil {dj.chooseBest()}}
-            .help("Queue the highest-ranked unplayed track after each handoff. Turning this off keeps the current cue.")
-        if let m=dj.next {
-            Text("Rate this mix").foregroundStyle(Color.dim)
-            ForEach([true,false],id:\.self){like in
-                let selected=dj.crate.votes.contains{$0.pair == [dj.current?.id,m.id].compactMap{$0} && $0.like == like}
-                Button{dj.vote(like)}label:{Image(systemName:(like ? "hand.thumbsup":"hand.thumbsdown")+(selected ? ".fill":""))}
-                    .buttonStyle(.plain).disabled(!dj.ready || dj.previewing || dj.mixing).foregroundStyle(selected ? Color.lime:Color.dim)
-                    .accessibilityLabel(like ? "Like this mix":"Dislike this mix")
-                    .help(like ? "Prefer similar transitions":"Learn from this and try another match")
-            }
+        row("Hear this mix done in different styles, one after the other. Pause first.") {
+            Button("Compare styles…"){dj.editing=true}.disabled(!ready || dj.playing)
         }
     }
+    func chip(_ title:String,_ key:WritableKeyPath<StemLayers,Bool>,_ route:StemLayers)->some View {
+        let on=route[keyPath:key]
+        let incoming=key == \.bass || key == \.drums
+        let color:Color=(incoming != dj.liveA) ? .lime:.ice
+        return Button {
+            var changed=route
+            changed[keyPath:key].toggle()
+            if !changed.voice {changed.loop=false}
+            dj.setLayers(changed)
+        } label:{
+            Text(title).font(.system(size:13,weight:.semibold)).padding(.horizontal,10).frame(height:26)
+                .foregroundStyle(on ? Color.stage:.white)
+                .background(on ? color:Color.white.opacity(0.09),in:RoundedRectangle(cornerRadius:6))
+        }.buttonStyle(.plain).disabled(!ready).accessibilityAddTraits(on ? .isSelected:[])
+    }
+
     @ViewBuilder var tempo:some View {
-        Toggle("Keep sync",isOn:Binding(get:{dj.lockedTempo},set:dj.setLock))
-            .toggleStyle(.checkbox)
-            .disabled(dj.previewing || dj.mixing || (!dj.synced && !dj.lockedTempo))
-            .help("Lock both decks to the live tempo, including after FULL. Key lock preserves pitch. Keeps this pair instead of auto-queuing a third track.")
-        AssistControls(dj:dj).fixedSize()
-        if dj.ready,let track=dj.current {
-            Text(dj.lockedTempo ? String(format:"Locked at %.2f BPM",dj.desk.tempo):dj.manual ? "Manual":dj.synced ? String(format:"%@ follows %@ at %.2f BPM",dj.idleName,dj.liveName,dj.state.mixBPM>0 ? dj.state.mixBPM:dj.bpm(track,dj.liveA)):"No beat lock. Check by ear")
-                .font(.caption.monospacedDigit()).foregroundStyle(dj.synced ? Color.ice:Color.orange)
+        HStack(spacing:24) {
+            ForEach([true,false],id:\.self){left in
+                HStack(spacing:8) {
+                    Text(left ? "A":"B").bold().foregroundStyle(left ? Color.lime:.ice)
+                    DeckControls(dj:dj,left:left)
+                }.frame(maxWidth:.infinity)
+            }
+        }.frame(height:38)
+        row("Both tracks stay at one tempo, even after the mix ends.") {
+            Toggle("Keep sync",isOn:Binding(get:{dj.lockedTempo},set:dj.setLock)).toggleStyle(.checkbox)
+                .disabled(steady || (!dj.synced && !dj.lockedTempo))
+        }
+        row("Changing the tempo doesn't change the pitch.") {
+            Toggle("Key lock",isOn:$dj.assist.key).toggleStyle(.checkbox).disabled(steady)
+        }
+        row("Matches the loudness of "+dj.idleName+" to "+dj.liveName+" around the mix.") {
+            Toggle("Auto gain",isOn:$dj.assist.gain).toggleStyle(.checkbox).disabled(steady)
+            if dj.assist.gain && dj.ready {
+                Text(String(format:"%@ %+.1f dB",dj.idleName,20*log10(max(0.01,dj.drive.gain)))).font(.callout.monospacedDigit()).foregroundStyle(Color.ice)
+            }
+        }
+        row("How long the new track takes to ease back to its own tempo after the mix.") {
+            label("Ease back")
+            Menu {
+                Picker("After the mix",selection:$dj.assist.bars){
+                    ForEach([-1,0,2,4,6,8,16],id:\.self){n in Text(Assist(bars:n).duration).tag(n)}
+                }
+                Divider()
+                Button("Ease back now"){dj.restoreTempo()}.disabled(dj.manual || dj.current==nil)
+            }label:{Text(dj.drive.returning != 0 ? String(format:"%.1f s left",dj.drive.remaining):dj.lockedTempo ? "Held by Keep sync":dj.assist.duration)}
+            .frame(width:150).disabled(steady)
         }
     }
-    func level(_ left:Bool)->some View {
-        HStack(spacing:8) {
-            Text(left ? "A":"B").bold().foregroundStyle(left ? Color.lime:.ice)
-            DeckControls(dj:dj,left:left)
-        }.frame(maxWidth:.infinity)
+
+    @ViewBuilder var practise:some View {
+        row("Moves "+dj.liveName+" to four seconds before the mix. Then press Play.") {
+            Button(dj.pausedMix ? "Reset mix":"Go to the mix"){dj.unwind();dj.jump()}.disabled(!dj.ready || (dj.blocked && !dj.pausedMix))
+        }
+        row("Rehearse plays the mix again and again until you press Stop.") {
+            Toggle("Loop Rehearse",isOn:$dj.repeatRehearsal).toggleStyle(.checkbox).disabled(dj.previewing)
+        }
+        row("Gives you the crossfader and lets you run each deck yourself.") {
+            Button(dj.manual ? "Finish on "+(dj.finishLeft ? "A":"B"):"Mix by hand"){if dj.manual {dj.finishByHand()} else {dj.toggleManual()}}
+                .disabled(!dj.manual && !ready)
+        }
+        if let pass=dj.lastPass {
+            row("Pauses, and puts the last mix back so you can try it again.") {
+                Button("Retry "+pass.direction){dj.retryPass()}.disabled(!ready)
+            }
+        }
+        row("Loads the next best track each time a mix ends.") {
+            Toggle("Auto queue",isOn:$dj.automatic).toggleStyle(.checkbox)
+                .onChange(of:dj.automatic){_,on in if on && dj.next==nil {dj.chooseBest()}}
+        }
+        if let m=dj.next {
+            row("Your ratings change which tracks are suggested. Thumbs down also loads another one.") {
+                label("Rate this")
+                ForEach([true,false],id:\.self){like in
+                    let selected=dj.crate.votes.contains{$0.pair == [dj.current?.id,m.id].compactMap{$0} && $0.like == like}
+                    Button{dj.vote(like)}label:{Image(systemName:(like ? "hand.thumbsup":"hand.thumbsdown")+(selected ? ".fill":"")).font(.system(size:16))}
+                        .buttonStyle(.plain).disabled(!dj.ready || steady).foregroundStyle(selected ? Color.lime:.white)
+                        .accessibilityLabel(like ? "Like this mix":"Dislike this mix")
+                }
+            }
+        }
     }
-    @ViewBuilder var decks:some View {
-        Button(dj.manual ? "Finish on "+(dj.finishLeft ? "A":"B"):"Manual mix"){if dj.manual {dj.finishByHand()} else {dj.toggleManual()}}
-            .disabled(!dj.manual && !ready)
-            .help("Take control of both players and hold the schedule. A crossfader appears under the waves.")
-        Button("Flip A and B"){dj.flipDecks()}.disabled(!dj.canFlip)
-            .help("Swap A and B while keeping the same track playing. Available between mixes with both decks ready.")
-        Text("Manual mix gives you a crossfader and runs both decks separately.").foregroundStyle(Color.dim)
+}
+
+extension Studio {
+    // Names the loaded tracks that still need stems.
+    var bareStems:String {
+        let names=[current,next?.track].compactMap{$0}.filter{$0.stems==nil}.map{$0.title}
+        if names.isEmpty {return "Some saved stems are missing."}
+        return names.count==1 ? names[0]+" has no stems yet.":"Neither track has stems yet."
+    }
+}
+
+struct SeparateButton:View {
+    @ObservedObject var dj:Studio
+    var body:some View {
+        if dj.scanning.isEmpty {
+            Button("Separate stems"){dj.scanVoices()}.disabled(!StemScan.enabled || dj.mixing)
+        } else {
+            ProgressView().controlSize(.small)
+            Text("Separating "+dj.scanning).lineLimit(1)
+        }
     }
 }
 

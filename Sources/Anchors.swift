@@ -10,7 +10,7 @@ enum SnapUnit:String,CaseIterable {
     }
 }
 enum WaveTool:String,CaseIterable {
-    case start="Start cues",anchors="End cues",seek="Seek"
+    case start="Mix start",anchors="Mix end",seek="Playhead"
 }
 
 extension Studio {
@@ -47,13 +47,25 @@ extension Studio {
         if !playing && out<state.time {seekTo(max(0,out-4))}
         cue(m,using:marks)
     }
+    // Each click moves on to the next idea for this pair.
     func chooseLanding(){
         tick()
         guard let a=current,let m=next,ready,!blocked,let plan else{return}
-        guard let h=Handoff.plan(a,m,after:state.time,bars:plan.bars,lead:playing ? 8:2) else{
-            issue="No future handoff fits. Seek earlier or shorten the mix.";return
+        guard m.sync else{
+            issue="These two don't share a steady beat, so there is no safe suggestion. Click each large wave to choose the points.";return
         }
-        useHandoff(h)
+        let n=plan.bars>0 ? plan.bars:4
+        // A paused deck can move, so look at the whole record.
+        let list=Handoff.plans(a,m,after:playing ? state.time:0,bars:n,lead:playing ? 8:2)
+        guard !list.isEmpty else{issue="No room left for a \(n)-bar mix. Try fewer bars, or seek earlier.";return}
+        let now=list.firstIndex{abs(($0.cues.out ?? -1)-plan.out)<0.01 && abs(($0.cues.entry ?? -1)-plan.entry)<0.01}
+        if now==0,list.count==1 {issue="This is the only good place for a \(n)-bar mix. Try another length.";return}
+        let k=((now ?? -1)+1)%list.count
+        if !playing,let out=list[k].cues.out,out<state.time {seekTo(max(0,out-4))}
+        useHandoff(list[k])
+        if list.count>1 {suggestion+="  ·  \(k+1) of \(list.count)"}
+        let bare=[a,m.track].filter{$0.stems==nil}
+        if !bare.isEmpty {suggestion+="  ·  A rough guess, no stems on "+(bare.count==2 ? "A or B":bare[0].id==a.id ? liveName:idleName)}
     }
     func useHandoff(_ h:Handoff){
         waveTool = .start
@@ -83,6 +95,9 @@ struct AnchorLane:View {
         let name=first ? dj.liveName:dj.idleName
         return name+"  "+(dj.anchoring ? (first ? "OFF":"FULL"):(first ? "OUT":"IN"))
     }
+    var caption:String {
+        (first ? dj.liveName:dj.idleName)+"  "+(dj.anchoring ? (first ? "silent from":"full from"):"mix starts")
+    }
     var marked:Bool {dj.startCue(first) != nil}
     var body:some View {
         GeometryReader { geo in
@@ -111,7 +126,7 @@ struct AnchorLane:View {
                 Rectangle().fill(.white).frame(width:2).offset(x:w/2-1)
                 HStack(spacing:6){
                     if dj.showStemDetail && peaks==nil {Text("Full mix").foregroundStyle(Color.dim)}
-                    Text(tag).bold().foregroundStyle(tint)
+                    Text(caption).bold().foregroundStyle(tint)
                     Text(marked ? stamp(sliding ? center:endpoint):"Drag to set").monospacedDigit()
                 }.padding(5).background(.black.opacity(0.9),in:RoundedRectangle(cornerRadius:5)).padding(4)
             }.clipped().contentShape(Rectangle())
