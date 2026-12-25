@@ -15,6 +15,9 @@ extension Studio {
         return false
     }
 
+    // Moving around a record is part of preparing it. On stage it stays guarded.
+    func allowSeek(_ action:String)->Bool {!performing || allowLive(action)}
+
     // Seconds until the live record runs out, at the speed it is playing.
     var timeLeft:Double? {
         guard playing,!manual,!previewing,let a=current else{return nil}

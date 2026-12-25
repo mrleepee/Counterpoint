@@ -170,6 +170,9 @@ struct FineTune:View {
         }
     }
     var clickWords:String {
+        if dj.playing,dj.waveTool != .seek {
+            return "While "+dj.liveName+" plays, a click on its wave jumps there. Drag across it to draw the mix. A click on "+dj.idleName+" sets its point."
+        }
         switch dj.waveTool {
         case .start:return "Click each large wave where the mix should start. Drag across a wave to draw the whole mix."
         case .anchors:return "Click where "+dj.liveName+" should be silent, and where "+dj.idleName+" should be at full level."

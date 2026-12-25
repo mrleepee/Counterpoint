@@ -1,4 +1,4 @@
-# Counterpoint 0.24.1 for Mac
+# Counterpoint 0.24.2 for Mac
 
 Two scrolling decks, stem effects, automatic mashups and interactive phrase maps. Requires Apple Silicon and macOS 14 or later. The app is ad hoc signed for development and has no Apple notarisation.
 
@@ -32,7 +32,9 @@ Press **?** in Perform for the keyboard shortcuts. **⌘Z** undoes changes to cu
 
 ## Safe on stage
 
-The playing deck is locked. Clicks on its waveform, section strip and hot cues do nothing, and neither do **Rehearse**, **Retry** and **Go to mix**. Hold **⌘** for one action, or open the lock at the top of Perform. It locks again at the next handoff. **Pause** and **Mix now** always work, and **Manual mix** ignores the lock.
+In **Prepare**, click anywhere on the playing deck to jump there: its overview, its section strip, its large waveform or a hot cue. A scheduled mix stays scheduled if you land before it starts, and goes on hold if you jump past it. To set the mix start on a playing deck, drag across its large waveform, or jump there and press **Set OUT here**.
+
+In **Perform** the playing deck is locked, so those clicks do nothing. **Rehearse**, **Retry** and **Go to mix** are held back in both views while a deck plays. Hold **⌘** for one action, or open the lock at the top of Perform. It locks again at the next handoff. **Pause** and **Mix now** always work, and **Manual mix** ignores the lock.
 
 An orange warning appears when a record has a minute left and nothing is scheduled. It turns solid at 30 seconds and offers **Mix now**. Turn on **Safety fade** to mix into the other deck just before the record ends. If that deck is empty, Counterpoint uses the best unplayed match. Safety fade is off until you choose it.
 
@@ -44,9 +46,9 @@ Click **⋯ → Swap A and B** once both decks are ready. If B has taken over, i
 
 ## Scrub first, then set the mix
 
-Waves defaults to **Mix start** on launch and after **Find best** or **Suggest a mix**. Each click sets the beginning of the selected bars on that track, using Snap. The window extends right. Choose **Fine-tune → Mix points → Mix end** to place the end instead.
+Waves defaults to **Mix start** on launch and after **Find best** or **Suggest a mix**. Each click sets the beginning of the selected bars on that track, using Snap. On a playing deck a click jumps there instead, so drag to set the bars. The window extends right. Choose **Fine-tune → Mix points → Mix end** to place the end instead.
 
-Click or drag a top waveform to browse. Shift-drag for one-tenth movement. The deck time and Waves centre follow the pointer. Browsing the live deck seeks it and holds its schedule. Browsing the waiting deck leaves the prepared entry alone. Direct Play uses the browsed time. **Go to mix** or **Rehearse** returns to the prepared points.
+Click or drag a top waveform to browse. Shift-drag for one-tenth movement. The deck time and Waves centre follow the pointer. Browsing the live deck seeks it. Its mix stays scheduled unless you pass OUT. Browsing the waiting deck leaves the prepared entry alone. Direct Play uses the browsed time. **Go to mix** or **Rehearse** returns to the prepared points.
 
 With a deck overview selected, use **← / →** for a beat, **Shift + arrows** for a bar or **Option + arrows** for 10 ms. Press **Return** in Mix start or Mix end to set that exact point. On a detail wave, click or drag to set a cue or window. The same arrows then nudge the cue. Click the top waveform again to browse. **Fine-tune → Stems and effects → Show stems in the waves** shows three or six cached parts. Use **⋯ → Inspect stems** on the deck to create missing parts.
 

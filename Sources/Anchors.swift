@@ -52,7 +52,7 @@ extension Studio {
         tick()
         guard let a=current,let m=next,ready || draft != nil,!blocked else{return}
         guard m.sync else{
-            issue="These two don't share a steady beat, so there is no safe suggestion. Click each large wave to choose the points.";return
+            issue="These two don't share a steady beat, so there is no safe suggestion. Drag across each large wave to choose the points.";return
         }
         let n=cueLength>0 ? cueLength:4
         // A paused deck can move, so look at the whole record.
@@ -98,6 +98,8 @@ struct AnchorLane:View {
     var caption:String {
         (first ? dj.liveName:dj.idleName)+"  "+(dj.anchoring ? (first ? "silent from":"full from"):"mix starts")
     }
+    // The record people hear follows clicks. The other one takes a mix point.
+    var jumps:Bool {first && (dj.playing || dj.previewing)}
     var marked:Bool {dj.startCue(first) != nil}
     var body:some View {
         GeometryReader { geo in
@@ -118,10 +120,10 @@ struct AnchorLane:View {
                 }
                 if let brush {brush.overlay(from,span,w)}
                 else if let hover,offset==0 {
-                    let at=dj.snapUnit.snap(from+span*hover/w,track,map)
+                    let at=jumps ? from+span*hover/w:dj.snapUnit.snap(from+span*hover/w,track,map)
                     let x=(at-from)/span*w
-                    Rectangle().fill(.orange).frame(width:1).offset(x:x)
-                    Text(stamp(at)).monospacedDigit().foregroundStyle(.orange).padding(4).background(.black,in:Capsule()).offset(x:min(w-90,max(0,x+5)),y:21)
+                    Rectangle().fill(jumps ? .white:.orange).frame(width:1).offset(x:x)
+                    Text((jumps ? "Jump to ":"")+stamp(at)).monospacedDigit().fixedSize().foregroundStyle(jumps ? .white:.orange).padding(4).background(.black,in:Capsule()).offset(x:min(w-(jumps ? 150:90),max(0,x+5)),y:21)
                 }
                 Rectangle().fill(.white).frame(width:2).offset(x:w/2-1)
                 HStack(spacing:6){
@@ -143,18 +145,18 @@ struct AnchorLane:View {
                 }
             }.onEnded{v in
                 defer {brush=nil;sliding=false;offset=0;hover=nil}
-                dj.focusJog(first==dj.liveA,edit:true)
+                if sliding || brush != nil || !jumps {dj.focusJog(first==dj.liveA,edit:true)}
                 if brush != nil {
                     let base=visibleCenter,left=base-span/2
                     let range=dj.range(first,left+span*v.startLocation.x/w,left+span*v.location.x/w,track)
                     dj.drawBars(first,range.start,range.count,viewCenter:base,zoom:bars)
                     return
                 }
-                let seconds=sliding ? visibleCenter-v.translation.width/w*span:visibleCenter+(v.location.x/w-0.5)*span
-                dj.markWave(first,seconds)
+                if sliding {dj.markWave(first,visibleCenter-v.translation.width/w*span)}
+                else {dj.clickWave(first,visibleCenter+(v.location.x/w-0.5)*span)}
             })
             .overlay(Rectangle().stroke(dj.jogCue && dj.jogLeft==(first==dj.liveA) ? tint:.clear,lineWidth:2).allowsHitTesting(false))
-            .allowsHitTesting(dj.canMark)
+            .allowsHitTesting(dj.canMark || jumps)
             .overlay(alignment:.topTrailing){
                 HStack(spacing:4){
                     if first ? dj.browsingLive:dj.dragTime != nil {
@@ -165,7 +167,7 @@ struct AnchorLane:View {
                     CueNudges(dj:dj,first:first,track:track,endpoint:endpoint,tag:tag)
                 }.padding(3)
             }
-            .help("Drag across the music to select a window. Click to set "+tag+". Option-drag slides the music under the line.")
+            .help("Drag across the music to select a window. "+(jumps ? "Click to jump there now.":"Click to set "+tag+".")+" Option-drag slides the music under the line.")
         }.clipped().background(Color.card.opacity(0.46))
     }
     func stamp(_ t:Double)->String{

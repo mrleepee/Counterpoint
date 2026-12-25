@@ -9,8 +9,8 @@ struct CueDraft {
     var entry:Double?
     var bars:Int
     var prompt:String {
-        if out==nil && entry==nil {return "Drag a window on each wave or click to set OUT and IN"}
-        return out==nil ? "Drag or click the outgoing wave to set OUT":"Drag or click the incoming wave to set IN"
+        if out==nil && entry==nil {return "Drag across each wave to choose where the mix happens"}
+        return out==nil ? "Now drag across the outgoing wave to set OUT":"Now drag across the incoming wave to set IN"
     }
 }
 

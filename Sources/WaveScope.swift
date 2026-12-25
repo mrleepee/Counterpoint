@@ -81,7 +81,7 @@ struct WaveScope:View {
             WaveformInput(isA:first){fraction,edit in
                 let at=from+fraction*span
                 if cued || dj.manual {dj.scrub(first==dj.liveA,max(0,min(at,t.duration)),true);return}
-                guard !dj.blocked else{return}
+                guard first || !dj.blocked else{return}
                 guard at>=0,at<t.duration else{return}
                 dj.browse(first==dj.liveA,at)
             }

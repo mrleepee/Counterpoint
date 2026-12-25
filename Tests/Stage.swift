@@ -78,7 +78,24 @@ import SwiftUI
         try capture("prepare-main")
         dj.tuning=true
         try capture("prepare-tune")
-        dj.tuning=false;dj.performing=true
+        dj.tuning=false
+        // In Prepare a click jumps the playing record at once. The mix stays
+        // scheduled unless the jump passes its start.
+        let from=dj.state.time,start=dj.plan!.out
+        dj.clickWave(true,from-8)
+        precondition(abs(dj.state.time-from+8)<0.001 && dj.playing && !dj.held && dj.plan!.out==start && dj.issue.isEmpty,dj.issue)
+        try capture("prepare-jumped")
+        dj.clickWave(true,start+5)
+        precondition(abs(dj.state.time-start-5)<0.001 && dj.playing && dj.held && !dj.issue.isEmpty)
+        dj.browse(true,from)
+        precondition(abs(dj.state.time-from)<0.001 && dj.held)
+        dj.toggleSchedule();dj.clearBrowse()
+        precondition(!dj.held && dj.plan!.out==start)
+        dj.performing=true
+        dj.browse(true,from-8)
+        precondition(abs(dj.state.time-from)<0.001 && !dj.held && !dj.issue.isEmpty)
+        dj.issue=""
+        print("PASS a click jumps the playing record in Prepare and is refused in Perform")
         key(53)
         precondition(dj.held && dj.next?.id==first.id && dj.moment == .open)
         print("PASS choose, load, schedule and cancel from the keyboard")
@@ -171,7 +188,7 @@ import SwiftUI
             dj.tuning=true;precondition(places()==still)
             dj.tuning=false
             dj.browse(dj.liveA,dj.state.time+4)
-            precondition(!dj.issue.isEmpty && places()==still)
+            dj.issue="Test message";precondition(places()==still)
             dj.crateNotice="Test notice";precondition(places()==still)
             dj.issue="";dj.crateNotice=""
             dj.browse(!dj.liveA,40);precondition(places()==still)

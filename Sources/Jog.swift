@@ -17,14 +17,34 @@ extension Studio {
         let at=min(t.duration-0.01,max(0,seconds))
         focusJog(left,edit:false)
         if auditionSide==left {scrub(left,at,true);return}
+        if left==liveA,previewing || mixing {
+            issue=previewing ? "Stop Rehearse first, then click to jump.":pausedMix ? "The mix is paused partway. Play it to the end, then click to jump.":"Wait until the mix has finished, then click to jump."
+            return
+        }
         guard !working,!previewing,!mixing else{return}
         if manual || left==liveA {
-            guard left != liveA || allowLive("move the playhead") else{return}
+            guard left != liveA || allowSeek("move the playhead") else{return}
+            let scheduled=left==liveA && ready && !held && !manual
             scrub(left,at,true)
             if !manual {browsingLive=true}
+            if scheduled {keepSchedule()}
         }else{
             dragTime=at
         }
+    }
+    // A seek puts the mix on hold. A jump to anywhere before OUT need not.
+    private func keepSchedule() {
+        guard held,playing,let p=plan else{return}
+        if p.out>state.time+0.75,armMix(1) != 0 {
+            held=false;crate.returnHeld=false;issue=""
+            persist();tick()
+        } else {issue="You jumped past where the mix starts, so the mix is on hold. Choose a later start to schedule it again."}
+    }
+    // Clicks move a playing record. When it is paused they place the mix.
+    func clickWave(_ first:Bool,_ seconds:Double) {
+        tick()
+        if first,playing || previewing {browse(liveA,seconds)}
+        else {markWave(first,seconds)}
     }
     func placeBrowsedCue(_ first:Bool){
         guard marking,canMark,!previewing,!mixing else{return}

@@ -89,6 +89,8 @@ import SwiftUI
         }
         print("PASS energy choice reorders the list and keeps the cued record")
 
+        let view=dj.performing
+        dj.performing=true
         dj.storeHot(a,0,5)
         setPlaying(1);advance(10)
         let at=dj.state.time
@@ -107,6 +109,7 @@ import SwiftUI
         dj.browse(false,20)
         precondition(dj.deckTime(false)==20)
         dj.clearBrowse()
+        dj.performing=view
         print("PASS live deck ignores seeks, hot cues, Rehearse and Go to mix until unlocked")
 
         // Ending

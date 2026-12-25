@@ -1,7 +1,7 @@
 # Counterpoint
 ## Technical description and product roadmap
 
-**Version 0.24.1 · 25 December 2026 · Native macOS development build**
+**Version 0.24.2 · 25 December 2026 · Native macOS development build**
 
 Counterpoint helps a DJ decide which record to play next, locate two musically useful moments and audition the transition before committing to it. Its main unit of work is a **directional pair**. A saved transition from one record to another contains creative choices that would make little sense in reverse. The application also supports independent two-deck mixing, offline set rendering and a separate two-to-five-track mashup workflow.
 
@@ -256,7 +256,7 @@ The physical deck and its role are deliberately separate. When A hands off to B,
 
 The upper waveform is a transport surface. Mouse-down immediately maps horizontal position to source seconds. Subsequent drag movement uses full scale or one-tenth scale with Shift. The clock reads minutes, seconds and milliseconds. This is a coordinate display, not a guarantee of millisecond audio-device latency. The coloured section strip jumps to the beginning of the selected section. Mix shading and endpoint lines appear in Waves only.
 
-For the live deck the command seeks the native cursor and holds an armed transition. For the queued deck a separate browse position drives the visible clock, detail centre and direct Play command. It does not rebuild Prepared. Go to mix and Rehearse clear browse positions. Direct Play can take the queued deck from the browsed time, whereas an automatic transition still uses the prepared IN. Phones moves the separate monitor and manual mode works on independent deck positions.
+For the live deck the command seeks the native cursor and keeps an armed transition if OUT is still ahead. For the queued deck a separate browse position drives the visible clock, detail centre and direct Play command. It does not rebuild Prepared. Go to mix and Rehearse clear browse positions. Direct Play can take the queued deck from the browsed time, whereas an automatic transition still uses the prepared IN. Phones moves the separate monitor and manual mode works on independent deck positions.
 
 An AppKit responder takes focus after interaction with an overview or detail lane. Left and right move one beat. Shift moves one bar and Option moves 10 ms. A coloured outline indicates the target. In a cue tool, Return on a browsed overview transfers the current source coordinate without snapping. Clicking the centre in Waves uses the selected snap setting. After placing a point, arrows nudge that point and preserve overlap length. Text entry and other windows retain their own key handling.
 
@@ -284,7 +284,7 @@ A local key monitor handles single-key shortcuts in Perform. It ignores open she
 
 ### Live deck lock (0.21)
 
-Seeks, scrubs, hot cues, Rehearse, Retry and Go to mix check `allowLive` before they touch a playing deck. It refuses unless Command is held or the DJ has opened the lock. Every handoff closes it. Pause, Mix now, a direct take and Manual mix are deliberate live controls and do not check it. Editing the queued deck is unaffected.
+Rehearse, Retry and Go to mix check `allowLive` before they touch a playing deck. Seeks, scrubs and hot cues check `allowSeek`, which applies the same lock in Perform and allows them in Prepare (0.24.2). `clickWave` sends a click on the playing deck's large waveform to `browse` and any other click to `markWave`. A seek disarms the queued mix. `browse` arms it again in place when OUT is still more than 0.75 seconds ahead. It refuses unless Command is held or the DJ has opened the lock. Every handoff closes it. Pause, Mix now, a direct take and Manual mix are deliberate live controls and do not check it. Editing the queued deck is unaffected.
 
 When the live deck is playing with nothing scheduled, the interface counts the real time left at the current speed and warns at 60 and 30 seconds. Safety fade is optional. It starts the held mix while its length plus about two bars remain. With an empty deck it prepares a two-bar blend with the highest-ranked unplayed record at 45 seconds. With cues only half set it falls back to a two-bar blend at 20 seconds.
 
