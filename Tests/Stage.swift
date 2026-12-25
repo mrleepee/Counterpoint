@@ -197,6 +197,10 @@ import SwiftUI
             if !ideas.contains([p.out,p.entry]) {ideas.append([p.out,p.entry])}
         }
         precondition(ideas.count>1)
+        // It also fills in points that were cleared.
+        dj.clearMixCues();precondition(dj.draft != nil && !dj.ready)
+        dj.chooseLanding();wait{dj.ready}
+        precondition(dj.draft==nil && dj.issue.isEmpty)
         try capture("stage-suggest")
         print("PASS suggestions leave late, enter early and change:",ideas.count,dj.suggestion)
         // Two records with stems: lanes on both decks, and a mix made of parts.

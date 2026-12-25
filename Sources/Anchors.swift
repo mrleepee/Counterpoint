@@ -50,15 +50,15 @@ extension Studio {
     // Each click moves on to the next idea for this pair.
     func chooseLanding(){
         tick()
-        guard let a=current,let m=next,ready,!blocked,let plan else{return}
+        guard let a=current,let m=next,ready || draft != nil,!blocked else{return}
         guard m.sync else{
             issue="These two don't share a steady beat, so there is no safe suggestion. Click each large wave to choose the points.";return
         }
-        let n=plan.bars>0 ? plan.bars:4
+        let n=cueLength>0 ? cueLength:4
         // A paused deck can move, so look at the whole record.
         let list=Handoff.plans(a,m,after:playing ? state.time:0,bars:n,lead:playing ? 8:2)
         guard !list.isEmpty else{issue="No room left for a \(n)-bar mix. Try fewer bars, or seek earlier.";return}
-        let now=list.firstIndex{abs(($0.cues.out ?? -1)-plan.out)<0.01 && abs(($0.cues.entry ?? -1)-plan.entry)<0.01}
+        let now=draft != nil ? nil:list.firstIndex{abs(($0.cues.out ?? -1)-(plan?.out ?? -9))<0.01 && abs(($0.cues.entry ?? -1)-(plan?.entry ?? -9))<0.01}
         if now==0,list.count==1 {issue="This is the only good place for a \(n)-bar mix. Try another length.";return}
         let k=((now ?? -1)+1)%list.count
         if !playing,let out=list[k].cues.out,out<state.time {seekTo(max(0,out-4))}

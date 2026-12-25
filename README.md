@@ -1,4 +1,4 @@
-# Counterpoint 0.24.0 for Mac
+# Counterpoint 0.24.1 for Mac
 
 Two scrolling decks, stem effects, automatic mashups and interactive phrase maps. Requires Apple Silicon and macOS 14 or later. The app is ad hoc signed for development and has no Apple notarisation.
 
@@ -12,7 +12,7 @@ Prepare follows the order of the job. Load two decks, set the bars and the style
 
 | Place | What it holds |
 | --- | --- |
-| **Suggest a mix**, on the mix card | Finds a place to leave A in its last 40 percent and to enter B in its first 40 percent. Click **Another idea** for a different one. Without stems it is a rough guess, and says so. |
+| **Suggest a mix**, on the mix card | Finds a place to leave A in its last 40 percent and to enter B in its first 40 percent. Click it again for a different one. Without stems it is a rough guess, and says so. |
 | **Fine-tune → Mix points** | What a click on a wave sets, snapping, Line up phrases and Start again |
 | **Fine-tune → Stems and effects** | Stems in the waves, Separate stems, the parts to keep and bring in, Breakdown FX and Compare styles |
 | **Fine-tune → Tempo and level** | Volume, tempo, Keep sync, Key lock, Auto gain and the return to the original tempo |

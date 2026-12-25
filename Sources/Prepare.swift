@@ -49,7 +49,7 @@ struct MixCard:View {
                 Text(title).font(.system(size:17,weight:.bold)).truncationMode(.middle).help(title)
                 Text(status.0).font(.system(size:13)).monospacedDigit().foregroundStyle(status.1).layoutPriority(1).help(status.0)
                 Spacer(minLength:0)
-                if dj.next != nil && !dj.manual {suggest}
+                suggest
                 if waves {zoom}
             }.lineLimit(1).frame(height:24)
             if waves {WaveScope(dj:dj,bars:$bars,height:lane)}
@@ -57,9 +57,11 @@ struct MixCard:View {
         }.padding(12).background(Color.card,in:RoundedRectangle(cornerRadius:12))
     }
     var suggest:some View {
-        Button{dj.chooseLanding()}label:{Label(dj.suggestion.isEmpty ? "Suggest a mix":"Another idea",systemImage:"wand.and.stars").frame(width:116)}
-            .disabled(!dj.ready || dj.blocked).fixedSize()
-            .help("Finds a good place to leave "+dj.liveName+" and bring in "+dj.idleName+". Click again for a different one.")
+        // Same place and same name in every state, so it can always be found.
+        Button{if dj.next==nil {dj.chooseBest()} else {dj.chooseLanding()}}label:{
+            Label("Suggest a mix",systemImage:"wand.and.stars").fontWeight(.semibold).foregroundStyle(Color.lime)
+        }.disabled(dj.manual || dj.blocked || dj.working || (dj.next != nil && !dj.ready && dj.draft==nil)).fixedSize()
+            .help(dj.manual ? "Finish mixing by hand first.":dj.next==nil ? "Finds the best next track and where to mix it.":"Finds a good place to leave "+dj.liveName+" and bring in "+dj.idleName+". Click again for a different one.")
     }
     var zoom:some View {
         HStack(spacing:6) {
