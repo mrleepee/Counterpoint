@@ -54,8 +54,9 @@ struct Handoff {
                 let edge=(phrase ? 0.78:0)+(boundaries.contains(i) ? 0.55:0)
                 let hook=min(1,voice)*(low<0.6 ? 1.65:0.87)
                 let silence=mean(\.level,i-2,i,typical)<0.27 ? 1.7:0
-                // A quiet passage leaves the new record nothing to mix with.
-                let quiet=2.4*max(0,0.6-mean(\.level,i,j,typical))
+                // A quiet passage, or one just before OUT, leaves the new
+                // record nothing to mix with.
+                let quiet=2.4*max(0,0.6-min(mean(\.level,i-2,i,typical),mean(\.level,i,j,typical)))
                 strength=edge+1.6*change+hook+0.3*rhythm-wait-silence-quiet+(vocalStarts.contains(i) ? 1.8:0)
                 label=voice>0.36 ? (low<0.6 ? "vocal break":"last vocal"):change>0.45 ? "bass break":"end of a phrase"
             }else{
@@ -64,7 +65,7 @@ struct Handoff {
                 let accent=(drop ? 1.55:0)+(phrase ? 0.64:0)+0.9*lift
                 let drive=0.60*min(kick,1)+0.52*min(landing,1)+0.35*min(level,1)
                 let delay=0.8*bars[j].time/t.duration
-                strength=accent+drive+0.24*rhythm-empty-delay-1.35*voice
+                strength=accent+drive+0.24*rhythm-empty-delay-3.5*voice
                 label=drop ? "drop":kick>0.72 ? "drums":"start of a phrase"
             }
             let edge=Edge(start:start,strength:strength,voice:voice,drums:rhythm,bass:low,drop:lift,label:label)
