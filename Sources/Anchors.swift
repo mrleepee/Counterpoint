@@ -95,8 +95,11 @@ struct AnchorLane:View {
         let name=first ? dj.liveName:dj.idleName
         return name+"  "+(dj.anchoring ? (first ? "OFF":"FULL"):(first ? "OUT":"IN"))
     }
+    // After a jump the lane follows the playhead, so its label does too.
+    var follows:Bool {first && dj.browsingLive && !dj.previewing && !dj.mixing}
     var caption:String {
-        (first ? dj.liveName:dj.idleName)+"  "+(dj.anchoring ? (first ? "silent from":"full from"):"mix starts")
+        if follows {return dj.liveName+"  "+(dj.playing ? "playing at":"paused at")}
+        return (first ? dj.liveName:dj.idleName)+"  "+(dj.anchoring ? (first ? "silent from":"full from"):"mix starts")
     }
     // The record people hear follows clicks. The other one takes a mix point.
     var jumps:Bool {first && (dj.playing || dj.previewing)}
@@ -125,7 +128,7 @@ struct AnchorLane:View {
                 Rectangle().fill(.white).frame(width:2).offset(x:w/2-1)
                 HStack(spacing:6){
                     Text(caption).bold().foregroundStyle(tint)
-                    Text(marked ? stamp(sliding ? center:endpoint):"Drag to set").monospacedDigit()
+                    Text(label(center)).monospacedDigit()
                 }.padding(5).background(.black.opacity(0.9),in:RoundedRectangle(cornerRadius:5)).padding(4).padding(.leading,peaks==nil ? 0:46)
             }.clipped().contentShape(Rectangle())
             .onContinuousHover{phase in
@@ -186,6 +189,11 @@ struct AnchorLane:View {
             Text((jumps ? "Jump to ":"")+stamp(at)).monospacedDigit().fixedSize().foregroundStyle(color)
                 .padding(4).background(.black,in:Capsule()).offset(x:min(w-room,max(0,x+5)),y:21)
         }
+    }
+    func label(_ center:Double)->String {
+        if sliding {return stamp(center)}
+        if follows {return stamp(dj.state.time)}
+        return marked ? stamp(endpoint):"Drag to set"
     }
     func stamp(_ t:Double)->String{
         let ms=max(0,Int((t*1000).rounded()))
