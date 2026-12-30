@@ -1,4 +1,4 @@
-# Counterpoint 0.25.0 for Mac
+# Counterpoint 0.26.0 for Mac
 
 Two scrolling decks, stem effects, automatic mashups and interactive phrase maps. Requires Apple Silicon and macOS 14 or later. The app is ad hoc signed for development and has no Apple notarisation.
 
@@ -264,7 +264,7 @@ The separate MP3 has embedded chapters. This is a curated order with three compo
 
 The library and ratings live at `~/Library/Application Support/Counterpoint/Crate-v2.json`. Counterpoint reads older v1 data on first use. It copies the crate to `Backups` beside it before the first change each day and keeps 14 copies. A crate that cannot be opened is set aside, never replaced. It holds decoded decks in RAM. Supported inputs include MP3, WAV, AIFF, FLAC and unprotected M4A with one or two channels, 10 seconds to 15 minutes, at most 60 million frames per channel. A Homebrew FFmpeg installation handles certain native read failures including these house MP3s. Temporary PCM is discarded after decoding.
 
-**Separate stems** uses the existing local StemDeck runtime, FFmpeg, verified six-source Demucs checkpoint and Homebrew uv in offline mode. Allow several minutes per track. The app stores the drum, bass and vocal audio plus activity profiles in `~/Library/Caches/Counterpoint/Parts` by SHA-256. Allow about 32 MB per minute of music. Re-cue if the analysis finished during playback. With no stems the composer uses full-track fades and its own instruments.
+**Separate stems** uses the existing local StemDeck runtime, FFmpeg, verified six-source Demucs checkpoint and Homebrew uv in offline mode. It runs on the graphics chip and separates every section twice, because that chip can return wrong audio while other work shares it. A section whose passes do not agree is separated on the processor. **More → Go easy on the Mac while separating stems** is on by default. It rests between passes so the Mac stays usable. Turn it off to finish sooner. A change applies from the next track. The app stores the drum, bass and vocal audio plus activity profiles in `~/Library/Caches/Counterpoint/Parts` by SHA-256. Allow about 32 MB per minute of music. Re-cue if the analysis finished during playback. With no stems the composer uses full-track fades and its own instruments.
 
 The local development build includes prepared audio for the House Party recordings. The distribution ZIP includes only compact activity profiles. It omits recordings, separated audio, the model and runtime. On another Mac, use the same source files and run separation to reproduce the detailed stem edits.
 

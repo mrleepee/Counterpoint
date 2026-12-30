@@ -1,7 +1,7 @@
 # Counterpoint
 ## Technical description and product roadmap
 
-**Version 0.25.0 · 25 December 2026 · Native macOS development build**
+**Version 0.26.0 · 30 December 2026 · Native macOS development build**
 
 Counterpoint helps a DJ decide which record to play next, locate two musically useful moments and audition the transition before committing to it. Its main unit of work is a **directional pair**. A saved transition from one record to another contains creative choices that would make little sense in reverse. The application also supports independent two-deck mixing, offline set rendering and a separate two-to-five-track mashup workflow.
 
@@ -126,9 +126,13 @@ When the grid is weak the interface still lets the user choose a bar count. Both
 
 ### Local inference
 
-Tools/run-voices.sh locates the installed StemDeck runtime using uv offline. The Python process runs in isolated mode. Tools/voices.py verifies the SHA-256 digest of the installed checkpoint before loading the local Demucs HTDemucs model. There is no model download fallback. The code selects CPU inference with four Torch threads. This is a local, pretrained separator. Ratings in the DJ interface do not retrain its neural weights.
+Tools/run-voices.sh locates the installed StemDeck runtime using uv offline. The Python process runs in isolated mode. Tools/voices.py verifies the SHA-256 digest of the installed checkpoint before loading the local Demucs HTDemucs model. There is no model download fallback. The code uses PyTorch's Metal backend when it is available and the CPU otherwise. This is a local, pretrained separator. Ratings in the DJ interface do not retrain its neural weights.
 
 The StemDeck copy of FFmpeg decodes a stereo stream at 44,100 Hz. The worker centres and scales the signal, processes 24-second output blocks with neighbouring context and uses split inference with an overlap of 0.15. It retains the output samples belonging to each block. Each model source is looked up by name. This avoids depending on a particular ordering of model outputs.
+
+Metal inference can return wrong samples without raising an error while another process is using the graphics chip. In testing, two separations sharing the chip disagreed with the CPU by audible amounts, and one of three single-pass runs had wrong sections. `Separator` therefore runs each block until two passes agree within 0.0005 of the normalised output, for at most five passes. A block that never agrees, or any Metal runtime error, falls back to the CPU. A file lock lets only one separation run at a time.
+
+**More → Go easy on the Mac while separating stems** is on unless `FullSpeedStems` is set in the app's preferences. Gentle uses two Torch threads and rests after each pass for as long as the pass took. Full speed uses four threads without rests. `COUNTERPOINT_STEM_PACE=full` selects it on the command line, and `COUNTERPOINT_STEM_DEVICE=cpu` forces the processor for comparisons.
 
 The separator estimates six parts from a finished mix. It cannot recover original studio multitracks exactly. Shared reverb, doubled vocals, prominent synths and compression can leak between channels. A silent guitar channel can be correct for an electronic production. “Other” can contain pads, samples, strings, effects or instruments the other heads did not isolate.
 
@@ -442,6 +446,8 @@ After testing, verify the signed build, update this document and commit the rele
 | Tests/console.sh | Cue isolation, crossfade, deck swap, key lock, recovery, Classic levels, repeat, tempo reporting and click-free transport moves | Native objects from a current build |
 | Tests/walkthrough.sh Stage | Perform view states, keyboard, undo and redo, leaving a mix, taking over and offscreen layouts | None. It generates its own recordings |
 | Tests/walkthrough.sh Safety | Offline tracks, backups, a damaged crate, live lock, stable cues, end warnings and safety fade | None. It generates its own recordings |
+| Tests/walkthrough.sh Separation | Separation at both speeds, the gentle setting and Stop | StemDeck. It generates its own recording |
+| Tests/voices.sh | The double pass, disagreement, chip failure and pacing. With a recording, compares the graphics chip with the processor | StemDeck |
 | Tests/walkthrough.sh JogTests | Browsing, key focus, independent cues, direct Play and offscreen Waves | Local Move Your Body and Risky fixtures |
 | Tests/walkthrough.sh HouseSync | The two deck readouts agree during the real four-bar rehearsal and restore after Stop | Local crate, named recordings and cached profiles |
 | Tests/vocalmap.sh | Expected vocal cues and no fictitious vocals without stems | Same two recordings and profiles |

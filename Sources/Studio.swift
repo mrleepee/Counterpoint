@@ -95,6 +95,7 @@ import UniformTypeIdentifiers
             scheduleStemScan()
         }
     }
+    @Published var gentleStems = !StemScan.fullSpeed {didSet {StemScan.fullSpeed = !gentleStems}}
     var stemRequest=UUID()
     var attemptedStems=Set<URL>()
     let pool=BridgePool()

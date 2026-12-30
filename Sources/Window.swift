@@ -110,6 +110,7 @@ struct WindowContent: View {
             Divider()
             Toggle("Show waves",isOn:$detail)
             Toggle("Auto-separate loaded decks",isOn:$dj.autoStems).disabled(!StemScan.enabled)
+            Toggle("Go easy on the Mac while separating stems",isOn:$dj.gentleStems).disabled(!StemScan.enabled)
             Toggle("Pre-build mixes for the top five",isOn:$dj.prefetch)
             Toggle("Safety fade before a record ends",isOn:$dj.safetyFade)
             Divider()
