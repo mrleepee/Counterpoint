@@ -25,7 +25,8 @@ enum Synthetic {
             let hat=0.12*exp(-off*55)*noise
             let step=[0.0,3,5,7][(bar/2)%4],f=root*pow(2,step/12)
             let bass=quiet ? 0:0.16*sin(2 * .pi*f*t)*(phase>beat*0.3 ? 1:0.2)
-            let chord=0.05*(sin(2 * .pi*4*f*t)+sin(2 * .pi*4.76*f*t)+sin(2 * .pi*6*f*t))
+            // High enough that the bass reading without stems hears the break.
+            let chord=0.05*(sin(2 * .pi*8*f*t)+sin(2 * .pi*9.52*f*t)+sin(2 * .pi*12*f*t))
             let voice=sung && (quiet || (48..<56).contains(bar)) ? 0.2*sin(2 * .pi*4*f*t+3*sin(2 * .pi*5*t))*(phase<beat*0.8 ? 1:0):0
             l[i]=Float(kick+hat+bass+chord+voice);r[i]=Float(kick+hat*0.8+bass+chord*0.9+voice)
             guard sung else{continue}
