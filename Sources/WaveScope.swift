@@ -7,6 +7,7 @@ struct WaveScope:View {
 
     @State private var leftPeaks:WavePeaks?
     @State private var rightPeaks:WavePeaks?
+    @State private var bare=Set<URL>()
     func source(_ t:Track)->WavePeakSource {
         WavePeakSource(first:t.id==dj.current?.id,url:t.id,modified:t.modified,enabled:dj.showStemDetail,analysed:t.stems != nil,refreshing:!dj.scanning.isEmpty)
     }
@@ -19,42 +20,11 @@ struct WaveScope:View {
         }.value
         guard !Task.isCancelled else{return}
         if first {leftPeaks=peaks} else {rightPeaks=peaks}
+        if peaks==nil {bare.insert(track.id)} else {bare.remove(track.id)}
     }
     static let scales=[1,2,4,8,12,16,24,32]
     var body:some View {
         VStack(spacing:3) {
-            HStack(spacing:6){
-                if dj.manual {
-                    Label("Manual mix",systemImage:"slider.horizontal.3").foregroundStyle(Color.lime)
-                    Text("Click a waveform to seek  ·  Scheduled mix on hold").foregroundStyle(Color.dim)
-                } else {
-                BarSwitch(dj:dj)
-                Picker("Wave action",selection:$dj.waveTool){
-                    ForEach(WaveTool.allCases,id:\.self){v in Text(v.rawValue).tag(v)}
-                }.labelsHidden().pickerStyle(.segmented).frame(width:220).disabled(dj.draft != nil)
-                .help("Drag on either wave to draw the mix. Click to set the selected cue. Seek moves playback.")
-                if dj.marking {
-                    Picker("Snap",selection:$dj.snapUnit){
-                        ForEach(SnapUnit.allCases,id:\.self){v in Text(v.rawValue).tag(v)}
-                    }.frame(width:112)
-                }
-                }
-                Divider().frame(height:17)
-                if !dj.manual,dj.next != nil {CueTools(dj:dj)}
-                Button{dj.showStemDetail.toggle()}label:{
-                    Text(dj.showStemDetail ? "Full mix":"Stems").foregroundStyle(dj.showStemDetail ? Color.lime:.white)
-                }.accessibilityLabel("Show stem lanes").help("Switch between full waveform and cached stem lanes. Open Stems on a deck to separate it.")
-                if !dj.suggestion.isEmpty && dj.draft==nil {
-                    Text(dj.suggestion).font(.caption).foregroundStyle(Color.lime).lineLimit(1).help(dj.suggestion)
-                }
-                Spacer(minLength:0)
-                Button{zoom(1)}label:{Image(systemName:"minus.magnifyingglass")}.disabled(bars>=32).help("Zoom out")
-                Menu {
-                    ForEach(Self.scales,id:\.self){n in Button("\(n) "+(n==1 ? "bar":"bars")){bars=n}}
-                }label:{Text("\(bars) "+(bars==1 ? "bar":"bars")).monospacedDigit()}.frame(width:78)
-                Button{zoom(-1)}label:{Image(systemName:"plus.magnifyingglass")}.disabled(bars<=1).help("Zoom in")
-                Button{bars=12}label:{Image(systemName:"arrow.counterclockwise")}.help("Six bars either side of the playhead")
-            }.font(.callout).padding(.bottom,3)
             if let a=dj.current {
                 ForEach([true,false],id:\.self){side in
                     let pos=dj.auditionSide==side ? dj.phonePosition:dj.deckTime(side)
@@ -68,18 +38,32 @@ struct WaveScope:View {
                     } else if dj.liveA==side {lane(a,true,dj.output.live,pos,dj.manual ? nil:dj.actualStart)}
                     else if let b=dj.next?.track {
                         lane(b,false,dj.cueAudio,pos,dj.manual ? nil:dj.plan?.entry)
+                    } else {
+                        Text("Deck "+dj.idleName+" is empty").foregroundStyle(Color.dim)
+                            .frame(maxWidth:.infinity).frame(height:height).background(.black.opacity(0.25))
                     }
+                    }.overlay(alignment:.bottomLeading){
+                        if dj.showStemDetail,let t=side==dj.liveA ? a:dj.next?.track,bare.contains(t.id) {missing(t)}
                     }.task(id:source(side==dj.liveA ? a:dj.next?.track ?? a)){
                         if let t=side==dj.liveA ? a:dj.next?.track {await loadPeaks(t,side==dj.liveA)}
                     }
                 }
             }
-        }.padding(.horizontal,10).padding(.vertical,7)
-        .background(.black.opacity(0.47),in:RoundedRectangle(cornerRadius:10))
+        }.clipShape(RoundedRectangle(cornerRadius:8))
     }
-    func zoom(_ by:Int){
-        let index=Self.scales.firstIndex(of:bars) ?? 4
-        bars=Self.scales[min(Self.scales.count-1,max(0,index+by))]
+    // Say why a lane has no stems, next to the way to get them.
+    func missing(_ t:Track)->some View {
+        HStack(spacing:10) {
+            if dj.scanning==t.title {
+                ProgressView().controlSize(.small)
+                Text("Separating drums, bass and voice").foregroundStyle(.white)
+            } else {
+                Text(t.title+" has no stems yet").foregroundStyle(.orange).truncationMode(.middle)
+                    .frame(maxWidth:300).fixedSize(horizontal:t.title.count<24,vertical:false)
+                if dj.scanning.isEmpty {SeparateButton(dj:dj)}
+            }
+        }.font(.callout.bold()).lineLimit(1).padding(.horizontal,10).padding(.vertical,5)
+        .background(Color.stage,in:RoundedRectangle(cornerRadius:7)).padding(6)
     }
     func lane(_ t:Track,_ first:Bool,_ audio:Audio?,_ pos:Double,_ mark:Double?)->some View {
         let span=t.bar*Double(bars)
@@ -97,7 +81,7 @@ struct WaveScope:View {
             WaveformInput(isA:first){fraction,edit in
                 let at=from+fraction*span
                 if cued || dj.manual {dj.scrub(first==dj.liveA,max(0,min(at,t.duration)),true);return}
-                guard !dj.blocked else{return}
+                guard first || !dj.blocked else{return}
                 guard at>=0,at<t.duration else{return}
                 dj.browse(first==dj.liveA,at)
             }
@@ -116,6 +100,8 @@ struct ScopePlot:View {
     var arrangement:Arrangement?=nil
     var peaks:WavePeaks?=nil
     var audioOnly=false
+    // Where the playhead sits across the plot.
+    var now=0.5
     var body:some View {
         Canvas {ctx,size in
             if audioOnly {plot(&ctx,size);return}
@@ -154,11 +140,13 @@ struct ScopePlot:View {
             }
             if let peaks {peaks.paint(&ctx,size,from:from,span:span,duration:track.duration)}
             else {plot(&ctx,size)}
-            rect(0,0,w/2,h,.black.opacity(0.20))
+            rect(0,0,w*now,h,.black.opacity(0.20))
             for (index,time) in pads where (0..<8).contains(index) {
                 let c=HotCues.color(index)
-                rect(x(time),h-12,2,12,c)
-                ctx.draw(Text("\(index+1)").font(.caption2.bold()).foregroundColor(c),at:CGPoint(x:x(time)+7,y:h-7))
+                // Sit above IN, OUT, OFF and FULL when a cue shares their place.
+                let crowded=[mark,finish].contains{$0.map{abs(x($0)-x(time))<30}==true}
+                rect(x(time),h-(crowded ? 25:12),2,12,c)
+                ctx.draw(Text("\(index+1)").font(.caption2.bold()).foregroundColor(c),at:CGPoint(x:x(time)+7,y:h-(crowded ? 20:7)))
             }
             if let mark,let finish {
                 for (time,label) in [(mark,first ? "OUT":"IN"),(finish,first ? "OFF":"FULL")] {
@@ -167,8 +155,8 @@ struct ScopePlot:View {
                              at:CGPoint(x:x(time)+5,y:h-8),anchor:.leading)
                 }
             }
-            rect(w/2-2,0,4,h,.black.opacity(0.6))
-            rect(w/2-0.8,0,1.6,h,.white)
+            rect(w*now-2,0,4,h,.black.opacity(0.6))
+            rect(w*now-0.8,0,1.6,h,.white)
         }
     }
 

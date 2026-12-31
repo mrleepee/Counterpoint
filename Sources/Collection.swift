@@ -21,8 +21,8 @@ extension Studio {
         }
     }
     func scanVoices(automatic:Bool=false) {
-        guard let a=current,let b=next,!mixing,scanning.isEmpty else{return}
-        let tracks=[a,b.track].filter{t in
+        guard let a=current,!mixing,scanning.isEmpty else{return}
+        let tracks=[a,next?.track].compactMap{$0}.filter{t in
             if automatic {return t.stems==nil && !attemptedStems.contains(t.id)}
             return t.stems == nil || StemCache.file(t,"stems")==nil
         }
@@ -52,26 +52,30 @@ extension Studio {
                 DispatchQueue.main.async {
                     guard self.stemGeneration==generation else {return}
                     self.scanning=""
-                    if let fresh=self.next,self.ready,self.draft==nil,!self.blocked,!self.playing,!self.editing,
+                    if self.suggestWhenReady != nil {self.suggestAfterStems()}
+                    else if let fresh=self.next,self.ready,self.draft==nil,!self.blocked,!self.playing,!self.editing,
                        tracks.contains(where:{$0.id==fresh.id || $0.id==self.current?.id}){
                         var kept=self.points
                         kept.out=self.output.waiting?.start
                         kept.entry=self.output.waiting?.entry
+                        // New stems refresh the same cues. Nothing for the DJ to undo.
+                        self.restoring=true
                         self.cue(fresh,using:kept)
+                        self.restoring=false
                     }
                     self.scheduleStemScan()
                 }
             } catch {
                 DispatchQueue.main.async {
                     guard self.stemGeneration==generation else{return}
-                    self.scanning=""
+                    self.scanning="";self.suggestWhenReady=nil;self.suggestion=""
                     self.issue="Stem scan unavailable. Check the StemDeck six-stem installation and uv. The beat grid is still usable."
                 }
             }
         }
     }
     func jump() {
-        guard ready,!mixing,let m=next else{return}
+        guard ready,!mixing,let m=next,allowLive("jump to the mix") else{return}
         clearBrowse()
         seekTo(max(0,(output.waiting?.start ?? m.plan.start)-4))
         tick()

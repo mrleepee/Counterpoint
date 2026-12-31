@@ -1,0 +1,29 @@
+name: Mac build
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: mac-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: swift --version
+      - run: ./build.sh
+      - run: bash Tests/console.sh
+      - run: bash Tests/installer.sh
+      - run: bash Tests/walkthrough.sh Safety
+      - run: bash Tests/walkthrough.sh Stage
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screens
+          path: build/*.png
+          if-no-files-found: ignore

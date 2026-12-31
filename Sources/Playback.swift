@@ -6,7 +6,30 @@ final class Playback {
     var node: AVAudioSourceNode?
     private(set) var live: Audio?
     private(set) var waiting: Prepared?
+    // True once playback has been asked for, so a stopped engine means a lost device.
+    private(set) var wanted = false
+    // Interface tests render by hand and must never reach the speakers.
+    static var silent = false
+    var stopped: Bool { wanted && !engine.isRunning }
+    var onChange: (() -> Void)?
+    private var watcher: NSObjectProtocol?
+    init() {
+        watcher = NotificationCenter.default.addObserver(forName:.AVAudioEngineConfigurationChange,object:engine,queue:.main) { [weak self] _ in
+            self?.onChange?()
+        }
+    }
+    struct NoOutput: LocalizedError {
+        var errorDescription: String? { "No sound output is connected." }
+    }
+    // The engine stops itself when the device or its format changes.
+    func restart() throws {
+        engine.stop()
+        guard engine.outputNode.outputFormat(forBus:0).sampleRate > 0 else { throw NoOutput() }
+        engine.connect(engine.mainMixerNode,to:engine.outputNode,format:nil)
+        try engine.start()
+    }
     func start() throws {
+        guard !Self.silent else {return}
         if node == nil {
             let format = AVAudioFormat(standardFormatWithSampleRate:48000,channels:2)!
             let source = AVAudioSourceNode(format:format) { _,_,n,raw in
@@ -19,7 +42,8 @@ final class Playback {
             engine.connect(source,to:engine.mainMixerNode,format:format)
             node = source
         }
-        if !engine.isRunning {try engine.start()}
+        if !engine.isRunning {try wanted ? restart():engine.start()}
+        wanted = true
     }
     func current(_ t: Track, _ audio: Audio) {
         loadA(audio.clip(t))
@@ -44,5 +68,8 @@ final class Playback {
         live = nil
         waiting = nil
     }
-    deinit {engine.stop();reset()}
+    deinit {
+        if let watcher {NotificationCenter.default.removeObserver(watcher)}
+        engine.stop();reset()
+    }
 }

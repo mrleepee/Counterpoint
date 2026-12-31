@@ -1,7 +1,7 @@
 import Foundation
 import CryptoKit
 enum StemCache {
-    static let local=FileManager.default.urls(for:.cachesDirectory,in:.userDomainMask)[0].appendingPathComponent("Counterpoint/Parts")
+    static var local=FileManager.default.urls(for:.cachesDirectory,in:.userDomainMask)[0].appendingPathComponent("Counterpoint/Parts")
     static var included:URL {
         let base=Bundle.main.bundleURL
         let folder=base.pathExtension=="app" ? (Bundle.main.resourceURL ?? base):URL(fileURLWithPath:FileManager.default.currentDirectoryPath).appendingPathComponent("build")

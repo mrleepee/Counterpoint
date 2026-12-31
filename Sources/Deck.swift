@@ -29,37 +29,33 @@ struct Deck:View {
         VStack(alignment:.leading,spacing:6){
             HStack(spacing:9){
                 Text(sideA ? "A":"B").font(.system(size:13,weight:.heavy)).frame(width:25,height:25).foregroundStyle(Color.stage).background(color,in:RoundedRectangle(cornerRadius:6))
-                Text(track?.title ?? (a ? "Drop a track here":"Choose the next track")).font(.system(size:19,weight:.semibold))
+                // A long title takes the artist's place before it is cut short.
+                ViewThatFits(in:.horizontal) {
+                    HStack(spacing:9){name;Text(track?.artist ?? "").font(.system(size:14)).foregroundStyle(Color.dim)}
+                    name
+                }.help(track.map{$0.artist+" - "+$0.title} ?? "")
                 Spacer(minLength:4)
                 if let t=track {
-                    Text(String(format:"%.2f BPM",dj.displayedBPM(t,sideA))).font(.system(size:18,weight:.semibold,design:.rounded)).foregroundStyle(color)
+                    Text(t.key).foregroundStyle(Color.dim).fixedSize()
+                    Text(String(format:"%.2f",dj.displayedBPM(t,sideA))).font(.system(size:18,weight:.semibold,design:.rounded)).monospacedDigit().foregroundStyle(color).fixedSize()
                         .help(String(format:"Original %.2f BPM · displayed speed includes mix sync and tempo return",t.bpm))
-                    Button {dj.stopCue();dj.inspecting=t} label:{Label("Stems",systemImage:"waveform")}
-                        .controlSize(.small).disabled(dj.blocked || dj.playing)
-                        .help("Pause to inspect, solo and loop individual stems")
-                    Text(t.key).fontWeight(.bold)
-                    EjectButton(dj:dj,left:sideA)
+                    options(t)
                 }
-            }
-            HStack{
-                Text(track?.artist ?? "Drag a recording from the library or Finder").foregroundStyle(Color.dim).truncationMode(.tail)
-                Spacer()
-                if let t=track,let map=arrangement,!map.sections.isEmpty {PhraseStatus(map:map,track:t,position:pos)}
-                if track != nil {Text(label.uppercased()).font(.system(size:10,weight:.bold)).tracking(1.2).foregroundStyle(color)}
-            }
+            }.frame(height:26)
             if let t=track {
-                if let map=arrangement,!map.sections.isEmpty {
-                    SectionStrip(map:map,track:t,position:pos,live:a){time,edit in
-                        dj.browse(sideA,time)
-                    }
-                }
+                Group {
+                    if let map=arrangement,!map.sections.isEmpty {
+                        SectionStrip(map:map,track:t,position:pos,live:a){time,edit in
+                            dj.browse(sideA,time)
+                        }
+                    } else {Color.clear}
+                }.frame(height:18).zIndex(2)
                 waveform(t)
-                footer(t)
-                DeckControls(dj:dj,left:sideA)
+                controls(t)
                 PadRow(dj:dj,track:t,isA:a,position:pos)
             } else {
                 RoundedRectangle(cornerRadius:7).strokeBorder(color.opacity(0.35),style:StrokeStyle(lineWidth:1,dash:[5,4]))
-                    .overlay(Text("Drop a track here").foregroundStyle(color)).frame(height:126)
+                    .overlay(Text("Drag a recording from the library or Finder").foregroundStyle(color)).frame(height:152)
             }
         }.lineLimit(1).padding(13).frame(maxWidth:.infinity,alignment:.leading)
         .background(Color.card,in:RoundedRectangle(cornerRadius:12))
@@ -83,6 +79,9 @@ struct Deck:View {
             }
             return true
         }
+    }
+    var name:some View {
+        Text(track?.title ?? (a ? "Drop a track here":"Choose the next track")).font(.system(size:19,weight:.semibold))
     }
     func waveform(_ t:Track)->some View {
         GeometryReader{geo in
@@ -120,18 +119,48 @@ struct Deck:View {
         .overlay(RoundedRectangle(cornerRadius:4).stroke(dj.jogLeft==sideA && !dj.jogCue ? color:.clear,lineWidth:1))
         .help("Drag to scrub. Shift-drag for precision. Mix points are edited in Waves.")
     }
-    func footer(_ t:Track)->some View {
-        let time=dj.auditionSide==sideA ? dj.phonePosition:pos
-        return HStack(spacing:7){
-            Text(preciseClock(time)).font(.system(size:15,weight:.bold)).foregroundStyle(.white)
-            Text("−"+clock(t.duration-time)).foregroundStyle(Color.dim)
-            if dj.manual {Text(dj.lockedTempo ? "Bar sync":"Free tempo").foregroundStyle(Color.dim)}
-            else if let map=arrangement {cueMenu(t,map)}
-            Spacer(minLength:2)
-            if dj.jogLeft==sideA && !dj.jogCue {
-                Text("← → beat   ⇧ bar   ⌥ 10 ms").foregroundStyle(color)
+    // Play, listen and read the position. The rest is behind the dots.
+    func controls(_ t:Track)->some View {
+        let on=dj.running(sideA)
+        return HStack(spacing:8){
+            Button{dj.playDeck(sideA)}label:{
+                Label((on ? "Pause ":"Play ")+(sideA ? "A":"B"),systemImage:on ? "pause.fill":"play.fill")
+                    .font(.callout.bold()).frame(width:80,height:28)
+                    .background(a ? color:Color.stage,in:RoundedRectangle(cornerRadius:6))
+                    .foregroundStyle(a ? Color.stage:color)
+            }.buttonStyle(.plain).keyboardShortcut(a && !dj.manual ? KeyboardShortcut(.space,modifiers:[]):nil)
+                .disabled(dj.previewing || dj.working || (!a && (!dj.ready || dj.mixing)))
+                .help(dj.manual ? "Start or pause this deck independently":a ? "Play or pause this deck":"Switch directly to this deck at the browsed time or IN. The other deck stays loaded on hold.")
+            Button{dj.listen(sideA)}label:{
+                Label("Phones",systemImage:"headphones").font(.callout).frame(width:80,height:28)
+                    .foregroundStyle(cueing ? Color.stage:.pink)
+                    .background(cueing ? Color.pink:Color.stage,in:RoundedRectangle(cornerRadius:6))
+            }.buttonStyle(.plain).disabled(dj.working || (!a && dj.cueAudio==nil))
+                .help("Listen privately before the volume and crossfader. Choose headphones in Outputs.")
+            Text(preciseClock(pos)).font(.system(size:15,weight:.bold)).fixedSize()
+            Text("−"+clock(t.duration-pos)).font(.callout).foregroundStyle(Color.dim).fixedSize()
+            Spacer(minLength:0)
+            if cueing {
+                Button(dj.manual ? "Seek deck":dj.anchoring ? (a ? "Set OFF":"Set FULL"):a ? "Set OUT":"Set IN"){dj.markCue()}
+                    .disabled((!dj.ready && dj.draft==nil) || dj.previewing || dj.mixing)
+                    .help("Stop cueing and apply the headphone position to this deck.")
+            } else if let map=arrangement,!map.sections.isEmpty {
+                ViewThatFits(in:.horizontal){PhraseStatus(map:map,track:t,position:pos);Color.clear.frame(width:1,height:1)}
             }
-        }.font(.caption).monospacedDigit().frame(height:23)
+            Text(label).font(.callout.bold()).foregroundStyle(color).fixedSize()
+        }.monospacedDigit().frame(height:30)
+    }
+    var cueing:Bool {dj.auditionSide==sideA}
+    func options(_ t:Track)->some View {
+        Menu {
+            if let map=arrangement {cueMenu(t,map)}
+            Button("Inspect stems…"){dj.stopCue();dj.inspecting=t}.disabled(dj.blocked || dj.playing)
+            Button("Swap A and B"){dj.flipDecks()}.disabled(!dj.canFlip)
+            Divider()
+            Button(sideA ? "Eject A":"Eject B"){dj.eject(sideA)}.disabled(!dj.canEject(sideA))
+        }label:{Image(systemName:"ellipsis.circle").font(.system(size:16))}
+        .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
+        .accessibilityLabel("Deck "+(sideA ? "A":"B")+" options").help("Suggested cues, stems and eject")
     }
     func cueMenu(_ t:Track,_ map:Arrangement)->some View {
         Menu {
@@ -151,8 +180,8 @@ struct Deck:View {
                     if dj.marking {dj.markWave(a,s.start,snap:false)} else {dj.setPoint(a,time:s.start)}
                 }
             }
-        } label:{Text(dj.anchoring ? (a ? "OFF cue":"FULL cue"):a ? "Smart OUT":"Smart IN")}
-        .fixedSize().disabled(dj.blocked || !dj.canMark || (map.cues.isEmpty && map.vocalBreaks.isEmpty))
+        } label:{Text("Suggested "+(dj.anchoring ? (a ? "OFF":"FULL"):a ? "OUT":"IN")+" points")}
+        .disabled(dj.blocked || !dj.canMark || (map.cues.isEmpty && map.vocalBreaks.isEmpty))
         .help("Set a suggested transition point. Saved pads stay untouched.")
     }
 }

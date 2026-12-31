@@ -2,8 +2,16 @@ import Foundation
 import CryptoKit
 
 enum StemScan {
+    // Off by default: separation rests between passes so the Mac stays usable.
+    static var fullSpeed:Bool {
+        get {UserDefaults.standard.bool(forKey:"FullSpeedStems")}
+        set {UserDefaults.standard.set(newValue,forKey:"FullSpeedStems")}
+    }
     static let root=FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support/StemDeck")
+    // Interface tests must not start a real separation.
+    static var paused=false
     static var enabled:Bool {
+        if paused {return false}
         let paths=["/opt/homebrew/bin/uv",root.appendingPathComponent("runtime/python/bin/python3").path,root.appendingPathComponent("models/torch/hub/checkpoints/5c90dfd2-34c22ccb.th").path]
         return paths.allSatisfy{FileManager.default.fileExists(atPath:$0)}
     }
@@ -35,6 +43,7 @@ enum StemScan {
         let scratch=StemCache.local.appendingPathComponent(UUID().uuidString+".tmp")
         defer {try? fm.removeItem(at:scratch)}
         if six {task.arguments?.append(scratch.path)}
+        task.environment=ProcessInfo.processInfo.environment.merging(["COUNTERPOINT_STEM_PACE":fullSpeed ? "full":"gentle"]){_,new in new}
         task.standardOutput=file
         task.terminationHandler={_ in done.signal()}
         task.qualityOfService = .utility

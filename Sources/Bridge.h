@@ -29,6 +29,8 @@ int resetOverlap(void);
 CPDesk deskState(void);
 int manualMode(int on);
 void moveFader(double position);
+int takeOverMix(void);
+int leaveMix(void);
 void playManual(int live,int play);
 void scrubDeck(int live,double seconds);
 int latchTempo(int on);

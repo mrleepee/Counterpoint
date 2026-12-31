@@ -21,11 +21,12 @@ struct Browser:View {
                         Picker("Direction",selection:$dj.direction){
                             ForEach(Direction.allCases,id:\.self){d in Text(d.rawValue).tag(d)}
                         }.labelsHidden().pickerStyle(.segmented).frame(width:282)
-                            .onChange(of:dj.direction){_,_ in dj.rank();dj.chooseBest()}
+                            .onChange(of:dj.direction){_,_ in dj.rank(allowAuto:false)}
+                            .help("Reorder this list. The cued record stays where it is.")
                         Button("Find best"){dj.chooseBest()}.accessibilityLabel("Find best").help("Compare unplayed tracks and choose a future phrase, landing and mix treatment.").disabled(dj.blocked || dj.choices.isEmpty)
                     }
                 }.frame(height:32)
-                if solco {catalogue} else if dj.current==nil {unloaded} else {matches}
+                if solco {catalogue} else if dj.scope=="Offline" {offline} else if dj.current==nil {unloaded} else {matches}
             }
         }
     }
@@ -38,6 +39,7 @@ struct Browser:View {
                 item("Unplayed","play.circle",dj.choices.filter{!dj.history.contains($0.id)}.count)
                 item("Stem analysed","mic",dj.crate.tracks.filter{$0.stems != nil}.count)
                 item("Solco","link",dj.catalogue.count)
+                if let away=dj.crate.offline {item("Offline","externaldrive.badge.xmark",away.count)}
                 if !dj.groups.isEmpty {heading("CRATES").padding(.top,8)}
                 ForEach(dj.groups,id:\.self){group in
                     item(group,"music.note.list",dj.crate.tracks.filter{$0.crateName==group}.count)
@@ -92,6 +94,27 @@ struct Browser:View {
             return group && (query.isEmpty || track.name.localizedCaseInsensitiveContains(query))
         }
     }
+    var offline:some View {
+        VStack(alignment:.leading,spacing:6) {
+            HStack {
+                Text("These files are missing. Their cues, ratings and pairs are kept. Reconnect the drive to use them.").foregroundStyle(Color.dim)
+                Spacer()
+                Button("Check again"){dj.checkFiles()}
+            }
+            ScrollView {
+                LazyVStack(spacing:3){
+                    ForEach((dj.crate.offline ?? []).filter{query.isEmpty || $0.name.localizedCaseInsensitiveContains(query)}){ t in
+                        HStack {
+                            names(t.title,t.artist)
+                            Text(t.url.deletingLastPathComponent().path).font(.caption).foregroundStyle(Color.dim).truncationMode(.middle)
+                                .frame(maxWidth:360,alignment:.trailing)
+                            Button("Remove"){dj.remove(t)}.disabled(dj.blocked)
+                        }.lineLimit(1).padding(8).background(Color.card,in:RoundedRectangle(cornerRadius:6))
+                    }
+                }
+            }
+        }
+    }
     var unloaded:some View {
         ScrollView {
             LazyVStack(spacing:3){
@@ -114,7 +137,7 @@ struct Browser:View {
             HStack(spacing:10){
                 column("Match",49);column("Title");column("BPM",57);column("Key",41);column("Energy",57)
                 Text("Transition").frame(width:144,alignment:.leading)
-                Color.clear.frame(width:121,height:1)
+                Color.clear.frame(width:76,height:1)
             }.font(.caption).foregroundStyle(Color.dim).padding(.horizontal,8).frame(height:20)
             let list=filtered
             if list.isEmpty {empty(dj.choices.isEmpty ? "Add two local tracks to compare transitions.":"No matching tracks in this view.")}
@@ -136,7 +159,7 @@ struct Browser:View {
             return "\(dj.cueLength) bars · "+dj.transitionName
         }
         if dj.history.contains(m.id) {return "Played"}
-        if isBridge(m) {return "Stem bridge"}
+        if isBridge(m) {return dj.output.live.map{dj.pool.lookup($0,m.id) != nil}==true ? "Stem mix · ready":"Stem mix"}
         return m.sync ? m.plan.label+String(format:"  ·  %+.1f%%",m.delta):"Short fade"
     }
     func row(_ m:Match)->some View {
@@ -156,9 +179,8 @@ struct Browser:View {
             Text("\(Int(t.energy*100))").foregroundStyle(Color.ice).frame(width:57)
             Text(transition(m)).font(.caption).foregroundStyle(Color.dim).frame(width:144,alignment:.leading).help(m.explanation)
             HStack {
-                Button("Load "+dj.liveName){dj.dropTrack(t.id,onA:dj.liveA)}.buttonStyle(.plain).disabled(dj.blocked || dj.playing)
                 Button(selected ? "Loaded":"Cue "+dj.idleName){dj.cue(m,hold:false)}.disabled(dj.blocked || selected).tint(selected ? Color.ice:nil)
-            }.frame(width:105)
+            }.frame(width:76)
         }.lineLimit(1).padding(.horizontal,8).frame(height:45)
         .background(selected ? Color.ice.opacity(0.13):Color.card,in:RoundedRectangle(cornerRadius:6))
         .contextMenu {

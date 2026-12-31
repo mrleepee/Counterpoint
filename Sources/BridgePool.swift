@@ -63,3 +63,11 @@ struct BridgeOption:Identifiable {
         }
     }
 }
+
+extension Studio {
+    func refreshPool(){
+        guard prefetch,let a=current,let source=output.live,!working else{pool.reset();return}
+        guard progress.isEmpty else{return}
+        pool.prepare(a,source,choices.filter{!history.contains($0.id) && filter($0)})
+    }
+}

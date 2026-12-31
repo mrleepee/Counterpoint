@@ -11,7 +11,7 @@ struct BarSwitch:View {
                 Button {dj.changeOverlap(n)} label:{
                     Text(String(n)).font(.callout.bold()).frame(width:29,height:23)
                         .foregroundStyle(selected ? Color.stage:Color.white)
-                        .background(selected ? Color.orange:Color.card,in:RoundedRectangle(cornerRadius:5))
+                        .background(selected ? Color.orange:Color.white.opacity(0.075),in:RoundedRectangle(cornerRadius:5))
                 }.buttonStyle(.plain).disabled(!enabled)
                 .opacity(enabled ? 1:0.48)
                 .help(dj.lengthHint(n))
@@ -49,6 +49,7 @@ extension Studio {
     func changeOverlap(_ n:Int) {
         tick()
         guard canChangeOverlap(n),let p=plan else{return}
+        askedLength=n
         if draft != nil {draft?.bars=n;return}
         if anchoring,let marks=anchorMarks(p.clear,p.full,n){applyAnchors(marks);return}
         guard let marks=fittingMarks(n) else{return}
