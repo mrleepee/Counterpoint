@@ -8,7 +8,10 @@ enum StemScan {
         set {UserDefaults.standard.set(newValue,forKey:"FullSpeedStems")}
     }
     static let root=FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support/StemDeck")
+    // Interface tests must not start a real separation.
+    static var paused=false
     static var enabled:Bool {
+        if paused {return false}
         let paths=["/opt/homebrew/bin/uv",root.appendingPathComponent("runtime/python/bin/python3").path,root.appendingPathComponent("models/torch/hub/checkpoints/5c90dfd2-34c22ccb.th").path]
         return paths.allSatisfy{FileManager.default.fileExists(atPath:$0)}
     }

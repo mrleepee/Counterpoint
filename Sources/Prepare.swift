@@ -40,6 +40,10 @@ struct MixCard:View {
         if dj.previewing {return ("Rehearsing",.ice)}
         if dj.mixing {return (dj.headline,.white)}
         if !dj.ready {return ("Preparing the mix",.dim)}
+        // The singing in a mix set by hand is the DJ's choice, but never hidden.
+        if dj.vocalsClash {
+            return ((dj.playing && !dj.held ? "Mix in "+clock(dj.state.wait)+"  ·  ":"")+"Both tracks sing in this mix",.orange)
+        }
         if dj.playing && !dj.held {return ("Mix in "+clock(dj.state.wait)+(dj.suggestion.isEmpty ? "":"  ·  "+dj.suggestion),.lime)}
         return (dj.suggestion.isEmpty ? dj.mixSummary(m):dj.suggestion,.dim)
     }
@@ -63,7 +67,7 @@ struct MixCard:View {
         return Button{if dj.next==nil {dj.chooseBest()} else {dj.chooseLanding()}}label:{
             Label("Suggest a mix",systemImage:"wand.and.stars").fontWeight(.semibold).foregroundStyle(off ? Color.dim.opacity(0.6):.lime)
         }.disabled(off).fixedSize()
-            .help(dj.manual ? "Finish mixing by hand first.":dj.next==nil ? "Finds the best next track and where to mix it.":"Finds a good place to leave "+dj.liveName+" and bring in "+dj.idleName+". Click again for a different one.")
+            .help(dj.manual ? "Finish mixing by hand first.":dj.next==nil ? "Finds the best next track and where to mix it.":"Finds a break in "+dj.liveName+" to bring in "+dj.idleName+", without two vocals at once. Click again to leave from a different break.")
     }
     var zoom:some View {
         HStack(spacing:6) {

@@ -122,6 +122,12 @@ import UniformTypeIdentifiers
     private var compareOnLoad:URL?
     // The request that a pressed effect is waiting to be heard on.
     var hearing:UUID?
+    // The mix length the DJ picked for this pair, if any. Suggestions keep it.
+    var askedLength:Int?
+    // The pair waiting for its stems before a suggestion is made.
+    var suggestWhenReady:[URL]?
+    var attemptedSuggestion=false
+    var clashCheck:(key:String,clash:Bool)?
     func resume() {
         refreshSolco()
         discoverParts()
@@ -232,14 +238,15 @@ import UniformTypeIdentifiers
     func chooseBest() {
         guard !blocked,let a=current else{return}
         let options=choices.filter{!history.contains($0.id) && filter($0)}
-        let n=plan?.bars ?? 2
         let lead=playing ? 8.0:2.0
-        if let h=Handoff.best(a,options,after:state.time,bars:n>0 ? n:2,lead:lead){
+        if let h=Handoff.best(a,options,after:state.time,lead:lead){
             useHandoff(h)
+            // Keep the guess scheduled until stems can settle it.
+            if a.stems==nil || h.match.track.stems==nil,StemScan.enabled {awaitStems([a.id,h.match.id])}
         }else if let m=options.first(where:{!$0.sync && $0.plan.start>state.time+lead}) {
             mode = .blend;cue(m,using:PairCues(),hold:false)
             suggestion="Unsteady grid · short fade"
-        }else{issue="No unplayed match has room ahead. Seek earlier, shorten the mix or change the crate."}
+        }else{issue="No unplayed track has a place ahead that passes the mixing rules. Seek earlier or change the crate."}
     }
     func vote(_ like: Bool) {
         guard let a=current,let b=next else {return}
@@ -288,7 +295,8 @@ import UniformTypeIdentifiers
         if next != nil,!live,!compare,reuse==nil {remember(next?.id==m.id ? "cue change":"loading "+m.track.title)}
         suggestion=""
         let style=mode
-        if next?.id != m.id {drawnViews.removeAll()}
+        if next?.id != m.id {drawnViews.removeAll();askedLength=nil}
+        suggestWhenReady=nil
         var requested=edits ?? (next?.id==m.id ? points:PairCues())
         if !style.canCompose(a,m.track) {requested.breakdown=nil}
         if style == .blend && edits==nil && m.id != next?.id {requested.effect=points.effect}
@@ -326,7 +334,7 @@ import UniformTypeIdentifiers
                     guard self.token==request else{return}
                     self.tick()
                     if !self.held && self.playing && self.state.time>=item.start-0.08 {
-                        if !self.suggestion.isEmpty,let later=Handoff.plan(a,m,after:self.state.time,bars:item.bars,lead:6) {
+                        if !self.suggestion.isEmpty,let later=Handoff.plan(a,m,after:self.state.time,bars:self.askedLength,lead:6) {
                             self.mode=later.mode
                             self.cue(m,using:later.cues,hold:false,reuse:item.audio)
                             self.suggestion=later.reason

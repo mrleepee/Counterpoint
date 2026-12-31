@@ -15,6 +15,10 @@ struct Arrangement {
     let bassScale,voiceScale:Double
     let estimated:Bool
     let vocalBreaks:[Section]
+    // The bar, modulo eight, on which phrases start, and the bars where the
+    // drums, bass, voice or level clearly change.
+    let phase:Int
+    let changes:Set<Int>
 
     init(_ t:Track) {
         let signal=QuickMix.bars(t)
@@ -23,7 +27,9 @@ struct Arrangement {
         let scale=Levels(signal)
         bassScale=scale.bass
         voiceScale=scale.voice
-        var cuts=Self.phrases(signal,scale)
+        let found=Self.phrases(signal,scale)
+        var cuts=found.cuts
+        phase=found.phase;changes=found.changes
         // Keep a short sung pickup distinct from the instrumental gap following it.
         if t.stems != nil {
             for i in cuts where i+3<signal.count {
@@ -77,8 +83,8 @@ struct Arrangement {
 
     // Contrast two bars on either side. Use the strongest repeating phase
     // as a prior, allowing off-grid breaks and shorter pickup phrases.
-    private static func phrases(_ x:[Sample],_ scale:Levels)->[Int] {
-        guard x.count>=6 else{return x.isEmpty ? []:[0]}
+    private static func phrases(_ x:[Sample],_ scale:Levels)->(cuts:[Int],phase:Int,changes:Set<Int>) {
+        guard x.count>=6 else{return (x.isEmpty ? []:[0],0,[])}
         var scores=[Double](repeating:0,count:x.count)
         var votes=[Double](repeating:0,count:8)
         for i in 2..<(x.count-1) {
@@ -88,14 +94,15 @@ struct Arrangement {
             votes[i%8]+=scores[i]*scores[i]
         }
         let phase=votes.firstIndex(of:votes.max()!)!
-        var cuts=[0]
+        var cuts=[0],changes=Set<Int>()
         for i in 2..<(x.count-1) {
             let gap=i-cuts.last!
             let strong=scores[i]>0.54 && scores[i]>=scores[i-1] && scores[i]>scores[i+1]
+            if strong {changes.insert(i)}
             let regular=i%8==phase && gap>=4 && scores[i+1]<max(0.65,scores[i])
             if regular || (strong && gap>=2) || gap>=12 {cuts.append(i)}
         }
-        return cuts
+        return (cuts,phase,changes)
     }
 
     private static func classify(_ x:[Sample],_ cuts:[Int],_ scale:Levels,_ duration:Double)->[Section] {

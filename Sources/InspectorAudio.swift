@@ -98,7 +98,7 @@ final class InspectorAudio: @unchecked Sendable {
                             if dj.current?.id==track.id {dj.current=dj.crate.tracks[index]}
                             dj.pool.reset();dj.rank(allowAuto:false)
                             if let next=dj.choices.first(where:{$0.id==dj.next?.id}) {dj.next=next}
-                            dj.persist()
+                            dj.persist();dj.suggestAfterStems()
                         }
                     }
                     guard self.request==token else{return}
@@ -107,7 +107,7 @@ final class InspectorAudio: @unchecked Sendable {
                 }
             }catch{
                 DispatchQueue.main.async {
-                    if expand {dj.scanning=""}
+                    if expand {dj.scanning="";dj.suggestWhenReady=nil}
                     guard self.request==token else{return}
                     self.loading=false;self.error=error.localizedDescription
                 }

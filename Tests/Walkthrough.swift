@@ -163,6 +163,7 @@ import SwiftUI
         print("PASS private route exclusion, manual handoff and return, silent follow, live scrub")
         setPlaying(0);dj.tick()
         dj.history=[]
+        StemScan.paused=true
         dj.chooseBest()
         wait{dj.ready}
         precondition(dj.plan!.out>dj.state.time && !dj.suggestion.isEmpty)

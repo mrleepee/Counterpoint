@@ -54,24 +54,69 @@ extension Studio {
         guard m.sync else{
             issue="These two don't share a steady beat, so there is no safe suggestion. Drag across each large wave to choose the points.";return
         }
-        let n=cueLength>0 ? cueLength:4
+        // Only stems show where anyone sings. Separate first, then suggest.
+        let bare=[a,m.track].filter{$0.stems==nil}
+        if !bare.isEmpty,StemScan.enabled {
+            awaitStems([a.id,m.id])
+            return
+        }
         // A paused deck can move, so look at the whole record.
-        let list=Handoff.plans(a,m,after:playing ? state.time:0,bars:n,lead:playing ? 8:2)
-        guard !list.isEmpty else{issue="No room left for a \(n)-bar mix. Try fewer bars, or seek earlier.";return}
+        let list=Handoff.plans(a,m,after:playing ? state.time:0,bars:askedLength,lead:playing ? 8:2)
+        guard !list.isEmpty else{
+            issue=playing ? "Nothing ahead passes the mixing rules. Pause or seek earlier, or choose the points yourself.":"No place in this pair passes the mixing rules. Try another track, or choose the points yourself."
+            return
+        }
         let now=draft != nil ? nil:list.firstIndex{abs(($0.cues.out ?? -1)-(plan?.out ?? -9))<0.01 && abs(($0.cues.entry ?? -1)-(plan?.entry ?? -9))<0.01}
-        if now==0,list.count==1 {issue="This is the only good place for a \(n)-bar mix. Try another length.";return}
+        if now==0,list.count==1,points==list[0].cues {issue="This is the only place in this pair that passes the mixing rules.";return}
         let k=((now ?? -1)+1)%list.count
         if !playing,let out=list[k].cues.out,out<state.time {seekTo(max(0,out-4))}
         useHandoff(list[k])
+        if let asked=askedLength,list[k].clean,list[k].cues.blendBars != asked {suggestion+=", as no \(asked)-bar place passes"}
         if list.count>1 {suggestion+="  ·  \(k+1) of \(list.count)"}
-        let bare=[a,m.track].filter{$0.stems==nil}
-        if !bare.isEmpty {suggestion+="  ·  A rough guess, no stems on "+(bare.count==2 ? "A or B":bare[0].id==a.id ? liveName:idleName)}
+    }
+    func awaitStems(_ pair:[URL]){
+        suggestWhenReady=pair
+        suggestion=bareStems+" Separating, then suggesting"
+        if scanning.isEmpty {scanVoices()}
+        if scanning.isEmpty {suggestWhenReady=nil;suggestion=""}
+    }
+    // Called when separation ends, whichever button started it.
+    func suggestAfterStems(){
+        guard let pair=suggestWhenReady else{return}
+        guard pair==[current?.id,next?.id].compactMap({$0}) else{suggestWhenReady=nil;return}
+        if mixing || previewing {
+            suggestWhenReady=nil
+            if previewing {suggestion="Stems are ready. Click Suggest a mix"}
+            return
+        }
+        if [current,next?.track].contains(where:{$0?.stems==nil}) {
+            // Another pair was being separated. Its turn is over now.
+            if !attemptedSuggestion {attemptedSuggestion=true;scanVoices();return}
+            suggestWhenReady=nil;attemptedSuggestion=false
+            return
+        }
+        suggestWhenReady=nil;attemptedSuggestion=false
+        chooseLanding()
     }
     func useHandoff(_ h:Handoff){
         waveTool = .start
         mode=h.mode
         cue(h.match,using:h.cues,hold:false)
         suggestion=h.reason
+    }
+}
+
+extension Studio {
+    // Both records sing at some point in the mix as it is set up now.
+    var vocalsClash:Bool {
+        guard let a=current,let b=next?.track,let p=plan,!p.composed,!p.manualTiming,p.bars>0,
+              a.stems != nil,b.stems != nil else{return false}
+        let key="\(a.id.path)|\(b.id.path)|\(p.out)|\(p.entry)|\(p.bars)"
+        if let kept=clashCheck,kept.key==key {return kept.clash}
+        let x=Reading(a,liveMap),y=Reading(b,idleMap)
+        let clash=Reading.clash(x,x.beatIndex(p.out),y,y.beatIndex(p.entry),4*p.bars)
+        clashCheck=(key,clash)
+        return clash
     }
 }
 

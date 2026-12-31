@@ -1,4 +1,4 @@
-# Counterpoint 0.26.0 for Mac
+# Counterpoint 0.27.0 for Mac
 
 Two scrolling decks, stem effects, automatic mashups and interactive phrase maps. Requires Apple Silicon and macOS 14 or later. The app is ad hoc signed for development and has no Apple notarisation.
 
@@ -12,7 +12,7 @@ Prepare follows the order of the job. Load two decks, set the bars and the style
 
 | Place | What it holds |
 | --- | --- |
-| **Suggest a mix**, on the mix card | Finds a place to leave A in its last 40 percent and to enter B in its first 40 percent. Click it again for a different one. Without stems it is a rough guess, and says so. |
+| **Suggest a mix**, on the mix card | Leaves A inside a break and lands B on its full beat, never with two vocals at once. Click it again to leave from a different break. If no clean place exists, a two-bar effect covers the change. Tracks without stems are separated first. |
 | **Fine-tune → Mix points** | What a click on a wave sets, snapping, Line up phrases and Start again |
 | **Fine-tune → Stems and effects** | Stems in the waves, Separate stems, the parts to keep and bring in, Breakdown FX and Compare styles |
 | **Fine-tune → Tempo and level** | Volume, tempo, Keep sync, Key lock, Auto gain and the return to the original tempo |
@@ -69,7 +69,7 @@ Pause and choose **Inspect stems** from the **⋯** menu on a deck. Existing thr
 
 The deck BPMs show the mix clock during synced rehearsal and overlap. After FULL the incoming BPM follows tempo return. Hover for the original tempo. Manual timing leaves the decks independent.
 
-Enable **More → Auto-separate loaded decks** to analyse missing stems locally after loading a pair. This is opt-in because it uses the local StemDeck model and around 32 MB per minute of audio. **No stems** means vocal activity is unknown. A vocal break needs a strong vocal over reduced bass. **⋯ → Suggested OUT points** and **Suggested IN points** list these without changing hot cues. Choose **Mix start** to begin the fade there or **Mix end** to land there. **Suggest a mix** favours outgoing vocal breaks and penalises competing vocals.
+Enable **More → Auto-separate loaded decks** to analyse missing stems locally after loading a pair. This is opt-in because it uses the local StemDeck model and around 32 MB per minute of audio. **No stems** means vocal activity is unknown. A vocal break needs a strong vocal over reduced bass. **⋯ → Suggested OUT points** and **Suggested IN points** list these without changing hot cues. Choose **Mix start** to begin the fade there or **Mix end** to land there. **Suggest a mix** only leaves inside a break and rejects any place where both tracks sing. If a mix set by hand has both singing, the mix card says so in orange.
 
 ## Fine-tune by ear
 
@@ -93,7 +93,7 @@ In either cue mode, drag across the large waveform of the outgoing deck. Drag ac
 
 If a track has variable timing, a weak grid or too large a tempo difference, automatic sync stays off. Counterpoint initially suggests a three-second fade. Drawing or clicking **Mix bars** measures both windows from the outgoing track’s estimated BPM. The incoming track plays without beat matching and may drift. **Clean** and **Classic 50/50** remain available as fader-only transitions. Use **Rehearse** to check the result.
 
-**What Find best listens for.** Among up to eight compatible unplayed candidates in the active crate it scores future exits against possible entrances. It rewards phrase boundaries, bass withdrawals, a clear vocal and a strong incoming downbeat, penalising overlapping vocals, competing bass and long waits. **Stay close** is an energy preference in the initial ranking. The handoff and FX decisions use explicit musical rules. Stem separation uses the local model. With both stem files available, the planner selects an outgoing vocal or hats, the new rhythm and a short FX stack. Without stem analysis it chooses a roll or echo on a reliable grid. A missing audio cache can cause a filtered fade. Use **Separate stems** before suggesting again.
+**What Find best listens for.** Among up to eight compatible unplayed candidates in the active crate it looks for places that keep the mixing rules: leave inside a break where the bass is out, never two vocals, start and finish on a phrase, one bassline, and an arrival with drums and bass playing. It then prefers drop for drop, the second half of the outgoing track, moving drums, eight bars, fitting keys and a singer who finishes. **Stay close** is an energy preference in the initial ranking. The handoff and FX decisions use explicit musical rules. Stem separation uses the local model. A clean place gets a clean fade with a bass swap. Only when there is none does an echo or spinback take the outgoing track out over two bars. Tracks with stems are considered first, because nobody can tell where a track sings without them.
 
 **Playback assists.** Key lock preserves pitch during tempo changes. Auto gain measures six seconds before OUT and after FULL, skips quiet blocks and adjusts the new deck by up to 4 dB per transition, bounded to about 6 dB overall. The user faders stay independent. Return starts at the matched speed and eases back to native tempo over 2, 4, 6, 8 or 16 bars. Auto uses 2 bars up to 1%, 4 up to 3%, 8 up to 5%, otherwise 16. Off switches directly to the incoming deck setting. Keep sync postpones the return. Select **Return to original tempo now** to start it yourself.
 

@@ -203,15 +203,24 @@ import SwiftUI
         dj.finishByHand()
         wait{dj.ready}
         precondition(dj.playing && dj.next?.track.title=="Fifth Gear")
-        // Suggestions leave late, come in early and differ from click to click.
+        // Suggestions leave inside the break, on a phrase, and keep the length
+        // that was picked. Bars 32 to 40 are the only break in these records.
+        StemScan.paused=true
         setPlaying(0);dj.tick()
         dj.changeOverlap(4);wait{dj.ready}
+        func inBreak(_ p:CuePlan,_ t:Track)->Bool {
+            p.out>=t.downbeat+32*t.bar-0.01 && p.clear<=t.downbeat+40*t.bar+0.01
+        }
+        func onPhrase(_ seconds:Double,_ t:Track)->Bool {
+            let n=(seconds-t.downbeat)/t.bar/8
+            return abs(n-n.rounded())<0.01
+        }
         var ideas=[[Double]]()
         for _ in 0..<4 {
             dj.chooseLanding();wait{dj.ready}
             let p=dj.plan!,from=dj.current!,to=dj.next!.track
-            precondition(p.bars==4 && p.out>=0.6*from.duration-0.01 && p.full<=0.4*to.duration+0.01,"\(p.out) \(p.full)")
-            precondition(!dj.suggestion.isEmpty && dj.issue.isEmpty,dj.issue)
+            precondition(p.bars==4 && inBreak(p,from) && onPhrase(p.full,to) && p.full<=0.6*to.duration+0.01,"\(p.out) \(p.full)")
+            precondition(dj.padEffect==PadEffect.none && dj.suggestion.contains("Vocals not checked") && dj.issue.isEmpty,dj.issue)
             if !ideas.contains([p.out,p.entry]) {ideas.append([p.out,p.entry])}
         }
         precondition(ideas.count>1)
@@ -220,7 +229,7 @@ import SwiftUI
         dj.chooseLanding();wait{dj.ready}
         precondition(dj.draft==nil && dj.issue.isEmpty)
         try capture("stage-suggest")
-        print("PASS suggestions leave late, enter early and change:",ideas.count,dj.suggestion)
+        print("PASS suggestions leave in the break, land on a phrase and change:",ideas.count,dj.suggestion)
         // Two records with stems: lanes on both decks, and a mix made of parts.
         let sung=try ["Sixth Sense","Seventh Wave"].enumerated().map{i,name in
             try Synthetic.track(folder,"Test Artist - "+name,bpm:125+Double(i),root:55,sung:true)
@@ -231,8 +240,41 @@ import SwiftUI
         dj.output.current(sung[0],try Audio(sung[0].id))
         dj.current=sung[0];dj.rank()
         dj.loadNext(dj.choices.first{$0.id==sung[1].id}!);wait{dj.ready}
-        dj.chooseLanding();wait{dj.ready}
-        precondition(dj.mode == .bridge && dj.bridge?.separated==2 && !dj.suggestion.contains("rough"),dj.suggestion)
+        // Both sing in their break, so A's break never meets B's.
+        var landings=Set<Double>()
+        for _ in 0..<4 {
+            dj.chooseLanding();wait{dj.ready}
+            let p=dj.plan!
+            precondition(p.bars==8 && inBreak(p,sung[0]) && onPhrase(p.full,sung[1]) && p.full<=sung[1].downbeat+32*sung[1].bar+0.01,"\(p.out) \(p.full)")
+            precondition(!dj.vocalsClash && dj.padEffect==PadEffect.none && !dj.suggestion.contains("not checked"),dj.suggestion)
+            landings.insert(p.full)
+        }
+        precondition(landings.count>1)
+        // Set by hand, two breaks together are allowed but marked.
+        dj.mode = .blend
+        dj.cue(dj.next!,using:PairCues(out:sung[0].downbeat+32*sung[0].bar,entry:sung[1].downbeat+32*sung[1].bar,blendBars:8,effect:.clean))
+        wait{dj.ready}
+        precondition(dj.vocalsClash)
+        try capture("stage-two-vocals")
+        // Stems that arrive after a click finish the suggestion.
+        dj.suggestWhenReady=[sung[0].id,sung[1].id]
+        dj.suggestAfterStems();wait{dj.ready}
+        precondition(!dj.vocalsClash && dj.suggestWhenReady==nil && !dj.suggestion.isEmpty)
+        try capture("stage-suggest-stems")
+        // No break at all: a two-bar effect. Two voices throughout: nothing.
+        func busy(_ t:Track,voice:Bool)->Track {
+            var t=t
+            let n=Int(t.duration*4)
+            t.stems=Stems(vocals:.init(repeating:voice ? 0.2:0,count:n),drums:.init(repeating:0.2,count:n),bass:.init(repeating:0.15,count:n))
+            return t
+        }
+        let full=busy(sung[0],voice:true)
+        let ways=Handoff.plans(full,Match(full,sung[1],.hold,[]),after:0,lead:2)
+        precondition(ways.count>1 && ways.allSatisfy{!$0.clean && $0.mode == .bridge && $0.cues.bridgeBars==2 && $0.cues.breakdown?.count==1})
+        precondition(Handoff.plans(full,Match(full,busy(sung[1],voice:true),.hold,[]),after:0,lead:2).isEmpty)
+        print("PASS rule book: breaks only, never two vocals, an effect when nothing is clean")
+        dj.setLayers(nil);wait{dj.ready}
+        precondition(dj.mode == .bridge && dj.bridge?.separated==2)
         dj.tuning=true;dj.tuneTab = .sound;dj.showStemDetail=true
         try capture("stage-tune-stems-small",NSSize(width:1080,height:700))
         try capture("stage-tune-stems")

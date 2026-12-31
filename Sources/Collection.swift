@@ -52,7 +52,8 @@ extension Studio {
                 DispatchQueue.main.async {
                     guard self.stemGeneration==generation else {return}
                     self.scanning=""
-                    if let fresh=self.next,self.ready,self.draft==nil,!self.blocked,!self.playing,!self.editing,
+                    if self.suggestWhenReady != nil {self.suggestAfterStems()}
+                    else if let fresh=self.next,self.ready,self.draft==nil,!self.blocked,!self.playing,!self.editing,
                        tracks.contains(where:{$0.id==fresh.id || $0.id==self.current?.id}){
                         var kept=self.points
                         kept.out=self.output.waiting?.start
@@ -67,7 +68,7 @@ extension Studio {
             } catch {
                 DispatchQueue.main.async {
                     guard self.stemGeneration==generation else{return}
-                    self.scanning=""
+                    self.scanning="";self.suggestWhenReady=nil;self.suggestion=""
                     self.issue="Stem scan unavailable. Check the StemDeck six-stem installation and uv. The beat grid is still usable."
                 }
             }

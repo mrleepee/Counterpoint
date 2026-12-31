@@ -49,6 +49,7 @@ extension Studio {
     func changeOverlap(_ n:Int) {
         tick()
         guard canChangeOverlap(n),let p=plan else{return}
+        askedLength=n
         if draft != nil {draft?.bars=n;return}
         if anchoring,let marks=anchorMarks(p.clear,p.full,n){applyAnchors(marks);return}
         guard let marks=fittingMarks(n) else{return}

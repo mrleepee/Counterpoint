@@ -53,7 +53,7 @@ extension Studio {
     func resetMixCues(){
         guard canMark,let a=current,let m=next else{return}
         unwind()
-        clearBrowse();drawnViews.removeAll()
+        clearBrowse();drawnViews.removeAll();askedLength=nil
         var marks=points
         marks.out=nil;marks.entry=nil
         marks.bridgeBars=nil;marks.blendBars=nil

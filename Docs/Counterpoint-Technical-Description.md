@@ -1,7 +1,7 @@
 # Counterpoint
 ## Technical description and product roadmap
 
-**Version 0.26.0 · 30 December 2026 · Native macOS development build**
+**Version 0.27.0 · 31 December 2026 · Native macOS development build**
 
 Counterpoint helps a DJ decide which record to play next, locate two musically useful moments and audition the transition before committing to it. Its main unit of work is a **directional pair**. A saved transition from one record to another contains creative choices that would make little sense in reverse. The application also supports independent two-deck mixing, offline set rendering and a separate two-to-five-track mashup workflow.
 
@@ -270,9 +270,24 @@ The Waves Stems toggle reads the cached three or six channel peak arrays on a ut
 
 Prepare shows the decks, one mix card and the track list. Every other control is in `FineTune`, which replaces the track list so that opening it never moves the decks or waveforms. Both views use the same Studio state and no control was removed. Messages are drawn over the bottom of the window by `Notices`, outside the layout, because inserting them resized the waveforms.
 
+### Suggestions by the rule book (0.27)
+
+`Reading` measures one record in bars and beats: bass, drums and level relative to its own busy parts, and whether each beat is sung. `Rest` finds stretches without bass after the bassline has played. `Handoff.plans` offers only places that keep every must rule:
+
+- The outgoing window lies wholly inside a rest, with mean bass below 0.36 of the record's reference. A rest with no bass after it counts as an ending and ranks lower.
+- No beat of the outgoing window is sung within a beat of singing in the incoming one. A beat is sung when the vocal curve passes max(0.05, 0.22 × voice scale).
+- The incoming record is complete on the first beat of a phrase, with drums and bass over the next four bars. Phrases are eight bars. Four are allowed where the record itself changes.
+- `Match.sync` keeps the tempo change within five percent.
+
+Scores only order the places that pass. Lengths of eight and sixteen bars come first, four or two only where a break has no room for more, unless the DJ picked a length. Each further idea leaves from another break while there is one. These use a clean `.blend`.
+
+If nothing passes, `cuts` leaves over the last two bars of a phrase. The stem mix drops the outgoing bass and voice, and an echo or spinback covers the join. The vocal rule still applies. If that fails too, nothing is suggested. When stems are missing, `awaitStems` separates first and `suggestAfterStems` finishes the request. Without a separation tool the plan comes from the beat grid and says that vocals were not checked. `vocalsClash` marks a mix set by hand where both records sing.
+
+`bash Tests/rules.sh` checks every steady pair in the local library. With a folder it also renders short clips to `build/`.
+
 ### Suggestions and Fine-tune (0.24)
 
-`Handoff` used to charge for every bar of waiting, so a paused pair was sent out of the first record within about 16 bars. Exits now come from the last 40 percent of the outgoing record and entries land in the first 40 percent of the incoming one. Other places are used only if nothing fits. `Handoff.plans` returns up to four ideas at least four bars apart, and each click on Suggest a mix moves to the next.
+Each click on Suggest a mix moves to the next idea. The scoring of 0.24 was replaced in 0.27.
 
 Fine-tune shows one of four tabs, with a sentence beside each control. A lane without stem audio says so and offers to separate the track.
 
